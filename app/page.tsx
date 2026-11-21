@@ -38,7 +38,6 @@ function ChildPicker({ children, selected, onToggle, single = false, label = '�
   const input = useRef<HTMLInputElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState({ top: 0, left: 0 });
-  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const listId = useId();
   const options = searchChildren(children.filter(c => c.active), query);
   useLayoutEffect(() => {
@@ -59,28 +58,27 @@ function ChildPicker({ children, selected, onToggle, single = false, label = '�
   useEffect(() => {
     if (!open) return;
     const outside = (event: PointerEvent) => { if (!root.current?.contains(event.target as Node)) setOpen(false); };
-    const close = (event: Event) => { if (!root.current?.contains(event.target as Node)) setOpen(false); };
+    const switchPicker = (event: Event) => { if ((event as CustomEvent<string>).detail !== listId) setOpen(false); };
     document.addEventListener('pointerdown', outside);
-    window.addEventListener('wheel', close, { passive: true });
-    window.addEventListener('touchmove', close, { passive: true });
+    window.addEventListener('class-album:picker-open', switchPicker);
     return () => {
       document.removeEventListener('pointerdown', outside);
-      window.removeEventListener('wheel', close);
-      window.removeEventListener('touchmove', close);
+      window.removeEventListener('class-album:picker-open', switchPicker);
     };
-  }, [open]);
-  useEffect(() => () => { if (closeTimer.current) clearTimeout(closeTimer.current); }, []);
+  }, [open, listId]);
   function showPicker() {
-    if (closeTimer.current) clearTimeout(closeTimer.current);
     if (disabled || open) return;
+    window.dispatchEvent(new CustomEvent('class-album:picker-open', { detail: listId }));
     setQuery(''); setCursor(0); setMounted(true); setOpen(true);
   }
-  function choose(id: string) { onToggle(id); if (single) setOpen(false); }
+  function choose(id: string) {
+    onToggle(id);
+    setQuery(''); setCursor(0);
+    requestAnimationFrame(() => input.current?.focus({ preventScroll: true }));
+  }
   const display = single && selected[0] ? children.find(c => c.id === selected[0])?.name : label;
   return <div className="child-picker" ref={root}
-    onPointerEnter={event => { if (event.pointerType !== 'touch') showPicker(); }}
-    onPointerLeave={() => { closeTimer.current = setTimeout(() => setOpen(false), 160); }}
-    onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget) && !event.currentTarget.matches(':hover')) setOpen(false); }}>
+    onPointerEnter={event => { if (event.pointerType !== 'touch') showPicker(); }}>
     <button className={`picker-trigger ${single && selected.length ? 'chosen' : ''}`} aria-expanded={open} disabled={disabled}
       onClick={() => { showPicker(); requestAnimationFrame(() => input.current?.focus({ preventScroll: true })); }}>
       <Icon name={single ? 'people' : 'plus'} size={16}/>{display}<span className="chevron">⌄</span>
@@ -334,6 +332,8 @@ export default function Home() {
     try { await loadCatalog(); setReloadTick(n => n + 1); } catch (error) { setError((error as Error).message); }
   }
   const uploading = !!upload && upload.completed < upload.total;
+  const processedPhotos = stats ? stats.totalPhotos - stats.unmarkedPhotos : 0;
+  const processingPercent = stats?.totalPhotos ? Math.round(processedPhotos / stats.totalPhotos * 100) : 0;
   const tabs: { key: Filter; label: string; count?: number }[] = [
     { key: 'all', label: '全部照片', count: stats?.totalPhotos }, { key: 'unmarked', label: '未标注', count: stats?.unmarkedPhotos },
     { key: 'bound', label: '已绑定', count: stats?.boundPhotos }, { key: 'empty', label: '已检查无人', count: stats?.emptyPhotos },
@@ -351,7 +351,12 @@ export default function Home() {
         <Icon name="folder" size={17}/><span>{a.name}</span><small>{a.count}</small></button>)}</div>
       {!albums.length && <p className="sidebar-empty">导入第一个相册，<br/>开始整理班级的回忆。</p>}
       <button className="import-nav" onClick={() => setView('import')}><Icon name="plus" size={16}/>导入本机照片</button>
-      <div className="sidebar-footer"><span className="local-dot"/>本机存储<small>照片与标注都留在这台电脑</small></div>
+      <section className="sidebar-footer" aria-label="当前相册处理进度">
+        <div className="processing-heading"><span>当前相册进度</span><strong>{processingPercent}%</strong></div>
+        <div className="processing-counts"><span>总照片 <b>{stats?.totalPhotos ?? '—'}</b> 张</span><span>已处理 <b>{stats ? processedPhotos : '—'}</b> 张</span></div>
+        <progress className="processing-bar" aria-label="照片处理进度" value={processedPhotos} max={stats?.totalPhotos || 1}/>
+        <small>绑定姓名或标记无人即为已处理</small>
+      </section>
     </aside>
     <main>
       <header className="topbar"><div className="topbar-left"><button className="sidebar-toggle" aria-label={sidebarCollapsed ? '展开侧栏' : '收起侧栏'} aria-expanded={!sidebarCollapsed}
