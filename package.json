@@ -4,9 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "next dev --hostname 127.0.0.1 --port 43187",
+    "dev": "next dev --hostname ${ALBUM_HOST:-127.0.0.1} --port 43187",
     "build": "next build",
-    "start": "next start --hostname 127.0.0.1 --port 43187",
+    "start": "next start --hostname ${ALBUM_HOST:-127.0.0.1} --port 43187",
     "typecheck": "tsc --noEmit",
     "import": "node --import tsx scripts/import.ts",
     "test": "node --import tsx --test tests/service.test.ts",

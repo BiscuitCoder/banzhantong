@@ -3,7 +3,13 @@ import type { Child } from './types';
 
 const normalize = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f\s'’-]/g, '').toLowerCase();
 
+export function sortChildren<T extends Child>(children: T[]): T[] {
+  return [...children].sort((a, b) => normalize(pinyin(a.name, { toneType: 'none', mode: 'surname' }))
+    .localeCompare(normalize(pinyin(b.name, { toneType: 'none', mode: 'surname' })), 'en'));
+}
+
 export function searchChildren(children: Child[], input: string): Child[] {
+  children = sortChildren(children);
   const query = normalize(input);
   if (!query) return children;
   return children.map((child, index) => {

@@ -53,8 +53,12 @@ test('人工标注、统计、垃圾箱、重复导入与快照归档', async ()
     assert.equal(stats.children.find(c => c.id === first.id)?.count, 2);
     assert.equal(stats.children.find(c => c.id === second.id)?.count, 1);
     assert.equal(store.listPhotos(album, 'all', second.id).total, 1);
-    assert.equal(store.listPhotos(album, 'all', '', 99).page, 1);
+    assert.equal(store.listPhotos(album).photos.length, 2);
     assert.equal(store.getStats(album).totalPhotos, 2);
+    assert.deepEqual(store.listPhotos(album).photos.find(p => p.id === redId)!.children, [first.id, second.id]);
+    store.updatePhoto(album, redId, { childId: first.id, bound: false });
+    store.updatePhoto(album, redId, { childId: first.id, bound: true });
+    assert.deepEqual(store.listPhotos(album).photos.find(p => p.id === redId)!.children, [second.id, first.id]);
     assert.throws(() => store.updatePhoto(album, redId, { checkedEmpty: true }));
 
     store.updatePhoto(album, redId, { trashed: true });
@@ -116,5 +120,32 @@ test('人工标注、统计、垃圾箱、重复导入与快照归档', async ()
     await writeFile(path.join(bad, 'download-report.json'), JSON.stringify([{ file: 'bad.jpg', sha256: 'wrong' }]));
     const badResult = await store.importAlbum(bad, '校验失败');
     assert.equal(badResult.added, 0); assert.equal(badResult.failures.length, 1);
+    const blue = await sharp({ create: { width: 90, height: 70, channels: 3, background: '#0044ee' } }).webp().toBuffer();
+    const uploaded = await store.uploadPhotos(album, [
+      new File([new Uint8Array(blue)], '../../上传原名.jpg'),
+      new File([new Uint8Array(blue)], '重复.webp'),
+      new File(['broken'], '错误.jpg'),
+    ]);
+    assert.equal(uploaded.added, 1); assert.equal(uploaded.existing, 1); assert.equal(uploaded.failures.length, 1);
+    const blueId = createHash('sha256').update(blue).digest('hex');
+    const uploadedPhoto = store.listPhotos(album).photos.find(p => p.id === blueId)!;
+    assert.match(uploadedPhoto.name, /^\d{4}-\d{2}-\d{2}_[a-f0-9]{12}\.webp$/);
+    assert.deepEqual((await store.readPhoto(blueId, false)).bytes, blue);
+    assert.throws(() => store.deleteTrashedPhoto(album, redId), /只能彻底删除垃圾箱/);
+    // Removing a trashed reference must preserve the same image in another album.
+    assert.deepEqual(store.deleteTrashedPhoto(other.albumId, redId), { shared: true });
+    assert.deepEqual((await store.readPhoto(redId, false)).bytes, red);
+    assert.equal(store.listPhotos(album).photos.some(p => p.id === redId), true);
+    await writeFile(path.join(root, 'data', 'thumbnails', `${redId}-90.webp`), 'old rotated cache');
+    store.updatePhoto(album, redId, { trashed: true });
+    assert.deepEqual(store.deleteTrashedPhoto(album, redId), { shared: false });
+    assert.equal(store.listPhotos(album, 'trash').photos.some(p => p.id === redId), false);
+    await assert.rejects(() => store.readPhoto(redId, false), /未找到图片/);
+    assert.equal((await readdir(path.join(root, 'data', 'originals'))).some(file => file.startsWith(redId)), false);
+    assert.equal((await readdir(path.join(root, 'data', 'thumbnails'))).some(file => file.startsWith(redId)), false);
+    assert.equal((store.db().prepare('SELECT COUNT(*) AS n FROM photo_children WHERE photo_id=?').get(redId) as { n: number }).n, 0);
+    assert.deepEqual(await readFile(path.join(source, 'same.jpg')), red);
+    assert((await readFile(path.join(job.path, '归档清单.json'))).length > 0);
+    assert.throws(() => store.deleteTrashedPhoto(album, redId), /不存在或已经删除/);
   } finally { store.db().close(); await rm(root, { recursive: true, force: true }); }
 });

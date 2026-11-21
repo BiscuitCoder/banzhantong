@@ -1,10 +1,10 @@
 import { DatabaseSync } from 'node:sqlite';
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { copyFile, mkdir, readFile, readdir, rename, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';
-import type { Album, Child, ExportJob, Filter, ImportResult, Photo, PhotoPage, Stats } from './types';
+import type { Album, Child, ExportJob, Filter, ImportResult, Photo, PhotoList, Stats } from './types';
 
 // These runtime data directories are intentionally outside the server bundle.
 export const dataRoot = path.resolve(/* turbopackIgnore: true */ process.env.CLASS_ALBUM_DATA || path.join(process.cwd(), 'data'));
@@ -132,7 +132,7 @@ export function getStats(albumId: string): Stats {
     totalChildren: children.length, coveredChildren: children.filter(c => c.count > 0).length };
 }
 
-export function listPhotos(albumId: string, filter: Filter = 'all', childId = '', requestedPage = 1): PhotoPage {
+export function listPhotos(albumId: string, filter: Filter = 'all', childId = ''): PhotoList {
   requireAlbum(albumId);
   let where = 'ap.album_id=? AND ap.trashed=?';
   const args: (string | number)[] = [albumId, filter === 'trash' ? 1 : 0];
@@ -143,15 +143,14 @@ export function listPhotos(albumId: string, filter: Filter = 'all', childId = ''
     where += ' AND EXISTS(SELECT 1 FROM photo_children pc WHERE pc.photo_id=p.id AND pc.child_id=?)';
     args.push(childId);
   }
-  const total = (db().prepare(`SELECT COUNT(*) AS n FROM album_photos ap JOIN photos p ON p.id=ap.photo_id WHERE ${where}`).get(...args) as { n: number }).n;
-  const pages = Math.max(1, Math.ceil(total / 48));
-  const page = Math.min(Math.max(1, Math.floor(requestedPage) || 1), pages);
   const rows = db().prepare(`SELECT p.id,ap.original_name AS name,p.width,p.height,p.checked_empty AS checkedEmpty,ap.trashed,
-    (SELECT json_group_array(child_id) FROM photo_children pc WHERE pc.photo_id=p.id) AS children
+    (SELECT json_group_array(child_id) FROM (
+      SELECT child_id FROM photo_children pc WHERE pc.photo_id=p.id ORDER BY pc.rowid
+    )) AS children
     FROM album_photos ap JOIN photos p ON p.id=ap.photo_id WHERE ${where}
-    ORDER BY ap.sort_order,ap.photo_id LIMIT 48 OFFSET ?`).all(...args, (page - 1) * 48) as
+    ORDER BY ap.sort_order,ap.photo_id`).all(...args) as
       (Omit<Photo, 'children' | 'trashed' | 'checkedEmpty'> & { children: string; trashed: number; checkedEmpty: number })[];
-  return { photos: rows.map(r => ({ ...r, children: JSON.parse(r.children), checkedEmpty: !!r.checkedEmpty, trashed: !!r.trashed })), total, page, pages };
+  return { photos: rows.map(r => ({ ...r, children: JSON.parse(r.children), checkedEmpty: !!r.checkedEmpty, trashed: !!r.trashed })), total: rows.length };
 }
 
 export function updatePhoto(albumId: string, photoId: string, patch: {
@@ -175,6 +174,35 @@ export function updatePhoto(albumId: string, photoId: string, patch: {
     }
     if (patch.trashed !== undefined) db().prepare('UPDATE album_photos SET trashed=? WHERE album_id=? AND photo_id=?')
       .run(Number(patch.trashed), albumId, photoId);
+  });
+}
+
+export function deleteTrashedPhoto(albumId: string, photoId: string): { shared: boolean } {
+  return transaction(() => {
+    const photo = db().prepare(`SELECT p.extension,ap.trashed FROM album_photos ap
+      JOIN photos p ON p.id=ap.photo_id WHERE ap.album_id=? AND ap.photo_id=?`).get(albumId, photoId) as
+      { extension: string; trashed: number } | undefined;
+    if (!photo) throw new Error('照片不存在或已经删除。');
+    if (!photo.trashed) throw new Error('只能彻底删除垃圾箱中的照片。');
+    const shared = !!db().prepare('SELECT 1 FROM album_photos WHERE photo_id=? AND album_id<>? LIMIT 1').get(photoId, albumId);
+    if (!shared) {
+      if (db().prepare("SELECT 1 FROM exports WHERE json_extract(value,'$.status')='running' LIMIT 1").get()) {
+        throw new Error('正在生成归档，请完成后再彻底删除。');
+      }
+      // Only managed copies are removed; source files and completed archives stay untouched.
+      rmSync(path.join(originals, `${photoId}.${photo.extension}`), { force: true });
+      for (const file of readdirSync(thumbnails)) {
+        if (file === `${photoId}.webp` || file.startsWith(`${photoId}-`) || file.startsWith(`${photoId}.webp.`)) {
+          rmSync(path.join(thumbnails, file), { force: true });
+        }
+      }
+    }
+    db().prepare('DELETE FROM album_photos WHERE album_id=? AND photo_id=?').run(albumId, photoId);
+    if (!shared) {
+      db().prepare('DELETE FROM photo_children WHERE photo_id=?').run(photoId);
+      db().prepare('DELETE FROM photos WHERE id=?').run(photoId);
+    }
+    return { shared };
   });
 }
 
@@ -208,41 +236,64 @@ export async function importAlbum(directory: string, name: string): Promise<Impo
     db().prepare('INSERT INTO albums VALUES(?,?,?,?)').run(album.id, name.trim(), source, new Date().toISOString());
   }
   const result: ImportResult = { albumId: album.id, added: 0, existing: 0, failures: [] };
-  let order = (db().prepare('SELECT COALESCE(MAX(sort_order),-1) AS n FROM album_photos WHERE album_id=?').get(album.id) as { n: number }).n + 1;
   for (const file of files) {
     try {
       const bytes = await readFile(file);
-      const id = createHash('sha256').update(bytes).digest('hex');
       const expected = checksums.get(path.relative(source, file));
-      if (expected && expected !== id) throw new Error('SHA-256 与下载报告不一致。');
-      const existing = db().prepare('SELECT extension FROM photos WHERE id=?').get(id) as { extension: string } | undefined;
-      if (!existing) {
-        const metadata = await sharp(bytes).metadata();
-        const extension = ({ jpeg: 'jpg', png: 'png', webp: 'webp' } as Record<string, string>)[metadata.format || ''];
-        if (!extension || !metadata.width || !metadata.height) throw new Error('图片格式或尺寸无效。');
-        await writeFile(path.join(originals, `${id}.${extension}`), bytes, { flag: 'wx' }).catch(error => {
-          if (error.code !== 'EEXIST') throw error;
-        });
-        db().prepare('INSERT OR IGNORE INTO photos(id,extension,width,height) VALUES(?,?,?,?)')
-          .run(id, extension, metadata.width, metadata.height);
-      }
-      const inserted = db().prepare('INSERT OR IGNORE INTO album_photos(album_id,photo_id,original_name,source_path,sort_order) VALUES(?,?,?,?,?)')
-        .run(album.id, id, path.basename(file), file, order++);
-      if (inserted.changes) result.added++; else result.existing++;
+      if (await storePhoto(album.id, bytes, path.basename(file), file, false, expected)) result.added++;
+      else result.existing++;
     } catch (error) { result.failures.push({ file, error: (error as Error).message }); }
   }
   return result;
 }
 
-export async function readPhoto(id: string, thumbnail: boolean): Promise<{ bytes: Buffer; type: string }> {
+// Directory imports and browser uploads share content IDs and deduplication.
+async function storePhoto(albumId: string, bytes: Buffer, name: string, source: string, renameFile: boolean, expected?: string): Promise<boolean> {
+  const id = createHash('sha256').update(bytes).digest('hex');
+  if (expected && expected !== id) throw new Error('SHA-256 与下载报告不一致。');
+  let photo = db().prepare('SELECT extension FROM photos WHERE id=?').get(id) as { extension: string } | undefined;
+  if (!photo) {
+    const metadata = await sharp(bytes).metadata();
+    const extension = ({ jpeg: 'jpg', png: 'png', webp: 'webp' } as Record<string, string>)[metadata.format || ''];
+    if (!extension || !metadata.width || !metadata.height) throw new Error('图片格式或尺寸无效，仅支持 JPEG、PNG、WebP。');
+    await writeFile(path.join(originals, `${id}.${extension}`), bytes, { flag: 'wx' }).catch(error => {
+      if (error.code !== 'EEXIST') throw error;
+    });
+    db().prepare('INSERT OR IGNORE INTO photos(id,extension,width,height) VALUES(?,?,?,?)').run(id, extension, metadata.width, metadata.height);
+    photo = { extension };
+  }
+  const date = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai' }).format(new Date());
+  const storedName = renameFile ? `${date}_${id.slice(0, 12)}.${photo.extension}` : name;
+  const inserted = db().prepare(`INSERT OR IGNORE INTO album_photos(album_id,photo_id,original_name,source_path,sort_order)
+    VALUES(?,?,?,?,(SELECT COALESCE(MAX(sort_order),-1)+1 FROM album_photos WHERE album_id=?))`)
+    .run(albumId, id, storedName, source, albumId);
+  return !!inserted.changes;
+}
+
+export async function uploadPhotos(albumId: string, files: File[]): Promise<ImportResult> {
+  requireAlbum(albumId);
+  if (!files.length) throw new Error('请选择要上传的照片。');
+  const result: ImportResult = { albumId, added: 0, existing: 0, failures: [] };
+  for (const file of files) {
+    try {
+      if (!file.size || file.size > 50 * 1024 * 1024) throw new Error('单张照片须大于 0 且不超过 50 MB。');
+      const bytes = Buffer.from(await file.arrayBuffer());
+      if (await storePhoto(albumId, bytes, file.name, `upload:${file.name}`, true)) result.added++;
+      else result.existing++;
+    } catch (error) { result.failures.push({ file: file.name, error: (error as Error).message }); }
+  }
+  return result;
+}
+
+export async function readPhoto(id: string, thumbnail: boolean, display = false): Promise<{ bytes: Buffer; type: string }> {
   const photo = db().prepare('SELECT extension FROM photos WHERE id=?').get(id) as { extension: string } | undefined;
   if (!photo) throw new Error('未找到图片。');
   const file = path.join(originals, `${id}.${photo.extension}`);
-  if (!thumbnail) return { bytes: await readFile(file), type: photo.extension === 'jpg' ? 'image/jpeg' : `image/${photo.extension}` };
+  if (!thumbnail) return { bytes: display ? await sharp(file).autoOrient().toBuffer() : await readFile(file), type: photo.extension === 'jpg' ? 'image/jpeg' : `image/${photo.extension}` };
   const thumb = path.join(thumbnails, `${id}.webp`);
   try { return { bytes: await readFile(thumb), type: 'image/webp' }; }
   catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
-  const bytes = await sharp(file).rotate().resize(720, 540, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 80 }).toBuffer();
+  const bytes = await sharp(file).autoOrient().resize(720, 540, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 80 }).toBuffer();
   // An atomic rename keeps concurrent requests from seeing half a thumbnail.
   const temporary = `${thumb}.${randomUUID()}.tmp`;
   await writeFile(temporary, bytes);

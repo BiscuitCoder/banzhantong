@@ -87,6 +87,13 @@ button:disabled:hover{
   display:flex;
   min-height:100vh
 }
+.sidebar{transition:transform .18s ease-out}
+main{transition:margin-left .18s ease-out}
+.sidebar-collapsed .sidebar{transform:translateX(-100%);pointer-events:none}
+.sidebar-collapsed main{margin-left:0}
+.topbar-left{display:flex;align-items:center;gap:18px}
+.sidebar-toggle{display:flex;align-items:center;gap:6px;padding:6px 9px;border-radius:4px;background:#e9eee3;color:var(--green);font-size:12px;white-space:nowrap}
+.sidebar-toggle:hover{background:#dfe8d5}
 .sidebar{
   width:218px;
   position:fixed;
@@ -426,17 +433,44 @@ h1{
 .child-stat.filter-selected strong{
   color:#e3efb6
 }
+.child-stat.no-photos{color:#a0a69b;background:#f0f2ed;border-color:#e5e8e0}
+.child-stat.no-photos strong{color:#b0b6aa}
+.child-stat.no-photos:hover{border-color:#ccd3c3;background:#e9ede4}
+.child-stat.no-photos.filter-selected{color:#929e88;background:#e5eadd;border-color:#bfcbb2}
+.child-stat.no-photos.filter-selected strong{color:#929e88}
+.child-stat.has-photos{color:var(--green)}
+.child-stat.has-photos.filter-selected{color:#fff}
 .workspace-controls{
   margin:27px 0 18px
 }
+.filter-tab-item{display:flex;align-items:center;gap:12px;flex-shrink:0}
+.upload-button{
+  margin-left:auto;
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  margin-bottom:13px;
+  padding:4px 8px;
+  border:1px solid #d6e2cf;
+  border-radius:4px;
+  background:#edf3e7;
+  color:var(--green);
+  font-size:12px;
+  white-space:nowrap;
+}
+.upload-button:hover{background:#e0ecd6}
+.upload-status{margin-top:12px;padding:10px 12px;background:#edf3e7;border-radius:4px;font-size:13px}
+.upload-status>span{margin-left:15px;color:var(--muted);font-size:12px}
+@media(max-width:1200px){.card-actions .picker-option .check-box{display:none}.card-actions .picker-option{justify-content:center}}
 .filter-tabs{
   display:flex;
   align-items:center;
   gap:24px;
   border-bottom:1px solid var(--line);
-  overflow-x:auto
+  overflow:visible;
+  flex-wrap:wrap
 }
-.filter-tabs>button{
+.filter-tab-item>button:not(.upload-button){
   background:transparent;
   display:flex;
   align-items:center;
@@ -448,12 +482,12 @@ h1{
   border-bottom:2px solid transparent;
   margin-bottom:-1px
 }
-.filter-tabs>button.active{
+.filter-tab-item>button:not(.upload-button).active{
   color:var(--green);
   border-bottom-color:var(--green);
   font-weight:600
 }
-.filter-tabs>button>span{
+.filter-tab-item>button:not(.upload-button)>span{
   font-size:10px;
   background:#edf0e9;
   color:#85917c;
@@ -512,7 +546,7 @@ h1{
 }
 .photo-grid{
   display:grid;
-  grid-template-columns:repeat(4,minmax(0,1fr));
+  grid-template-columns:repeat(5,minmax(0,1fr));
   gap:20px 17px;
   align-items:start
 }
@@ -683,7 +717,8 @@ h1{
 .card-actions{
   border-top:1px solid #eff1eb;
   padding-top:8px;
-  display:flex;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto auto;
   align-items:center;
   gap:8px
 }
@@ -713,16 +748,48 @@ h1{
   padding:7px 10px
 }
 .picker-menu{
-  position:absolute;
-  top:calc(100% + 7px);
-  left:0;
-  width:236px;
+  width:100%;
+  max-width:238px;
   background:#fdfefb;
   border:1px solid #d5dfcc;
   border-radius:7px;
-  box-shadow:0 8px 28px #263b331a;
-  z-index:45;
   overflow:hidden
+}
+.card-actions .child-picker{display:block;position:relative}
+.picker-reveal{
+  position:fixed;
+  z-index:60;
+  width:238px;
+  max-width:100%;
+  min-width:0;
+  margin-top:0;
+  box-shadow:0 8px 28px #263b3320;
+  animation:picker-in 180ms cubic-bezier(.16,1,.3,1) both;
+}
+.photo-card.marked{border-color:var(--green);box-shadow:0 0 0 2px var(--green)}
+.photo-tools{position:absolute;right:8px;top:8px;display:flex;gap:4px;opacity:0;pointer-events:none;transition:opacity .15s}
+.selection-mark{opacity:0;transition:opacity .15s}
+.photo-frame:hover .photo-tools,.photo-frame:focus-within .photo-tools{opacity:1;pointer-events:auto}
+.photo-frame:hover .selection-mark,.photo-frame:focus-within .selection-mark{opacity:1}
+.photo-tools button{display:grid;place-items:center;width:27px;height:27px;border-radius:4px;background:#f9fbf1e8}
+.photo-tools button:hover{background:#e2edd6}
+.photo-card.rotated .photo-surface img{object-fit:contain}
+.toast{position:fixed;right:26px;bottom:26px;z-index:100;display:flex;align-items:flex-start;gap:10px;background:#285b49;color:#fff;padding:16px 18px;border-radius:7px;box-shadow:0 5px 28px #1d38262b;max-width:520px;animation:picker-in .18s ease-out}
+.toast strong{font-size:14px;font-weight:500}.toast p{font-size:11px;overflow-wrap:anywhere;margin-top:6px;color:#d8e7d2}.toast .icon-button{color:#fff}
+.picker-reveal.hiding{
+  pointer-events:none;
+  animation:picker-out 130ms ease-in both;
+}
+@keyframes picker-in{
+  from{opacity:0;transform:translateY(-5px)}
+  to{opacity:1;transform:translateY(0)}
+}
+@keyframes picker-out{
+  from{opacity:1;transform:translateY(0)}
+  to{opacity:0;transform:translateY(-4px)}
+}
+@media(prefers-reduced-motion:reduce){
+  .picker-reveal,.picker-reveal.hiding{animation-duration:1ms}
 }
 .picker-search{
   display:flex;
@@ -746,16 +813,21 @@ h1{
   box-shadow:inset 0 -2px #799768
 }
 .picker-options{
-  max-height:220px;
-  overflow:auto;
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  max-height:240px;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  gap:2px;
   padding:5px
 }
 .picker-option{
   display:flex;
   align-items:center;
-  justify-content:space-between;
+  justify-content:center;
   width:100%;
-  padding:7px 9px;
+  padding:5px 3px;
+  gap:3px;
   font-size:13px;
   background:transparent;
   text-align:left;
@@ -764,6 +836,16 @@ h1{
 .picker-option.cursor{
   background:#edf2e6
 }
+.picker-option[aria-selected=true]{background:#e3eedb;color:#365d2d}
+.option-name{
+  width:3em;
+  max-width:3em;
+  flex:0 1 3em;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.picker-option .check-box{display:none}
 .check-box{
   height:15px;
   width:15px;
@@ -781,9 +863,12 @@ h1{
   font-size:10px;
   color:#8c9881;
   background:#f3f6ed;
-  padding:6px 9px
+  padding:6px 9px;
+  font-size:10px!important;
+  white-space:nowrap
 }
 .picker-empty{
+  grid-column:1/-1;
   padding:12px 8px;
   color:var(--muted);
   font-size:12px
@@ -828,6 +913,9 @@ h1{
   padding:5px 9px;
   font-size:12px
 }
+.permanent-delete{grid-column:2/-1;white-space:nowrap;padding:5px 7px;border-radius:4px;background:#f9ebe6;color:var(--danger);font-size:12px}
+.permanent-delete:hover{background:#f2d9d1}
+.delete-error{margin-top:8px;color:var(--danger);font-size:12px}
 .trashed .photo-surface img{
   filter:saturate(.45);
   opacity:.8
@@ -854,25 +942,6 @@ h1{
   padding:20px;
   font-size:12px;
   color:var(--muted)
-}
-.pagination{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  margin:30px 0;
-  color:var(--muted);
-  font-size:12px
-}
-.pagination>div{
-  display:flex;
-  gap:18px;
-  align-items:center
-}
-.pagination button{
-  background:var(--paper);
-  border:1px solid var(--line);
-  border-radius:4px;
-  padding:6px 12px
 }
 .page-footer{
   border-top:1px solid var(--line);
@@ -1135,9 +1204,6 @@ summary{
   .toolbar-tip{
     display:none
   }
-  .picker-menu{
-    width:220px
-  }
   .card-actions{
     gap:4px
   }
@@ -1148,10 +1214,6 @@ summary{
 @media(max-width:1000px){
   .photo-grid{
     grid-template-columns:repeat(3,minmax(0,1fr))
-  }
-  .photo-grid>.photo-card:nth-child(3n) .picker-menu{
-    left:auto;
-    right:0
   }
   .page-heading{
     align-items:flex-start
@@ -1293,14 +1355,6 @@ summary{
     grid-template-columns:repeat(2,minmax(0,1fr));
     gap:15px 12px
   }
-  .photo-grid>.photo-card:nth-child(3n) .picker-menu{
-    left:0;
-    right:auto
-  }
-  .photo-grid>.photo-card:nth-child(2n) .picker-menu{
-    left:auto;
-    right:0
-  }
   .photo-card.expanded{
     grid-column:1/-1
   }
@@ -1317,18 +1371,8 @@ summary{
   .filter-tabs{
     gap:18px
   }
-  .filter-tabs>button{
+  .filter-tab-item>button:not(.upload-button){
     font-size:11px
-  }
-  .pagination{
-    font-size:10px;
-    gap:5px
-  }
-  .pagination>div{
-    gap:10px
-  }
-  .pagination button{
-    padding:5px 9px
   }
   .page-footer>span:last-child{
     display:none
@@ -1381,7 +1425,7 @@ body{
 h1,.brand>span:last-child,.import-illustration>span{
   font-family:'Album Serif','Noto Serif SC',serif
 }
-.nav-button,.album-link>span,.primary-button,.child-stat,.picker-trigger,.picker-option,.picker-search input,.name-tag,.quiet-button,.restore-button,.filter-tabs>button,.segmented button,.import-nav,.roster-row input,.import-panel label{
+.nav-button,.album-link>span,.primary-button,.child-stat,.picker-trigger,.picker-option,.picker-search input,.name-tag,.quiet-button,.restore-button,.filter-tab-item>button:not(.upload-button),.segmented button,.import-nav,.roster-row input,.import-panel label{
   font-size:14px
 }
 .photo-meta,.save-state,.no-tags,.toolbar-tip,.toolbar-right,.stats-description,.stat-main>span,.roster-state,.picker-hint{
@@ -1406,12 +1450,6 @@ h1,.brand>span:last-child,.import-illustration>span{
   width:17px;
   height:17px
 }
-.picker-options{
-  max-height:265px
-}
-.picker-menu{
-  width:252px
-}
 @media(max-width:1200px){
   .card-actions{
     gap:3px
@@ -1421,9 +1459,6 @@ h1,.brand>span:last-child,.import-illustration>span{
   }
   .empty-action{
     padding:4px
-  }
-  .picker-menu{
-    width:235px
   }
 }
 @media(max-width:760px){
@@ -1456,16 +1491,15 @@ h1,.brand>span:last-child,.import-illustration>span{
   .picker-trigger,.quiet-button{
     font-size:13px
   }
-  .picker-menu{
-    width:230px
-  }
+  .card-actions .picker-option{padding:5px 1px}
+  .card-actions .option-name{font-size:12px}
   .photo-tags{
     min-height:45px
   }
   .toolbar-right{
     font-size:12px
   }
-  .filter-tabs>button{
+  .filter-tab-item>button:not(.upload-button){
     font-size:13px
   }
   .page-heading p:last-child:not(.eyebrow){

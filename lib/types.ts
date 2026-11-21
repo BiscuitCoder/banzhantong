@@ -9,7 +9,7 @@ export type Stats = {
   boundPhotos: number; emptyPhotos: number; unmarkedPhotos: number; trashPhotos: number;
   children: (Child & { count: number })[];
 };
-export type PhotoPage = { photos: Photo[]; total: number; page: number; pages: number };
+export type PhotoList = { photos: Photo[]; total: number };
 export type Filter = 'all' | 'unmarked' | 'bound' | 'empty' | 'trash';
 export type ExportJob = {
   id: string; albumId: string; status: 'running' | 'done' | 'failed';

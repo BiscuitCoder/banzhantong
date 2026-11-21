@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getExport, getStats, importAlbum, latestExport, listAlbums, listChildren, listPhotos, readPhoto, saveChild, startExport, updatePhoto } from '@/lib/store';
+import { deleteTrashedPhoto, getExport, getStats, importAlbum, latestExport, listAlbums, listChildren, listPhotos, readPhoto, saveChild, startExport, updatePhoto, uploadPhotos } from '@/lib/store';
 import type { Filter } from '@/lib/types';
 
 export const runtime = 'nodejs';
@@ -25,15 +25,24 @@ async function handle(request: NextRequest, context: Context) {
         if (s[2] === 'photos') {
           const filter = request.nextUrl.searchParams.get('filter') || 'all';
           if (!['all', 'bound', 'empty', 'unmarked', 'trash'].includes(filter)) return json({ error: '筛选条件无效。' }, 400);
-          return json(listPhotos(s[1], filter as Filter, request.nextUrl.searchParams.get('child') || '', Number(request.nextUrl.searchParams.get('page') || 1)));
+          return json(listPhotos(s[1], filter as Filter, request.nextUrl.searchParams.get('child') || ''));
         }
       }
       if (s[0] === 'images' && s.length === 2 && /^[a-f0-9]{64}$/.test(s[1])) {
-        const result = await readPhoto(s[1], request.nextUrl.searchParams.get('size') !== 'original');
+        const size = request.nextUrl.searchParams.get('size');
+        const result = await readPhoto(s[1], size !== 'original' && size !== 'display', size === 'display');
         return new Response(new Uint8Array(result.bytes), { headers: { 'Content-Type': result.type, 'Cache-Control': 'private, max-age=31536000, immutable' } });
       }
       if (s[0] === 'exports' && s.length === 2) return json(getExport(s[1]) || null);
+    } else if (request.method === 'DELETE' && s[0] === 'albums' && s.length === 4 && s[2] === 'photos') {
+      if ((await request.json()).confirmed !== true) throw new Error('请先确认彻底删除。');
+      return json(deleteTrashedPhoto(s[1], s[3]));
     } else if (request.method === 'POST' || request.method === 'PATCH') {
+      if (s[0] === 'albums' && s.length === 3 && s[2] === 'uploads' && request.method === 'POST') {
+        const form = await request.formData();
+        const files = form.getAll('photos').filter((value): value is File => value instanceof File);
+        return json(await uploadPhotos(s[1], files));
+      }
       const body = await request.json();
       if (s[0] === 'albums' && s.length === 1 && request.method === 'POST') {
         return json(await importAlbum(text(body.directory), text(body.name)));
@@ -66,3 +75,4 @@ async function handle(request: NextRequest, context: Context) {
 export const GET = handle;
 export const POST = handle;
 export const PATCH = handle;
+export const DELETE = handle;
