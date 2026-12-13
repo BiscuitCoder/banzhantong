@@ -17,3 +17,6 @@ export type ExportJob = {
   failures: { file: string; error: string }[]; createdAt: string;
 };
 export type ImportResult = { albumId: string; added: number; existing: number; failures: { file: string; error: string }[] };
+
+export type Delivery = { to: string; sent: number; status: 'sending' | 'sent' | 'failed'; error?: string };
+export type ExportRecord = ExportJob & { bytes: number; missing: number; parts: number; issue?: string; delivery?: Delivery };

@@ -172,25 +172,25 @@ test('网格标注、拼音搜索、自动保存重试、统计、垃圾箱及�
 
 test('名单修改、别名、停用、导入与小屏布局', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: /孩子名单/ }).click();
+  await page.getByRole('link', { name: /孩子名单/ }).click();
   const row = page.locator('.roster-row').filter({ has: page.getByLabel('姓名 尹佳睿', { exact: true }) });
   await row.getByLabel('搜索别名 尹佳睿', { exact: true }).fill('abcxyz');
   await row.getByLabel('搜索别名 尹佳睿', { exact: true }).press('Tab');
   await expect(row.locator('.roster-state')).toHaveText('已保存');
   await row.getByRole('button', { name: '停用', exact: true }).click();
   await expect(row.getByRole('button', { name: '启用', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: '相册工作台' }).click();
+  await page.getByRole('link', { name: '相册工作台' }).click();
   await expect(page.locator('.statistics .stat-main').first().locator('strong')).toHaveText('28人');
-  await page.getByRole('button', { name: /孩子名单/ }).click();
+  await page.getByRole('link', { name: /孩子名单/ }).click();
   await row.getByRole('button', { name: '启用', exact: true }).click();
   await expect(row.getByRole('button', { name: '停用', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: '相册工作台' }).click();
+  await page.getByRole('link', { name: '相册工作台' }).click();
   await page.getByRole('button', { name: '全部照片 51' }).click();
   await page.locator('.photo-card').first().getByRole('button', { name: '添加孩子' }).click();
   await page.getByRole('combobox').fill('abcxyz');
   await expect(page.getByRole('option', { name: '尹佳睿' })).toBeVisible();
   await page.getByRole('combobox').press('Escape');
-  await page.getByRole('button', { name: '导入本机照片' }).click();
+  await page.getByRole('link', { name: '导入本机照片' }).click();
   await page.getByRole('textbox', { name: '相册名称' }).fill('重复导入测试');
   await page.getByRole('textbox', { name: '本机文件夹的完整路径' }).fill(path.join(process.env.CLASS_ALBUM_TEST_ROOT!, 'fixtures'));
   await page.getByRole('button', { name: '导入照片', exact: true }).click();
@@ -228,3 +228,45 @@ test('多选上传、自动重命名、重复去重和无效图片提示', async
   await expect(page.locator('.photo-card')).toHaveCount(53);
 });
 
+
+test('独立路由支持刷新、前进后退，保留当前相册', async ({ page, request }) => {
+  const [album] = await (await request.get('/api/albums')).json();
+  const query = '?album=' + album.id;
+  const photos: string[] = [];
+  page.on('request', req => { if (req.url().includes('/photos?')) photos.push(req.url()); });
+  await page.goto('/exports' + query);
+  await expect(page.locator('h1')).toContainText('导出记录');
+  await page.getByRole('link', { name: /孩子名单/ }).click();
+  await expect(page).toHaveURL('/roster' + query);
+  await page.reload();
+  await expect(page.locator('.roster-row').first()).toBeVisible();
+  await page.goBack();
+  await expect(page.locator('h1')).toContainText('导出记录');
+  await page.goForward();
+  await expect(page.locator('.roster-row').first()).toBeVisible();
+  expect(photos).toEqual([]);
+  await page.getByRole('link', { name: '相册工作台' }).click();
+  await expect(page).toHaveURL('/' + query);
+  await expect(page.locator('h1')).toHaveText(album.name);
+});
+
+test('添加孩子浮层跟随滚动和网格重排，按钮离屏后自动收起', async ({ page }) => {
+  await page.goto('/');
+  const card = page.locator('.photo-card').nth(6);
+  const trigger = card.locator('.picker-trigger');
+  await trigger.evaluate(el => window.scrollBy(0, el.getBoundingClientRect().top - 320));
+  await trigger.hover();
+  const menu = card.locator('.picker-menu');
+  await expect(card.locator('.picker-reveal')).toHaveCSS('opacity', '1');
+  const gap = () => card.evaluate(el => {
+    const anchor = el.querySelector('.picker-trigger')!.getBoundingClientRect();
+    const popup = el.querySelector('.picker-menu')!.getBoundingClientRect();
+    return Math.max(Math.abs(anchor.left - popup.left), Math.abs(anchor.bottom + 6 - popup.top));
+  });
+  await page.evaluate(() => window.scrollBy(0, 90));
+  await expect.poll(gap).toBeLessThan(1);
+  await page.setViewportSize({ width: 1100, height: 900 });
+  await expect.poll(gap).toBeLessThan(1);
+  await page.evaluate(() => window.scrollBy(0, 600));
+  await expect(menu).toHaveCount(0);
+});

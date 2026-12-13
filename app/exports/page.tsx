@@ -1,0 +1,91 @@
+'use client';
+
+import { api, Icon } from '../shared';
+import { useWorkspace } from '../workspace';
+import { useEffect, useState } from 'react';
+import type { ExportRecord } from '@/lib/types';
+
+export default function ExportHistory() {
+  const { albums } = useWorkspace();
+  const [rows, setRows] = useState<ExportRecord[]>();
+  const [selected, setSelected] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [revision, setRevision] = useState(0);
+  useEffect(() => {
+    let stopped = false;
+    let timer: number;
+    async function load() {
+      try {
+        const records = await api<ExportRecord[]>('exports');
+        if (stopped) return;
+        setRows(records);
+        if (records.some(r => r.status === 'running' || r.delivery?.status === 'sending')) {
+          timer = window.setTimeout(load, 2000);
+        }
+      } catch (e) { if (!stopped) setError((e as Error).message); }
+    }
+    void load();
+    return () => { stopped = true; clearTimeout(timer); };
+  }, [revision]);
+
+  async function send(row: ExportRecord, name: string, to: string) {
+    const count = row.copies - row.missing;
+    if (!window.confirm(`确认将「${name}」中所有孩子的 ${count} 份照片发送至 ${to}？\n共 ${row.parts} 封邮件。${row.missing ? '缺失的 ' + row.missing + ' 份不会发送。' : ''}${row.delivery ? '本次将从第 1 包开始发送。' : ''}`)) return;
+    setBusy(true);
+    setError('');
+    try {
+      await api(`exports/${row.id}/email`, { to, missing: row.missing });
+      setSelected('');
+      setRevision(n => n + 1);
+    } catch (e) { setError((e as Error).message); }
+    finally { setBusy(false); }
+  }
+
+  return <>
+    <section className="page-heading history-heading">
+      <h1>导出记录{rows && <small>共 {rows.length} 条</small>}</h1>
+      <button className="quiet-button" onClick={() => { setError(''); setRevision(n => n + 1); }}><Icon name="rotate" size={15}/>刷新</button>
+    </section>
+    {error && <p role="alert">{error}</p>}
+    <section className="history" aria-label="全部导出记录">
+      {!rows && !error && <p>正在读取归档…</p>}
+      {rows?.length === 0 && <p>暂无记录，请先在相册工作台生成姓名归档。</p>}
+      {!!rows?.length && <div className="history-line history-head">
+        <span>相册名称</span><span>导出时间 ↓</span><span>照片数量</span><span>文件大小</span><span>操作</span>
+      </div>}
+      {rows?.map(row => {
+        const name = albums.find(a => a.id === row.albumId)?.name || '班级相册';
+        const delivery = row.delivery;
+        const sending = delivery?.status === 'sending';
+        const expanded = selected === row.id;
+        const issue = row.status === 'running' ? '正在归档…' : row.status === 'failed' ? '归档失败' :
+          row.issue || (!row.parts ? '空归档' : row.missing ? `缺少 ${row.missing} 份副本，仅发送现存的 ${row.copies - row.missing} 份` : '');
+        return <article key={row.id}>
+          <div className="history-line">
+            <strong>{name}</strong>
+            <time dateTime={row.createdAt}>{new Date(row.createdAt).toLocaleString('sv-SE', { timeZone: 'Asia/Shanghai' })}</time>
+            <span>{row.photos} 张</span>
+            <span>{row.parts ? (row.bytes / 1024 / 1024).toFixed(1) + ' MB' : '—'}</span>
+            <button className="quiet-button" aria-expanded={expanded} disabled={!row.parts || sending || busy}
+              onClick={() => setSelected(expanded ? '' : row.id)}>
+              {!expanded && <Icon name="mail" size={16}/>}{sending ? '发送中…' : expanded ? '取消' : '发送至邮箱'}
+            </button>
+          </div>
+          {issue && <p className="history-warning">{issue}</p>}
+          {delivery && <p role="status" className={delivery.status === 'failed' ? 'history-warning' : ''}>
+            {sending ? '正在发送' : delivery.status === 'sent' ? '已提交邮件服务器' : '发送失败'} · {delivery.to} · 已提交 {delivery.sent} 封 {delivery.error}
+          </p>}
+          {selected === row.id && <form onSubmit={e => {
+            e.preventDefault();
+            void send(row, name, String(new FormData(e.currentTarget).get('to')).trim());
+          }}>
+            <p>按姓名整理的 {row.copies - row.missing} 份照片将分 {row.parts} 封邮件发送，每个 ZIP 可单独解压。</p>
+            <input autoFocus required type="email" name="to" aria-label="收件邮箱" placeholder="请输入收件邮箱"/>
+            <button className="primary-button" disabled={busy || sending}>确认发送</button>
+          </form>}
+        </article>;
+      })}
+    </section>
+  </>;
+}

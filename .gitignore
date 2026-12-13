@@ -1,9 +1,12 @@
 node_modules/
 .next/
 data/
-exports/
+/exports/
 test-results/
 playwright-report/
 *.tsbuildinfo
 *.log
 .DS_Store
+
+.env.local
+.album-lan-password

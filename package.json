@@ -4,27 +4,31 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "next dev --hostname ${ALBUM_HOST:-127.0.0.1} --port 43187",
+    "predev": "node scripts/dev-addresses.mjs",
+    "dev": "next dev --hostname ${ALBUM_HOST:-0.0.0.0} --port 43187",
     "build": "next build",
-    "start": "next start --hostname ${ALBUM_HOST:-127.0.0.1} --port 43187",
+    "start": "node --import ./scripts/lan.mjs node_modules/next/dist/bin/next start --hostname ${ALBUM_HOST:-127.0.0.1} --port 43187",
     "typecheck": "tsc --noEmit",
     "import": "node --import tsx scripts/import.ts",
     "test": "node --import tsx --test tests/service.test.ts",
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "fflate": "^0.8.4",
     "next": "16.4.6",
+    "nodemailer": "^10.6.6",
+    "pinyin-pro": "^3.27.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "sharp": "^0.34.5",
-    "pinyin-pro": "^3.27.0"
+    "sharp": "^0.34.5"
   },
   "devDependencies": {
-    "typescript": "5.9.3",
+    "@playwright/test": "1.65.1",
     "@types/node": "22.19.1",
+    "@types/nodemailer": "^8.0.2",
     "@types/react": "19.2.14",
     "@types/react-dom": "19.2.3",
-    "@playwright/test": "1.65.1",
-    "tsx": "^4.20.6"
+    "tsx": "^4.20.6",
+    "typescript": "5.9.3"
   }
 }

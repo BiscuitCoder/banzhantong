@@ -5,6 +5,8 @@ import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promis
 import os from 'node:os';
 import path from 'node:path';
 import sharp from 'sharp';
+import nodemailer, { type SendMailOptions } from 'nodemailer';
+import { unzipSync } from 'fflate';
 
 const root = await mkdtemp(path.join(os.tmpdir(), 'class-album-service-'));
 process.env.CLASS_ALBUM_DATA = path.join(root, 'data');
@@ -96,6 +98,34 @@ test('人工标注、统计、垃圾箱、重复导入与快照归档', async ()
       const bytes = await readFile(path.join(job.path, entry.file));
       assert.equal(createHash('sha256').update(bytes).digest('hex'), entry.sha256);
     }
+    const { listExports, prepareMail } = await import('../lib/mail');
+    const [record] = await listExports();
+    assert.equal(record.parts, 1);
+    assert.equal(record.missing, 0);
+    assert.throws(() => prepareMail(job.id, 'a@example.org,b@example.org', 0));
+    process.env.SMTP_USER = 'test@example.org';
+    process.env.SMTP_PASS = 'test';
+    const messages: SendMailOptions[] = [];
+    const mock = test.mock.method(nodemailer, 'createTransport', () => ({
+      close() {},
+      async sendMail(message: SendMailOptions) {
+        if (messages.length) throw new Error('mock SMTP rejection');
+        messages.push(message);
+      },
+    }));
+    const send = prepareMail(job.id, 'recipient@example.org', 0);
+    assert.throws(() => prepareMail(job.id, 'recipient@example.org', 0), /正在发送/);
+    await send();
+    assert.equal((await listExports())[0].delivery?.status, 'sent');
+    assert.equal(messages[0].to, 'recipient@example.org');
+    const attachment = messages[0].attachments![0];
+    assert.match(String(attachment.filename), /\.zip$/);
+    const files = unzipSync(attachment.content as Buffer);
+    assert.equal(Object.keys(files).length, 3);
+    for (const entry of manifest.entries) assert.equal(createHash('sha256').update(files[entry.file]).digest('hex'), entry.sha256);
+    await prepareMail(job.id, 'recipient@example.org', 0)();
+    assert.equal((await listExports())[0].delivery?.status, 'failed');
+    mock.mock.restore();
     store.saveChild({ ...second, active: false });
     stats = store.getStats(album);
     assert.equal(stats.totalChildren, 28);

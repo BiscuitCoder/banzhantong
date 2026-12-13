@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { listExports, prepareMail } from '@/lib/mail';
+import { after, NextRequest, NextResponse } from 'next/server';
 import { deleteTrashedPhoto, getExport, getStats, importAlbum, latestExport, listAlbums, listChildren, listPhotos, readPhoto, saveChild, startExport, updatePhoto, uploadPhotos } from '@/lib/store';
 import type { Filter } from '@/lib/types';
 
@@ -12,9 +13,14 @@ async function handle(request: NextRequest, context: Context) {
   const { segments: s } = await context.params;
   try {
     if (request.method !== 'GET') {
+      const host = request.headers.get('host') ?? '';
+      const local = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(host);
+      if ((!local || request.headers.has('x-album-lan')) && (
+        (s[0] === 'albums' && s.length === 1) || (s[0] === 'exports' && s[2] === 'email')
+      )) return json({ error: '导入本机目录和发送邮件请使用本机地址 127.0.0.1。' }, 403);
       const origin = request.headers.get('origin');
       // Next may normalize request.url to localhost in production; Host retains the browser's address.
-      if (origin && new URL(origin).host !== request.headers.get('host')) return json({ error: '不接受其他网站发起的修改。' }, 403);
+      if (origin && new URL(origin).host !== host) return json({ error: '不接受其他网站发起的修改。' }, 403);
     }
     if (request.method === 'GET') {
       if (s.length === 1 && s[0] === 'albums') return json(listAlbums());
@@ -33,6 +39,7 @@ async function handle(request: NextRequest, context: Context) {
         const result = await readPhoto(s[1], size !== 'original' && size !== 'display', size === 'display');
         return new Response(new Uint8Array(result.bytes), { headers: { 'Content-Type': result.type, 'Cache-Control': 'private, max-age=31536000, immutable' } });
       }
+      if (s.length === 1 && s[0] === 'exports') return json(await listExports());
       if (s[0] === 'exports' && s.length === 2) return json(getExport(s[1]) || null);
     } else if (request.method === 'DELETE' && s[0] === 'albums' && s.length === 4 && s[2] === 'photos') {
       if ((await request.json()).confirmed !== true) throw new Error('请先确认彻底删除。');
@@ -44,6 +51,14 @@ async function handle(request: NextRequest, context: Context) {
         return json(await uploadPhotos(s[1], files));
       }
       const body = await request.json();
+      if (request.method === 'POST' && s.length === 3 && s[0] === 'exports' && s[2] === 'email') {
+        if (!request.headers.get('content-type')?.startsWith('application/json') ||
+            !['localhost', '127.0.0.1', '[::1]'].includes(new URL(request.headers.get('origin') || request.url).hostname)) {
+          return json({ error: '仅允许从本机相册发送。' }, 403);
+        }
+        after(prepareMail(s[1], text(body.to).trim(), body.missing ?? 0));
+        return json({ ok: true }, 202);
+      }
       if (s[0] === 'albums' && s.length === 1 && request.method === 'POST') {
         return json(await importAlbum(text(body.directory), text(body.name)));
       }
