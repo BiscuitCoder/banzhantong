@@ -1,5 +1,6 @@
 'use client';
 
+import { FeedbackDialog } from '../feedback-dialog';
 import { api, Icon } from '../shared';
 import { useWorkspace } from '../workspace';
 import { useState } from 'react';
@@ -22,7 +23,7 @@ export default function ImportPage() {
     } catch (e) { setError((e as Error).message); } finally { setImporting(false); }
   }
   return <>
-    {error && <p role="alert">{error}</p>}
+    {error && <FeedbackDialog title="导入失败" message={error} onClose={() => setError('')}/>}
     <section className="page-heading"><div><p className="eyebrow">ADD A COLLECTION</p><h1>把新的回忆放进来</h1><p>从本机文件夹导入。支持 JPEG、PNG、WebP，自动识别重复照片。</p></div></section>
     <section className="import-panel"><div className="import-illustration"><Icon name="folder" size={60}/><span>一个文件夹，一段班级时光。</span></div>
       <form onSubmit={doImport}><label>相册名称<input placeholder="例如：秋日亲子运动会" required value={albumName} onChange={e => setAlbumName(e.target.value)} disabled={importing}/></label>

@@ -1,5 +1,6 @@
 'use client';
 
+import { FeedbackDialog, useConfirmation } from '../feedback-dialog';
 import { api, Icon } from '../shared';
 import { useWorkspace } from '../workspace';
 import { useEffect, useState } from 'react';
@@ -7,6 +8,7 @@ import type { ExportRecord } from '@/lib/types';
 
 export default function ExportHistory() {
   const { albums } = useWorkspace();
+  const { ask, confirmation } = useConfirmation();
   const [rows, setRows] = useState<ExportRecord[]>();
   const [selected, setSelected] = useState('');
   const [error, setError] = useState('');
@@ -31,7 +33,10 @@ export default function ExportHistory() {
 
   async function send(row: ExportRecord, name: string, to: string) {
     const count = row.copies - row.missing;
-    if (!window.confirm(`确认将「${name}」中所有孩子的 ${count} 份照片发送至 ${to}？\n共 ${row.parts} 封邮件。${row.missing ? '缺失的 ' + row.missing + ' 份不会发送。' : ''}${row.delivery ? '本次将从第 1 包开始发送。' : ''}`)) return;
+    if (!(await ask({
+      title: '发送照片归档？', action: '确认发送',
+      message: `将「${name}」中所有孩子的 ${count} 份照片发送至 ${to}。\n共 ${row.parts} 封邮件。${row.missing ? '缺失的 ' + row.missing + ' 份不会发送。' : ''}${row.delivery ? '本次将从第 1 包开始发送。' : ''}`,
+    }))) return;
     setBusy(true);
     setError('');
     try {
@@ -43,11 +48,12 @@ export default function ExportHistory() {
   }
 
   return <>
+    {confirmation}
     <section className="page-heading history-heading">
       <h1>导出记录{rows && <small>共 {rows.length} 条</small>}</h1>
       <button className="quiet-button" onClick={() => { setError(''); setRevision(n => n + 1); }}><Icon name="rotate" size={15}/>刷新</button>
     </section>
-    {error && <p role="alert">{error}</p>}
+    {error && <FeedbackDialog title="导出记录操作失败" message={error} onClose={() => setError('')}/>}
     <section className="history" aria-label="全部导出记录">
       {!rows && !error && <p>正在读取归档…</p>}
       {rows?.length === 0 && <p>暂无记录，请先在相册工作台生成姓名归档。</p>}

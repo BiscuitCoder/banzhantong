@@ -1,6 +1,6 @@
 import { listExports, prepareMail } from '@/lib/mail';
 import { after, NextRequest, NextResponse } from 'next/server';
-import { deleteTrashedPhoto, getExport, getStats, importAlbum, latestExport, listAlbums, listChildren, listPhotos, readPhoto, saveChild, startExport, updatePhoto, uploadPhotos } from '@/lib/store';
+import { repairCorner, deleteTrashedPhoto, getExport, getStats, importAlbum, latestExport, listAlbums, listChildren, listPhotos, readPhoto, saveChild, startExport, updatePhoto, uploadPhotos } from '@/lib/store';
 import type { Filter } from '@/lib/types';
 
 export const runtime = 'nodejs';
@@ -51,6 +51,9 @@ async function handle(request: NextRequest, context: Context) {
         return json(await uploadPhotos(s[1], files));
       }
       const body = await request.json();
+      if (request.method === 'POST' && s.length === 4 && s[0] === 'albums' && s[2] === 'watermark') {
+        return json(await repairCorner(s[1], s[3], body));
+      }
       if (request.method === 'POST' && s.length === 3 && s[0] === 'exports' && s[2] === 'email') {
         if (!request.headers.get('content-type')?.startsWith('application/json') ||
             !['localhost', '127.0.0.1', '[::1]'].includes(new URL(request.headers.get('origin') || request.url).hostname)) {
@@ -76,6 +79,7 @@ async function handle(request: NextRequest, context: Context) {
         for (const key of ['checkedEmpty', 'trashed'] as const) {
           if (key in body) { if (typeof body[key] !== 'boolean') throw new Error('照片状态无效。'); patch[key] = body[key]; }
         }
+        if (patch.trashed === false && body.confirmedReplacement) patch.confirmedReplacement = text(body.confirmedReplacement);
         if (!Object.keys(patch).length) throw new Error('没有需要修改的内容。');
         updatePhoto(s[1], s[3], patch);
         return json({ ok: true });

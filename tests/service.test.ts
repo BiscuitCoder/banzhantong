@@ -177,5 +177,32 @@ test('人工标注、统计、垃圾箱、重复导入与快照归档', async ()
     assert.deepEqual(await readFile(path.join(source, 'same.jpg')), red);
     assert((await readFile(path.join(job.path, '归档清单.json'))).length > 0);
     assert.throws(() => store.deleteTrashedPhoto(album, redId), /不存在或已经删除/);
+    // Older albums retain the former persistent rotation column.
+    store.db().exec('ALTER TABLE photos ADD COLUMN rotation INTEGER NOT NULL DEFAULT 0');
+    const marked = await sharp({ create: { width: 200, height: 100, channels: 3, background: 'black' } })
+      .composite([{ input: { create: { width: 20, height: 5, channels: 3, background: 'white' } }, gravity: 'southeast' }]).png().toBuffer();
+    const file = new File([new Uint8Array(marked)], 'corner.png');
+    await store.uploadPhotos(album, [file]);
+    await store.uploadPhotos(other.albumId, [file]);
+    const original = createHash('sha256').update(marked).digest('hex');
+    store.updatePhoto(album, original, { childId: first.id, bound: true });
+    const params = { corner: 'br', width: 20, height: 10 };
+    const preview = await store.repairCorner(album, original, params);
+    assert.notEqual(preview.before, preview.after);
+    await assert.rejects(store.repairCorner(album, original, { ...params, confirmed: 'wrong' }), /预览/);
+    assert(store.listPhotos(album).photos.some(p => p.id === original));
+    await store.repairCorner(album, original, { ...params, confirmed: preview.hash });
+    assert(store.listPhotos(album, 'trash').photos.some(p => p.id === original));
+    assert(store.listPhotos(other.albumId).photos.some(p => p.id === original));
+    assert.deepEqual(store.listPhotos(album).photos.find(p => p.id === preview.hash)?.children, [first.id]);
+    const repaired = await store.readPhoto(preview.hash, false);
+    assert.equal((await sharp(repaired.bytes).stats()).channels[0].max, 0);
+    assert.equal(store.listPhotos(album, 'trash').photos.find(p => p.id === original)?.replacementId, preview.hash);
+    assert.throws(() => store.updatePhoto(album, original, { trashed: false }), /重新确认/);
+    assert.throws(() => store.updatePhoto(album, original, { trashed: false, confirmedReplacement: 'wrong' }), /重新确认/);
+    assert(store.listPhotos(album).photos.some(p => p.id === preview.hash));
+    store.updatePhoto(album, original, { trashed: false, confirmedReplacement: preview.hash });
+    assert(store.listPhotos(album).photos.some(p => p.id === original));
+    await assert.rejects(store.readPhoto(preview.hash, false), /未找到图片/);
   } finally { store.db().close(); await rm(root, { recursive: true, force: true }); }
 });

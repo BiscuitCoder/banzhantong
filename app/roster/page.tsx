@@ -1,5 +1,6 @@
 'use client';
 
+import { FeedbackDialog } from '../feedback-dialog';
 import { api, Icon } from '../shared';
 import { useWorkspace } from '../workspace';
 import { useEffect, useRef, useState } from 'react';
@@ -33,7 +34,7 @@ export default function RosterPage() {
   const [newName, setNewName] = useState('');
   const [error, setError] = useState('');
   return <>
-    {error && <p role="alert">{error}</p>}
+    {error && <FeedbackDialog title="添加孩子失败" message={error} onClose={() => setError('')}/>}
     <section className="page-heading"><div><p className="eyebrow">CLASS ROSTER</p><h1>每一个名字，都值得记住</h1><p>修改后自动保存。停用保留已有绑定，姓名与别名都可用于搜索。</p></div></section>
     <section className="roster-panel"><div className="roster-note">名单根据截图录入，请核对生僻字。“待确认姓名”对应手写姓名，可直接修改。</div>
       <div className="roster-table-heading"><span>孩子姓名</span><span>搜索别名 / 多音字</span><span>状态</span></div>

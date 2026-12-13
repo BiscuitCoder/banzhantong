@@ -1,5 +1,6 @@
 'use client';
 
+import { FeedbackDialog } from './feedback-dialog';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import type { ExportJob, Filter, ImportResult, PhotoList } from '@/lib/types';
@@ -28,6 +29,46 @@ function AlbumPage() {
   const [job, setJob] = useState<ExportJob | null>(null);
   const [exporting, setExporting] = useState(false);
   const [toast, setToast] = useState<{ title: string; path?: string } | null>(null);
+  const grid = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    function navigate(event: KeyboardEvent) {
+      const container = grid.current;
+      if (!container || event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
+      const focus = document.activeElement;
+      if (focus?.closest('input, textarea, select, [contenteditable], .picker-menu') || document.querySelector('.picker-reveal.showing')) return;
+
+      const cards = Array.from(container.querySelectorAll<HTMLElement>('.photo-card:not(.trashed)'));
+      if (!cards.length) return;
+      event.preventDefault();
+      const current = focus?.closest<HTMLElement>('.photo-card');
+      let index = current ? cards.indexOf(current) : -1;
+      if (index < 0) {
+        index = cards.findIndex(card => card.getBoundingClientRect().top >= 0);
+        if (index < 0) index = cards.length - 1;
+      } else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+        index += event.key === 'ArrowLeft' ? -1 : 1;
+      } else {
+        // Follow the rendered rows, including enlarged photos that span two columns.
+        const step = event.key === 'ArrowDown' ? 1 : -1;
+        const origin = cards[index];
+        let next = index + step;
+        while (cards[next]?.offsetTop === origin.offsetTop) next += step;
+        const row = cards[next]?.offsetTop;
+        for (; cards[next] && cards[next].offsetTop === row; next += step) {
+          if (cards[index] === origin || Math.abs(cards[next].offsetLeft - origin.offsetLeft) <
+            Math.abs(cards[index].offsetLeft - origin.offsetLeft)) index = next;
+        }
+      }
+      const card = cards[index];
+      if (!card) return;
+      card.querySelector<HTMLButtonElement>('.picker-trigger')?.focus({ preventScroll: true });
+      card.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+    document.addEventListener('keydown', navigate);
+    return () => document.removeEventListener('keydown', navigate);
+  }, []);
+
   const querySequence = useRef(0);
   const refresh = useCallback(async () => {
     if (!albumId) return;
@@ -102,7 +143,10 @@ function AlbumPage() {
   ];
 
   return <>
-      {error && <div className="error-banner" role="alert"><span>{error}</span><button onClick={() => { setError(''); void refresh(); }}>重试</button></div>}
+      {error && <FeedbackDialog title="相册操作失败" message={error} action="重新加载" onClose={retry => {
+        setError('');
+        if (retry) void refresh();
+      }}/>}
     <section className="page-heading"><div><p className="eyebrow">我们的班级 · PHOTO COLLECTION</p><h1>{album?.name || '班级里的小小瞬间'}</h1><p>认出每一张笑脸，把回忆送到每个孩子手中。</p></div>
       <button className="primary-button" disabled={!albumId || exporting || job?.status === 'running'} onClick={() => void doExport()}><Icon name="folder" size={17}/>{exporting || job?.status === 'running' ? '正在生成归档…' : '生成姓名归档'}</button></section>
     {albumId && <section className="statistics" aria-label="当前相册统计">
@@ -127,12 +171,12 @@ function AlbumPage() {
         {upload && <div className="upload-status" role="status">{uploading ? `正在上传 ${upload.completed} / ${upload.total} 张` : `上传完成：新增 ${upload.added} 张 · 重复 ${upload.existing} 张 · 失败 ${upload.failures.length} 张`}<span>自动命名：日期 + 照片 ID</span>
           {upload.failures.length > 0 && <details><summary>查看失败照片</summary>{upload.failures.map((item, i) => <p key={i}>{item.file}：{item.error}</p>)}</details>}</div>}
         <div className="annotation-toolbar"><div className="segmented"><button className={mode === 'individual' ? 'active' : ''} onClick={() => setMode('individual')}>逐张标注</button><button className={mode === 'child' ? 'active' : ''} onClick={() => setMode('child')}>按孩子连续标注</button></div>
-          {mode === 'child' ? <><ChildPicker children={children} selected={selectedChild ? [selectedChild] : []} single label="选择一个孩子" onToggle={id => setSelectedChild(id)}/><span className="toolbar-tip">{selectedChild ? '点照片添加，再点取消' : '选好孩子，再连续点照片'}</span></> : <span className="toolbar-tip">在照片下选择姓名 · 修改自动保存</span>}
+          {mode === 'child' ? <><ChildPicker children={children} selected={selectedChild ? [selectedChild] : []} single label="选择一个孩子" onToggle={id => setSelectedChild(id)}/><span className="toolbar-tip">{selectedChild ? '点照片添加，再点取消' : '选好孩子，再连续点照片'}</span></> : <span className="toolbar-tip">方向键选照片 · Enter 打开名单 · Esc 返回</span>}
           <div className="toolbar-right">{childFilter && <button className="filter-chip" onClick={() => setChildFilter('')}>{children.find(c => c.id === childFilter)?.name}<Icon name="close" size={13}/></button>}<span>{data.total} 张照片</span></div>
         </div>
       </section>
       {loading && !data.photos.length ? <div className="blank-state">正在加载照片…</div> : data.photos.length ? <>
-        <div className="photo-grid">{data.photos.map(photo => <PhotoCard key={`${albumId}-${photo.id}`} photo={photo} children={children} albumId={albumId}
+        <div className="photo-grid" ref={grid}>{data.photos.map(photo => <PhotoCard key={`${albumId}-${photo.id}`} photo={photo} children={children} albumId={albumId}
           selectedChild={mode === 'child' && children.some(c => c.id === selectedChild && c.active) ? selectedChild : ''} onSaved={onSaved} onDeleted={onDeleted}/>)}</div>
       </> : <div className="blank-state"><Icon name={filter === 'trash' ? 'trash' : 'grid'} size={32}/><h2>{filter === 'trash' ? '垃圾箱是空的' : '这里暂时没有照片'}</h2><p>可以换一个姓名或状态筛选。</p></div>}
     </>}

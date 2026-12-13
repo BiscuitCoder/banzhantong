@@ -2,7 +2,7 @@ export type Child = { id: string; name: string; aliases: string; active: boolean
 export type Album = { id: string; name: string; count: number; createdAt: string };
 export type Photo = {
   id: string; name: string; width: number; height: number;
-  children: string[]; checkedEmpty: boolean; trashed: boolean;
+  children: string[]; checkedEmpty: boolean; trashed: boolean; replacementId?: string | null;
 };
 export type Stats = {
   totalChildren: number; coveredChildren: number; totalPhotos: number;

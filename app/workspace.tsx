@@ -1,5 +1,6 @@
 'use client';
 
+import { FeedbackDialog } from './feedback-dialog';
 import { createContext, use, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
@@ -41,7 +42,7 @@ function useCatalog() {
   }, [albumId, revision]);
 
   const stats = summary?.albumId === albumId ? summary : null;
-  return { albums, album, albumId, children, stats, loading, error, loadCatalog, refreshStats };
+  return { albums, album, albumId, children, stats, loading, error, setError, loadCatalog, refreshStats };
 }
 
 const Workspace = createContext<ReturnType<typeof useCatalog> | null>(null);
@@ -56,7 +57,7 @@ export default function WorkspaceLayout({ children: content }: { children: React
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const pathname = usePathname();
   const catalog = useCatalog();
-  const { albums, albumId, children, stats, error, loadCatalog } = catalog;
+  const { albums, albumId, children, stats, error, setError, loadCatalog } = catalog;
   const query = albumId ? '?album=' + albumId : '';
   const processedPhotos = stats ? stats.totalPhotos - stats.unmarkedPhotos : 0;
   const processingPercent = stats?.totalPhotos ? Math.round(processedPhotos / stats.totalPhotos * 100) : 0;
@@ -67,6 +68,7 @@ export default function WorkspaceLayout({ children: content }: { children: React
       <Link className={`nav-button ${pathname === '/' ? 'current' : ''}`} href={'/' + query}><Icon name="grid"/>相册工作台</Link>
       <Link className={`nav-button ${pathname === '/roster' ? 'current' : ''}`} href={'/roster' + query}><Icon name="people"/>孩子名单<span>{children.filter(c => c.active).length}</span></Link>
       <Link className={`nav-button ${pathname === '/exports' ? 'current' : ''}`} href={'/exports' + query}><Icon name="folder"/>导出记录</Link>
+      <Link className={`nav-button ${pathname === '/tools' ? 'current' : ''}`} href={'/tools' + query}><Icon name="expand"/>图片工具</Link>
       <div className="sidebar-section album-label">我的相册<Link className="icon-button" aria-label="导入新相册" href={'/import' + query}><Icon name="plus" size={16}/></Link></div>
       <div className="album-nav">{albums.map(a => <Link key={a.id} className={`album-link ${a.id === albumId ? 'active' : ''}`} href={'/?album=' + a.id}>
         <Icon name="folder" size={17}/><span>{a.name}</span><small>{a.count}</small></Link>)}</div>
@@ -82,7 +84,10 @@ export default function WorkspaceLayout({ children: content }: { children: React
     <main>
       <header className="topbar"><div className="topbar-left"><button className="sidebar-toggle" aria-label={sidebarCollapsed ? '展开侧栏' : '收起侧栏'} aria-expanded={!sidebarCollapsed}
         onClick={() => setSidebarCollapsed(value => !value)}><Icon name="grid" size={16}/>{sidebarCollapsed ? '展开侧栏' : '收起侧栏'}</button><span>班级的每一刻，都有迹可循。</span></div><span className="local-label">LOCAL ALBUM <span>·</span> 43187</span></header>
-      {error && <div className="error-banner" role="alert">{error}<button onClick={loadCatalog}>重试</button></div>}
+      {error && <FeedbackDialog title="工作台加载失败" message={error} action="重试" onClose={retry => {
+        setError('');
+        if (retry) void loadCatalog();
+      }}/>}
       <Workspace value={catalog}>{content}</Workspace>
       <footer className="page-footer"><span>拾光 · 班级相册</span><span>人工标注，让每一份回忆都归到对的人。</span></footer>
     </main>

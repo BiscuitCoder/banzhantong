@@ -4,6 +4,7 @@ import { mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { copyFile, mkdir, readFile, readdir, rename, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';
+import { repairText } from './watermark';
 import type { Album, Child, ExportJob, Filter, ImportResult, Photo, PhotoList, Stats } from './types';
 
 // These runtime data directories are intentionally outside the server bundle.
@@ -132,6 +133,13 @@ export function getStats(albumId: string): Stats {
     totalChildren: children.length, coveredChildren: children.filter(c => c.count > 0).length };
 }
 
+// Only image-tool replacements reuse the same album slot, source and name.
+// This also identifies replacements made before the restore prompt existed.
+const replacement = `(SELECT newer.photo_id FROM album_photos newer
+  WHERE newer.album_id=ap.album_id AND newer.sort_order=ap.sort_order
+    AND newer.source_path=ap.source_path AND newer.original_name=ap.original_name
+    AND newer.rowid>ap.rowid ORDER BY newer.rowid DESC LIMIT 1)`;
+
 export function listPhotos(albumId: string, filter: Filter = 'all', childId = ''): PhotoList {
   requireAlbum(albumId);
   let where = 'ap.album_id=? AND ap.trashed=?';
@@ -144,6 +152,7 @@ export function listPhotos(albumId: string, filter: Filter = 'all', childId = ''
     args.push(childId);
   }
   const rows = db().prepare(`SELECT p.id,ap.original_name AS name,p.width,p.height,p.checked_empty AS checkedEmpty,ap.trashed,
+    ${filter === 'trash' ? replacement + ' AS replacementId,' : ''}
     (SELECT json_group_array(child_id) FROM (
       SELECT child_id FROM photo_children pc WHERE pc.photo_id=p.id ORDER BY pc.rowid
     )) AS children
@@ -154,7 +163,7 @@ export function listPhotos(albumId: string, filter: Filter = 'all', childId = ''
 }
 
 export function updatePhoto(albumId: string, photoId: string, patch: {
-  childId?: string; bound?: boolean; checkedEmpty?: boolean; trashed?: boolean;
+  childId?: string; bound?: boolean; checkedEmpty?: boolean; trashed?: boolean; confirmedReplacement?: string;
 }): void {
   if (!db().prepare('SELECT 1 FROM album_photos WHERE album_id=? AND photo_id=?').get(albumId, photoId)) throw new Error('未找到照片。');
   transaction(() => {
@@ -172,38 +181,56 @@ export function updatePhoto(albumId: string, photoId: string, patch: {
       }
       db().prepare('UPDATE photos SET checked_empty=? WHERE id=?').run(Number(patch.checkedEmpty), photoId);
     }
+    if (patch.trashed === false) {
+      const original = db().prepare(`SELECT ${replacement} AS replacementId FROM album_photos ap
+        WHERE ap.album_id=? AND ap.photo_id=? AND ap.trashed=1`).get(albumId, photoId) as
+        { replacementId: string | null } | undefined;
+      if (!original || (original.replacementId ?? undefined) !== patch.confirmedReplacement) {
+        throw new Error('照片状态已变化，请刷新垃圾箱后重新确认。');
+      }
+      const restored = db().prepare(`SELECT 1 FROM album_photos ap JOIN album_photos older
+        ON older.album_id=ap.album_id AND older.sort_order=ap.sort_order AND older.rowid<ap.rowid
+        WHERE ap.album_id=? AND ap.photo_id=? AND older.trashed=0`).get(albumId, photoId);
+      if (restored) throw new Error('该照片的原图已恢复，不能同时恢复处理版本。');
+      if (original.replacementId) {
+        db().prepare('UPDATE album_photos SET trashed=1 WHERE album_id=? AND photo_id=?').run(albumId, original.replacementId);
+        removeTrashedPhoto(albumId, original.replacementId);
+      }
+    }
     if (patch.trashed !== undefined) db().prepare('UPDATE album_photos SET trashed=? WHERE album_id=? AND photo_id=?')
       .run(Number(patch.trashed), albumId, photoId);
   });
 }
 
 export function deleteTrashedPhoto(albumId: string, photoId: string): { shared: boolean } {
-  return transaction(() => {
-    const photo = db().prepare(`SELECT p.extension,ap.trashed FROM album_photos ap
-      JOIN photos p ON p.id=ap.photo_id WHERE ap.album_id=? AND ap.photo_id=?`).get(albumId, photoId) as
-      { extension: string; trashed: number } | undefined;
-    if (!photo) throw new Error('照片不存在或已经删除。');
-    if (!photo.trashed) throw new Error('只能彻底删除垃圾箱中的照片。');
-    const shared = !!db().prepare('SELECT 1 FROM album_photos WHERE photo_id=? AND album_id<>? LIMIT 1').get(photoId, albumId);
-    if (!shared) {
-      if (db().prepare("SELECT 1 FROM exports WHERE json_extract(value,'$.status')='running' LIMIT 1").get()) {
-        throw new Error('正在生成归档，请完成后再彻底删除。');
-      }
-      // Only managed copies are removed; source files and completed archives stay untouched.
-      rmSync(path.join(originals, `${photoId}.${photo.extension}`), { force: true });
-      for (const file of readdirSync(thumbnails)) {
-        if (file === `${photoId}.webp` || file.startsWith(`${photoId}-`) || file.startsWith(`${photoId}.webp.`)) {
-          rmSync(path.join(thumbnails, file), { force: true });
-        }
+  return transaction(() => removeTrashedPhoto(albumId, photoId));
+}
+
+function removeTrashedPhoto(albumId: string, photoId: string) {
+  const photo = db().prepare(`SELECT p.extension,ap.trashed FROM album_photos ap
+    JOIN photos p ON p.id=ap.photo_id WHERE ap.album_id=? AND ap.photo_id=?`).get(albumId, photoId) as
+    { extension: string; trashed: number } | undefined;
+  if (!photo) throw new Error('照片不存在或已经删除。');
+  if (!photo.trashed) throw new Error('只能彻底删除垃圾箱中的照片。');
+  const shared = !!db().prepare('SELECT 1 FROM album_photos WHERE photo_id=? AND album_id<>? LIMIT 1').get(photoId, albumId);
+  if (!shared) {
+    if (db().prepare("SELECT 1 FROM exports WHERE json_extract(value,'$.status')='running' LIMIT 1").get()) {
+      throw new Error('正在生成归档，请完成后再彻底删除。');
+    }
+    // Only managed copies are removed; source files and completed archives stay untouched.
+    rmSync(path.join(originals, `${photoId}.${photo.extension}`), { force: true });
+    for (const file of readdirSync(thumbnails)) {
+      if (file === `${photoId}.webp` || file.startsWith(`${photoId}-`) || file.startsWith(`${photoId}.webp.`)) {
+        rmSync(path.join(thumbnails, file), { force: true });
       }
     }
-    db().prepare('DELETE FROM album_photos WHERE album_id=? AND photo_id=?').run(albumId, photoId);
-    if (!shared) {
-      db().prepare('DELETE FROM photo_children WHERE photo_id=?').run(photoId);
-      db().prepare('DELETE FROM photos WHERE id=?').run(photoId);
-    }
-    return { shared };
-  });
+  }
+  db().prepare('DELETE FROM album_photos WHERE album_id=? AND photo_id=?').run(albumId, photoId);
+  if (!shared) {
+    db().prepare('DELETE FROM photo_children WHERE photo_id=?').run(photoId);
+    db().prepare('DELETE FROM photos WHERE id=?').run(photoId);
+  }
+  return { shared };
 }
 
 export async function importAlbum(directory: string, name: string): Promise<ImportResult> {
@@ -365,4 +392,54 @@ export function startExport(albumId: string): ExportJob {
     saveJob(job);
   })();
   return { ...job };
+}
+
+// Preview and confirmation render from the same immutable source. Only the
+// confirmed content hash may become a new album entry.
+export async function repairCorner(album: string, id: string, options: {
+  corner: string; width: number; height: number; confirmed?: string; full?: string;
+}) {
+  const { corner, width, height, confirmed } = options;
+  if (!['br','bl','tr','tl'].includes(corner) || !Number.isInteger(width) || width < 1 || width > 45 ||
+      !Number.isInteger(height) || height < 1 || height > 30) throw new Error('修复范围无效。');
+  const source = db().prepare(`SELECT extension FROM photos JOIN album_photos ON id=photo_id
+    WHERE album_id=? AND photo_id=? AND trashed=0`).get(album, id) as { extension: string } | undefined;
+  if (!source) throw new Error('照片已移除或已替换。');
+  const input = sharp(path.join(originals, `${id}.${source.extension}`));
+  const metadata = await input.metadata();
+  if ((metadata.pages ?? 1) > 1) throw new Error('暂不支持动图。');
+  const { data, info } = await input.autoOrient().toColourspace('srgb').raw().toBuffer({ resolveWithObject: true });
+  const { width: w, height: h, channels } = info;
+  const dx = Math.ceil(w * width / 100), dy = Math.ceil(h * height / 100);
+  if (dx * 2 > w || dy * 2 > h) throw new Error('图片太小。');
+  const left = corner.endsWith('l'), top = corner.startsWith('t');
+  const crop = { left: left ? 0 : w - dx * 2, top: top ? 0 : h - dy * 2, width: dx * 2, height: dy * 2 };
+  const preview = async (image: sharp.Sharp) => 'data:image/webp;base64,' +
+    (await image.extract(crop).resize(600, 360, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 95 }).toBuffer()).toString('base64');
+  const before = confirmed || options.full ? '' : await preview(sharp(data, { raw: info }));
+  await repairText(data, info, { left: left ? 0 : w-dx, top: top ? 0 : h-dy, width: dx, height: dy });
+  const result = sharp(data, { raw: info });
+  const bytes = await (source.extension === 'jpg' ? result.jpeg({ quality: 96, chromaSubsampling: '4:4:4' })
+    : source.extension === 'png' ? result.png() : result.webp({ lossless: true })).toBuffer();
+  const hash = createHash('sha256').update(bytes).digest('hex');
+  if (options.full) {
+    if (options.full !== hash) throw new Error('预览已变化，请重新处理。');
+    return { hash, full: 'data:image/' + (source.extension === 'jpg' ? 'jpeg' : source.extension) + ';base64,' + bytes.toString('base64') };
+  }
+  if (!confirmed) return { hash, before, after: await preview(sharp(bytes)) };
+  if (hash !== confirmed) throw new Error('预览已变化，请重新处理。');
+  await writeFile(path.join(originals, `${hash}.${source.extension}`), bytes, { flag: 'wx' }).catch(error => {
+    if (error.code !== 'EEXIST') throw error;
+  });
+  transaction(() => {
+    if (db().prepare('SELECT 1 FROM photos WHERE id=?').get(hash)) throw new Error('结果与已有照片重复，已跳过。');
+    const moved = db().prepare('UPDATE album_photos SET trashed=1 WHERE album_id=? AND photo_id=? AND trashed=0').run(album,id);
+    if (!moved.changes) throw new Error('原图已变更。');
+    db().prepare('INSERT INTO photos(id,extension,width,height,checked_empty) SELECT ?,extension,?,?,checked_empty FROM photos WHERE id=?').run(hash,w,h,id);
+    db().prepare('INSERT INTO photo_children(photo_id,child_id) SELECT ?,child_id FROM photo_children WHERE photo_id=?').run(hash,id);
+    db().prepare(`INSERT INTO album_photos(album_id,photo_id,original_name,source_path,sort_order,trashed)
+      SELECT album_id,?,original_name,source_path,sort_order,0
+      FROM album_photos WHERE album_id=? AND photo_id=?`).run(hash,album,id);
+  });
+  return { hash };
 }
