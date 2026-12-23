@@ -1,6 +1,6 @@
 {
   "name": "class-album",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -18,6 +18,8 @@
     "test:desktop": "npm run desktop:ui && node tests/desktop.mjs"
   },
   "dependencies": {
+    "@tauri-apps/plugin-process": "^2.4.0",
+    "@tauri-apps/plugin-updater": "^2.14.1",
     "fflate": "^0.8.4",
     "next": "16.4.6",
     "nodemailer": "^10.6.6",

@@ -7,11 +7,13 @@ export function Sidebar({
   albums,
   albumId,
   collapsed,
+  hasUpdate = false,
   onToggleCollapse,
 }: {
   albums: Album[];
   albumId: string;
   collapsed: boolean;
+  hasUpdate?: boolean;
   onToggleCollapse: () => void;
 }) {
   const [group, setGroup] = useState('');
@@ -206,9 +208,10 @@ export function Sidebar({
           <Icon name="panel" />
           {!collapsed && <span>收起侧栏</span>}
         </button>
-        <NavLink className={navClass} aria-label="系统设置" title="系统设置" to="/settings">
+        <NavLink className={`${navClass({ isActive: location.pathname === '/settings' })} nav-settings`} aria-label="系统设置" title={hasUpdate ? '系统设置（有新版本可用）' : '系统设置'} to="/settings">
           <Icon name="settings" />
           {!collapsed && <span>系统设置</span>}
+          {hasUpdate && <i className="update-dot" aria-label="有新版本可用" />}
         </NavLink>
       </div>
     </aside>

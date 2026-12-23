@@ -119,6 +119,19 @@
     .collapse-control {
       color: var(--ink-secondary);
     }
+
+    .nav-settings {
+      position: relative;
+    }
+
+    .update-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--danger);
+      margin-left: auto;
+      flex-shrink: 0;
+    }
   }
 
   .nav-button,
@@ -284,6 +297,13 @@
       .album-link svg {
         width: 18px;
         height: 18px;
+      }
+
+      .update-dot {
+        position: absolute;
+        top: 6px;
+        right: 9px;
+        margin-left: 0;
       }
     }
   }

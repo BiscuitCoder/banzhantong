@@ -4,7 +4,7 @@ on:
   push:
     tags: ['desktop-v*']
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     strategy:
@@ -17,11 +17,11 @@ jobs:
             extension: exe
           - os: macos-latest
             target: aarch64-apple-darwin
-            bundle: dmg
+            bundle: dmg,app
             extension: dmg
           - os: macos-latest
             target: x86_64-apple-darwin
-            bundle: dmg
+            bundle: dmg,app
             extension: dmg
     runs-on: ${{ matrix.os }}
     steps:
@@ -33,11 +33,35 @@ jobs:
       - run: rustup target add ${{ matrix.target }}
       - run: npm ci
       - run: npm run typecheck
-      - run: npm run desktop:build -- --target ${{ matrix.target }} --bundles ${{ matrix.bundle }}
       - run: cargo test --locked --manifest-path src-tauri/Cargo.toml --release --target ${{ matrix.target }}
         if: matrix.target != 'x86_64-apple-darwin'
+      - name: Build desktop bundle (manual dispatch)
+        if: github.event_name == 'workflow_dispatch'
+        run: npm run desktop:build -- --target ${{ matrix.target }} --bundles ${{ matrix.bundle }}
       - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && matrix.target != 'x86_64-pc-windows-msvc'
+        with:
+          name: class-album-${{ matrix.target }}
+          path: src-tauri/target/${{ matrix.target }}/release/bundle/dmg/*.${{ matrix.extension }}
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && matrix.target == 'x86_64-pc-windows-msvc'
         with:
           name: class-album-${{ matrix.target }}
           path: src-tauri/target/${{ matrix.target }}/release/bundle/${{ matrix.bundle }}/*.${{ matrix.extension }}
           if-no-files-found: error
+      - name: Build and publish release with updater metadata
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: '班照通 ${{ github.ref_name }}'
+          releaseBody: '请查看系统设置中的更新日志，或在应用内直接检查更新。'
+          releaseDraft: false
+          prerelease: false
+          includeUpdaterJson: true
+          args: --target ${{ matrix.target }} --bundles ${{ matrix.bundle }}

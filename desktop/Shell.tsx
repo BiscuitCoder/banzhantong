@@ -6,6 +6,7 @@ import { LoadingState } from '../app/components/LoadingState';
 import { api, Icon } from '../app/shared';
 import { useWorkspace } from '../app/workspace';
 import { Sidebar } from './components/Sidebar';
+import { checkAppUpdate } from './updater';
 
 const ClassesPage = lazy(() => import('./pages/ClassesPage'));
 const Exports = lazy(() => import('../app/exports/page'));
@@ -17,6 +18,7 @@ const AlbumEditorModal = lazy(() => import('./components/AlbumEditorModal'));
 export function Shell() {
   const { albums, albumId, stats, loading, error, setError, loadCatalog } = useWorkspace();
   const [collapsed, setCollapsed] = useState(window.innerWidth < 900);
+  const [hasUpdate, setHasUpdate] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -63,6 +65,20 @@ export function Shell() {
   }, []);
 
   useEffect(() => {
+    let cancelled = false;
+    checkAppUpdate()
+      .then((update) => {
+        if (!cancelled && update) setHasUpdate(true);
+      })
+      .catch(() => {
+        // Silent background check; ignore offline or mocked IPC errors.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
     if (window.innerWidth < 900) setCollapsed(true);
     window.scrollTo(0, 0);
   }, [location]);
@@ -102,6 +118,7 @@ export function Shell() {
         albums={albums}
         albumId={albumId}
         collapsed={collapsed}
+        hasUpdate={hasUpdate}
         onToggleCollapse={() => setCollapsed((v) => !v)}
       />
       <main>
@@ -125,7 +142,7 @@ export function Shell() {
               <Route path="/exports" element={<Exports />} />
               <Route path="/tools" element={<ToolsHubPage />} />
               <Route path="/watermark" element={<Tools />} />
-              <Route path="/settings" element={<SettingsPage />} />
+              <Route path="/settings" element={<SettingsPage onUpdateFound={setHasUpdate} />} />
             </Routes>
           </Suspense>
         )}

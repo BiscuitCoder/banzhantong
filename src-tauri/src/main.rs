@@ -19,7 +19,7 @@ fn run(app: &tauri::AppHandle, method: &str, url: &str, b: &Value) -> Result<Val
             let dialog = rfd::FileDialog::new();
             if *action == "files" {
                 let Some(paths) = dialog
-                    .add_filter("照片", &["jpg", "jpeg", "png", "webp"])
+                    .add_filter("照片", files::SUPPORTED_EXTENSIONS)
                     .pick_files()
                 else {
                     return Ok(Value::Null);
@@ -58,34 +58,55 @@ async fn album(
 }
 fn main() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .register_asynchronous_uri_scheme_protocol("photo", move |ctx, req, responder| {
             let app = ctx.app_handle().clone();
             tauri::async_runtime::spawn_blocking(move || {
                 let raw = req.uri().path().trim_start_matches('/');
-                let is_thumb = raw.ends_with("_thumb");
-                let id = raw.split('_').next().unwrap_or("");
+                let parts: Vec<&str> = raw.split('_').collect();
+                let id = parts.first().copied().unwrap_or("");
+                let is_thumb = parts.last().copied() == Some("thumb");
+                let version = parts
+                    .get(1)
+                    .copied()
+                    .filter(|v| !v.is_empty() && *v != "source" && *v != "thumb");
                 let (path, root) = {
                     let state = app.state::<Mutex<Library>>();
                     let lib = state.lock().unwrap();
                     (lib.image_path(id), lib.root.clone())
                 };
                 // Release the catalog lock before disk I/O and image decoding.
-                if is_thumb {
-                    if let Ok(bytes) = path.and_then(|p| files::thumbnail(&root, &p)) {
-                        responder.respond(
-                            Response::builder()
-                                .header("Content-Type", "image/jpeg")
-                                .header("Cache-Control", "public, max-age=31536000, immutable")
-                                .body(bytes)
-                                .unwrap(),
-                        );
-                        return;
+                if let Ok(p) = path {
+                    if is_thumb {
+                        if let Ok(bytes) = files::ensure_thumbnail(&root, id, version, &p) {
+                            responder.respond(
+                                Response::builder()
+                                    .header("Content-Type", "image/jpeg")
+                                    .header("Cache-Control", "public, max-age=31536000, immutable")
+                                    .body(bytes)
+                                    .unwrap(),
+                            );
+                            return;
+                        }
+                    } else if cfg!(target_os = "macos") && files::is_raw_path(&p) {
+                        if let Ok(bytes) = files::ensure_display_preview(&root, id, version, &p) {
+                            responder.respond(
+                                Response::builder()
+                                    .header("Content-Type", "image/jpeg")
+                                    .header("Cache-Control", "public, max-age=31536000, immutable")
+                                    .body(bytes)
+                                    .unwrap(),
+                            );
+                            return;
+                        }
                     }
-                } else if let Ok(bytes) = path.and_then(|p| files::read(&p)) {
-                    if let Ok(format) = image::guess_format(&bytes) {
+                    // Fall back to original bytes if thumbnail/preview generation fails or full image requested.
+                    if let Ok(bytes) = files::read(&p) {
+                        let mime = files::mime_for_path(&p, &bytes);
                         responder.respond(
                             Response::builder()
-                                .header("Content-Type", format.to_mime_type())
+                                .header("Content-Type", mime)
                                 .header("Cache-Control", "public, max-age=31536000, immutable")
                                 .body(bytes)
                                 .unwrap(),
