@@ -20,7 +20,7 @@
 ## 界面预览
 
 <p align="center">
-  <img width="1412" height="1146" alt="image" src="https://github.com/user-attachments/assets/9193c83e-d7d3-4247-9842-81058c93b4c9" />
+  <img width="1440" height="1092" alt="image" src="https://github.com/user-attachments/assets/b98c0f84-9487-4917-8f0e-764bba24e0b7" />
 
 </p>
 
