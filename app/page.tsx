@@ -1,19 +1,21 @@
 'use client';
 
 import { FeedbackDialog } from './feedback-dialog';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
-import type { ExportJob, Filter, ImportResult, PhotoList } from '@/lib/types';
+import type { Child, ExportJob, Filter, ImportResult, PhotoList } from '@/lib/types';
 import { api, desktop, Icon } from './shared';
 import { PhotoCard } from './photo-card';
 import { AlbumStats } from './components/AlbumStats';
 import { WorkspaceToolbar } from './components/WorkspaceToolbar';
+import { EmptyState } from './components/EmptyState';
+import { LoadingState } from './components/LoadingState';
 import { useGridNavigation } from './hooks/useGridNavigation';
 import { useWorkspace } from './workspace';
 
 export default function Home() {
   const { albumId, loading } = useWorkspace();
-  if (loading) return <div className="blank-state">正在加载相册…</div>;
+  if (loading) return <LoadingState variant="grid" label="正在加载相册…" />;
   return <AlbumPage key={albumId} />;
 }
 
@@ -33,18 +35,68 @@ function AlbumPage() {
   const [exporting, setExporting] = useState(false);
   const [toast, setToast] = useState<{ title: string; path?: string } | null>(null);
   const [opening, setOpening] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(48);
+  const [, startTransition] = useTransition();
   const grid = useRef<HTMLDivElement>(null);
+  const sentinelRef = useRef<HTMLDivElement>(null);
 
   useGridNavigation(grid);
 
-  const childMap = useMemo(() => new Map(children.map((c) => [c.id, c])), [children]);
+  useEffect(() => {
+    setVisibleCount(48);
+  }, [albumId, filter, childFilter, reloadTick]);
+
+  const totalLoaded = data.photos.length;
+  useEffect(() => {
+    if (!desktop || visibleCount >= totalLoaded) return;
+    const node = sentinelRef.current;
+    if (!node || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setVisibleCount((n) => Math.min(totalLoaded, n + 48));
+        }
+      },
+      { rootMargin: '600px' },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [visibleCount, totalLoaded]);
+
+  // Stabilize roster reference so tagging one photo (which updates child.count)
+  // doesn't re-render every other PhotoCard in the grid.
+  const rosterKey = useMemo(
+    () =>
+      children
+        .map((c) => `${c.id}:${c.name}:${c.active ? 1 : 0}:${c.group ?? ''}`)
+        .join('|'),
+    [children],
+  );
+  const rosterChildrenRef = useRef<Child[]>(children);
+  const rosterKeyRef = useRef('');
+  if (rosterKeyRef.current !== rosterKey) {
+    rosterKeyRef.current = rosterKey;
+    rosterChildrenRef.current = children;
+  }
+  const rosterChildren = rosterChildrenRef.current;
+
+  const childMap = useMemo(() => new Map(rosterChildren.map((c) => [c.id, c])), [rosterChildren]);
   const duplicateNames = useMemo(() => {
     const counts = new Map<string, number>();
-    for (const c of children) counts.set(c.name, (counts.get(c.name) ?? 0) + 1);
+    for (const c of rosterChildren) counts.set(c.name, (counts.get(c.name) ?? 0) + 1);
     const dups = new Set<string>();
     for (const [name, count] of counts) if (count > 1) dups.add(name);
     return dups;
-  }, [children]);
+  }, [rosterChildren]);
+
+  const handleFilterChange = useCallback(
+    (next: Filter) => startTransition(() => setFilter(next)),
+    [startTransition],
+  );
+  const handleChildFilterChange = useCallback(
+    (next: string) => startTransition(() => setChildFilter(next)),
+    [startTransition],
+  );
 
   const querySequence = useRef(0);
   const refresh = useCallback(async () => {
@@ -202,22 +254,25 @@ function AlbumPage() {
 
   const uploading = !!upload && upload.completed < upload.total;
   const activeSelectedChild =
-    mode === 'child' && childMap.get(selectedChild)?.active ? selectedChild : '';
+    !desktop && mode === 'child' && childMap.get(selectedChild)?.active ? selectedChild : '';
 
   if (desktop && !albumId) {
     return (
-      <div className="blank-state">
-        <Icon name="folder" size={40} />
-        <h2>还没有相册</h2>
-        <div className="blank-actions">
-          <Link className="quiet-button" href="/classes">
-            班级管理
-          </Link>
-          <Link className="primary-button" href="/import">
-            新建相册
-          </Link>
-        </div>
-      </div>
+      <EmptyState
+        icon="folder"
+        title="还没有相册"
+        description="先创建班级名单或新建一个相册来开始整理照片。"
+        action={
+          <>
+            <Link className="quiet-button" href="/classes">
+              班级管理
+            </Link>
+            <Link className="primary-button" href="/import">
+              新建相册
+            </Link>
+          </>
+        }
+      />
     );
   }
 
@@ -255,7 +310,7 @@ function AlbumPage() {
           stats={stats}
           duplicateNames={duplicateNames}
           childFilter={childFilter}
-          onSelectChild={setChildFilter}
+          onSelectChild={handleChildFilterChange}
         />
       )}
       {job && job.status !== 'done' && (
@@ -285,7 +340,7 @@ function AlbumPage() {
           <WorkspaceToolbar
             stats={stats}
             filter={filter}
-            onFilterChange={setFilter}
+            onFilterChange={handleFilterChange}
             opening={opening}
             onAddPhotos={(action) => void addPhotos(action)}
             uploadInput={uploadInput}
@@ -294,53 +349,60 @@ function AlbumPage() {
             onUploadFiles={(files) => void doUpload(files)}
             mode={mode}
             onModeChange={setMode}
-            children={children}
+            children={rosterChildren}
             selectedChild={selectedChild}
             onSelectChild={setSelectedChild}
             childFilter={childFilter}
-            onClearChildFilter={() => setChildFilter('')}
+            onClearChildFilter={() => handleChildFilterChange('')}
             total={data.total}
           />
           {loading && !data.photos.length ? (
-            <div className="blank-state">正在加载照片…</div>
+            <LoadingState variant="grid" label="正在加载照片…" />
           ) : data.photos.length ? (
-            <div className="photo-grid" ref={grid}>
-              {data.photos.map((photo) => (
-                <PhotoCard
-                  key={`${albumId}-${photo.id}-${reloadTick}`}
-                  photo={photo}
-                  children={children}
-                  childMap={childMap}
-                  duplicateNames={duplicateNames}
-                  albumId={albumId}
-                  selectedChild={activeSelectedChild}
-                  onSaved={onSaved}
-                  onDeleted={onDeleted}
-                />
-              ))}
-            </div>
+            <>
+              <div className="photo-grid" ref={grid}>
+                {(desktop ? data.photos.slice(0, visibleCount) : data.photos).map((photo) => (
+                  <PhotoCard
+                    key={`${albumId}-${photo.id}-${reloadTick}`}
+                    photo={photo}
+                    children={rosterChildren}
+                    childMap={childMap}
+                    duplicateNames={duplicateNames}
+                    albumId={albumId}
+                    selectedChild={activeSelectedChild}
+                    onSaved={onSaved}
+                    onDeleted={onDeleted}
+                  />
+                ))}
+              </div>
+              {desktop && visibleCount < data.photos.length && (
+                <div ref={sentinelRef} className="grid-sentinel" aria-hidden="true" />
+              )}
+            </>
           ) : (
-            <div className="blank-state">
-              <Icon name={filter === 'trash' ? 'trash' : 'grid'} size={32} />
-              <h2>{filter === 'trash' ? '垃圾箱是空的' : '这里暂时没有照片'}</h2>
-              <p>
-                {desktop && !album?.count
+            <EmptyState
+              icon={filter === 'trash' ? 'trash' : 'grid'}
+              title={filter === 'trash' ? '垃圾箱是空的' : '这里暂时没有照片'}
+              description={
+                desktop && !album?.count
                   ? '选择照片或打开文件夹，原图保留在原位置。'
-                  : '可以换一个姓名或状态筛选。'}
-              </p>
-            </div>
+                  : '可以换一个姓名或状态筛选。'
+              }
+            />
           )}
         </>
       )}
       {!albumId && (
-        <div className="blank-state">
-          <Icon name="folder" size={40} />
-          <h2>从一个班级相册开始</h2>
-          <p>导入本机照片，然后为每个瞬间标记孩子。</p>
-          <Link className="primary-button" href="/import">
-            导入相册
-          </Link>
-        </div>
+        <EmptyState
+          icon="folder"
+          title="从一个班级相册开始"
+          description="导入本机照片，然后为每个瞬间标记孩子。"
+          action={
+            <Link className="primary-button" href="/import">
+              导入相册
+            </Link>
+          }
+        />
       )}
       {toast && (
         <div className="toast" role="status">

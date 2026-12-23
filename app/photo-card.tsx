@@ -1,6 +1,6 @@
 import { convertFileSrc } from '@tauri-apps/api/core';
 import { FeedbackDialog, useConfirmation } from './feedback-dialog';
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Child, Photo } from '@/lib/types';
 import { api, desktop, Icon } from './shared';
 import { ChildPicker } from './components/ChildPicker';
@@ -23,6 +23,45 @@ function applyPatch(photo: Photo, patch: Patch): Photo {
   };
 }
 
+type PhotoCardProps = {
+  photo: Photo;
+  children: Child[];
+  childMap?: Map<string, Child>;
+  duplicateNames?: Set<string>;
+  albumId: string;
+  selectedChild: string;
+  onSaved: () => void;
+  onDeleted: () => void;
+};
+
+function sameIds(a: string[], b: string[]): boolean {
+  if (a === b) return true;
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
+}
+
+function arePhotoCardPropsEqual(prev: PhotoCardProps, next: PhotoCardProps): boolean {
+  return (
+    prev.albumId === next.albumId &&
+    prev.selectedChild === next.selectedChild &&
+    prev.children === next.children &&
+    prev.childMap === next.childMap &&
+    prev.duplicateNames === next.duplicateNames &&
+    prev.onSaved === next.onSaved &&
+    prev.onDeleted === next.onDeleted &&
+    prev.photo.id === next.photo.id &&
+    prev.photo.version === next.photo.version &&
+    prev.photo.name === next.photo.name &&
+    prev.photo.width === next.photo.width &&
+    prev.photo.height === next.photo.height &&
+    prev.photo.checkedEmpty === next.photo.checkedEmpty &&
+    prev.photo.trashed === next.photo.trashed &&
+    prev.photo.replacementId === next.photo.replacementId &&
+    sameIds(prev.photo.children, next.photo.children)
+  );
+}
+
 export const PhotoCard = memo(function PhotoCard({
   photo: serverPhoto,
   children,
@@ -32,22 +71,15 @@ export const PhotoCard = memo(function PhotoCard({
   selectedChild,
   onSaved,
   onDeleted,
-}: {
-  photo: Photo;
-  children: Child[];
-  childMap?: Map<string, Child>;
-  duplicateNames?: Set<string>;
-  albumId: string;
-  selectedChild: string;
-  onSaved: () => void;
-  onDeleted: () => void;
-}) {
+}: PhotoCardProps) {
   const { ask, confirmation } = useConfirmation();
   const [photo, setPhoto] = useState(serverPhoto);
   const photoRef = useRef(photo);
+  const imgRef = useRef<HTMLImageElement>(null);
   const [expanded, setExpanded] = useState(false);
   const [ratio, setRatio] = useState(Math.min(photo.width / photo.height, photo.height / photo.width));
   const [rotation, setRotation] = useState(0);
+  const [loaded, setLoaded] = useState(false);
   const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [error, setError] = useState('');
   const queue = useRef<Patch[]>([]);
@@ -55,6 +87,23 @@ export const PhotoCard = memo(function PhotoCard({
   const [imageError, setImageError] = useState(false);
   const [pending, setPending] = useState<'restore' | 'delete' | null>(null);
   const [deleteError, setDeleteError] = useState('');
+
+  const imgSrc = desktop
+    ? convertFileSrc(
+        photo.id + '_' + (photo.version || 'source') + (expanded ? '' : '_thumb'),
+        'photo',
+      )
+    : `/api/images/${photo.id}?size=${expanded ? 'display' : 'thumbnail'}`;
+
+  useLayoutEffect(() => {
+    const img = imgRef.current;
+    if (img?.complete && img.naturalWidth > 0) {
+      setLoaded(true);
+      setImageError(false);
+    } else {
+      setLoaded(false);
+    }
+  }, [imgSrc]);
 
   const fallbackChildMap = useMemo(() => {
     if (providedChildMap) return providedChildMap;
@@ -193,11 +242,9 @@ export const PhotoCard = memo(function PhotoCard({
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={
-              desktop
-                ? convertFileSrc(photo.id + '_' + (photo.version || 'source'), 'photo')
-                : `/api/images/${photo.id}?size=${expanded ? 'display' : 'thumbnail'}`
-            }
+            ref={imgRef}
+            className={loaded ? 'is-loaded' : 'is-loading'}
+            src={imgSrc}
             alt={photo.name}
             style={{ transform: `rotate(${rotation}deg) scale(${rotation % 180 ? ratio : 1})` }}
             width={photo.width}
@@ -205,10 +252,14 @@ export const PhotoCard = memo(function PhotoCard({
             loading="lazy"
             decoding="async"
             onLoad={({ currentTarget: img }) => {
+              setLoaded(true);
               setImageError(false);
               setRatio(Math.min(img.naturalWidth / img.naturalHeight, img.naturalHeight / img.naturalWidth));
             }}
-            onError={() => setImageError(true)}
+            onError={() => {
+              setLoaded(false);
+              setImageError(true);
+            }}
           />
           {imageError && <span className="image-error">图片暂时无法加载</span>}
         </button>
@@ -327,4 +378,4 @@ export const PhotoCard = memo(function PhotoCard({
       </div>
     </article>
   );
-});
+}, arePhotoCardPropsEqual);

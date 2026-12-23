@@ -98,6 +98,10 @@
       font-weight: 500;
       color: var(--ink);
 
+      &::-webkit-details-marker {
+        display: none;
+      }
+
       &:hover {
         background: var(--surface-hover);
       }
@@ -111,6 +115,18 @@
         font-size: 12px;
         font-weight: 500;
       }
+
+      .tonal-group-chevron {
+        display: inline-flex;
+        align-items: center;
+        color: var(--muted);
+        transition: transform 160ms var(--ease);
+      }
+    }
+
+    .tonal-group[open] summary .tonal-group-chevron {
+      transform: rotate(180deg);
+      color: var(--accent);
     }
 
     .names {

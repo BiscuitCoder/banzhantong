@@ -1,7 +1,7 @@
 use crate::store::Library;
 use anyhow::{ensure, Context, Result};
 use chrono::Local;
-use image::{DynamicImage, ImageDecoder, ImageReader};
+use image::{codecs::jpeg::JpegEncoder, DynamicImage, ImageDecoder, ImageReader};
 use rusqlite::params;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -10,6 +10,7 @@ use std::{
     fs,
     io::Cursor,
     path::{Path, PathBuf},
+    time::UNIX_EPOCH,
 };
 use walkdir::WalkDir;
 
@@ -29,6 +30,36 @@ pub fn read(path: &Path) -> Result<Vec<u8>> {
     ensure!(path.is_file(), "找不到源文件，请检查原目录");
     ensure!(path.metadata()?.len() <= 50 * 1024 * 1024, "图片超过 50 MB");
     Ok(fs::read(path)?)
+}
+pub fn thumbnail(root: &Path, path: &Path) -> Result<Vec<u8>> {
+    ensure!(path.is_file(), "找不到源文件，请检查原目录");
+    let meta = path.metadata()?;
+    let len = meta.len();
+    ensure!(len <= 50 * 1024 * 1024, "图片超过 50 MB");
+    let mtime = meta
+        .modified()
+        .ok()
+        .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let key = digest(format!("{}:{}:{}", path.display(), len, mtime).as_bytes());
+    let thumb_dir = root.join("thumb");
+    let cache_path = thumb_dir.join(format!("{key}.jpg"));
+    if let Ok(cached) = fs::read(&cache_path) {
+        return Ok(cached);
+    }
+    let raw = fs::read(path)?;
+    let img = decode(&raw)?;
+    let small = img.thumbnail(640, 640).to_rgb8();
+    let mut out = Vec::new();
+    JpegEncoder::new_with_quality(&mut out, 82).encode_image(&small)?;
+    if fs::create_dir_all(&thumb_dir).is_ok() {
+        let tmp_path = thumb_dir.join(format!("{key}.{}.tmp", std::process::id()));
+        if fs::write(&tmp_path, &out).is_ok() {
+            let _ = fs::rename(&tmp_path, &cache_path);
+        }
+    }
+    Ok(out)
 }
 fn safe(name: &str) -> String {
     let s = name.replace(|c: char| c.is_control() || "<>:\"/\\|?*".contains(c), "_");
@@ -88,6 +119,11 @@ impl Library {
             )?;
         }
         let mut failures = vec![];
+        let before: HashSet<String> = {
+            let mut stmt = tx.prepare("SELECT id FROM listing WHERE album=?")?;
+            stmt.query_map([album], |r| r.get::<_, String>(0))?
+                .collect::<rusqlite::Result<_>>()?
+        };
         tx.execute("DELETE FROM listing WHERE album=?", [album])?;
         {
             let mut roots = tx.prepare("SELECT path FROM sources WHERE album=?")?;
@@ -137,8 +173,14 @@ impl Library {
                 }
             }
         }
+        let after: HashSet<String> = {
+            let mut stmt = tx.prepare("SELECT id FROM listing WHERE album=?")?;
+            stmt.query_map([album], |r| r.get::<_, String>(0))?
+                .collect::<rusqlite::Result<_>>()?
+        };
+        let changed = before != after;
         tx.commit()?;
-        Ok(json!({"albumId":album,"failures":failures}))
+        Ok(json!({"albumId":album,"failures":failures,"changed":changed}))
     }
     pub fn export(&self, album: &str, parent: &Path) -> Result<Value> {
         ensure!(

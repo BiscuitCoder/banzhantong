@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Modal } from '../modal';
+import { EmptyState } from '../../app/components/EmptyState';
 import { api, Icon } from '../../app/shared';
 import { useWorkspace } from '../../app/workspace';
 import { useConfirmation } from '../../app/feedback-dialog';
@@ -46,11 +47,11 @@ export default function ClassesPage() {
         </button>
       </section>
       {!group && (
-        <div className="blank-state">
-          <Icon name="people" size={36} />
-          <h2>还没有班级</h2>
-          <p>先创建一个班级并录入孩子名单。</p>
-        </div>
+        <EmptyState
+          icon="people"
+          title="还没有班级"
+          description="先创建一个班级并录入孩子名单。"
+        />
       )}
       {creating && (
         <Modal title="新建班级" busy={busy} onDismiss={() => create(false)}>
@@ -253,13 +254,6 @@ function ClassDirectory({ group }: { group: SchoolClass }) {
                     onChange={(e) => setEditing({ ...editing, name: e.target.value })}
                   />
                 </label>
-                <label>
-                  搜索别名
-                  <input
-                    value={editing.aliases}
-                    onChange={(e) => setEditing({ ...editing, aliases: e.target.value })}
-                  />
-                </label>
                 <div className="feedback-actions">
                   <button
                     type="button"
@@ -276,13 +270,16 @@ function ClassDirectory({ group }: { group: SchoolClass }) {
               </form>
             </Modal>
           )}
-          {!group.kids.length && <p className="empty-list">这个班级还没有孩子</p>}
-          {!!group.kids.length && !filteredKids.length && <p className="empty-list">没有匹配到相关姓名</p>}
+          {!group.kids.length && (
+            <EmptyState compact icon="people" title="这个班级还没有孩子" description="点击右上角「添加孩子」录入名单。" />
+          )}
+          {!!group.kids.length && !filteredKids.length && (
+            <EmptyState compact icon="search" title="没有匹配到相关姓名" description="试试其他关键词或拼音首字母。" />
+          )}
           <div className="kid-list">
             {filteredKids.map((k) => (
               <div className="kid-row" key={k.id}>
                 <strong>{k.name}</strong>
-                <span className="kid-aliases">{k.aliases}</span>
                 <button className="text-button" onClick={() => setEditing(k)}>
                   编辑
                 </button>

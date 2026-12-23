@@ -37,12 +37,12 @@
     margin-block: 0;
   }
 
-  // Borderless elevated statistics card.
+  // Clean flat statistics block without shadow.
   .statistics {
     border: 0;
     border-radius: var(--radius-lg);
     background: var(--surface-elevated);
-    box-shadow: var(--shadow-card);
+    box-shadow: none;
     padding: 18px 20px;
   }
 
@@ -206,7 +206,7 @@
       background: var(--accent-soft);
       color: var(--accent);
 
-      &:hover {
+      &:not([aria-pressed="true"]):hover {
         background: var(--accent-soft-hover);
       }
     }
@@ -220,7 +220,7 @@
         color: var(--muted);
       }
 
-      &:hover {
+      &:not([aria-pressed="true"]):hover {
         background: var(--surface-hover);
         color: var(--ink-secondary);
       }
@@ -238,6 +238,7 @@
 
       &:hover {
         background: var(--accent-hover);
+        color: #ffffff;
       }
     }
   }
@@ -269,7 +270,7 @@
         margin: 0;
         background: var(--surface-elevated);
         color: var(--ink);
-        box-shadow: var(--shadow-card);
+        box-shadow: none;
 
         &:not(:disabled):hover {
           background: var(--accent-soft);
@@ -308,7 +309,7 @@
       text-align: center;
     }
 
-    &:hover {
+    &:not(.active):hover {
       background: var(--surface-hover);
       color: var(--ink);
     }
@@ -320,6 +321,11 @@
 
       > span {
         background: var(--surface-elevated);
+        color: var(--accent);
+      }
+
+      &:hover {
+        background: var(--accent-soft-hover);
         color: var(--accent);
       }
     }
@@ -393,7 +399,7 @@
         background: var(--surface-elevated);
         color: var(--ink);
         font-weight: 600;
-        box-shadow: var(--shadow-thumb);
+        box-shadow: none;
       }
     }
   }

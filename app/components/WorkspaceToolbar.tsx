@@ -122,21 +122,23 @@ export function WorkspaceToolbar({
         </div>
       )}
       <div className="annotation-toolbar">
-        <div className="segmented">
-          <button
-            className={mode === 'individual' ? 'active' : ''}
-            onClick={() => onModeChange('individual')}
-          >
-            逐张标注
-          </button>
-          <button
-            className={mode === 'child' ? 'active' : ''}
-            onClick={() => onModeChange('child')}
-          >
-            按孩子连续标注
-          </button>
-        </div>
-        {mode === 'child' ? (
+        {!desktop && (
+          <div className="segmented">
+            <button
+              className={mode === 'individual' ? 'active' : ''}
+              onClick={() => onModeChange('individual')}
+            >
+              逐张标注
+            </button>
+            <button
+              className={mode === 'child' ? 'active' : ''}
+              onClick={() => onModeChange('child')}
+            >
+              按孩子连续标注
+            </button>
+          </div>
+        )}
+        {!desktop && mode === 'child' ? (
           <>
             <ChildPicker
               children={children}

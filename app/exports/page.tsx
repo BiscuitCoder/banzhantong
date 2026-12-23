@@ -1,6 +1,8 @@
 'use client';
 
 import { FeedbackDialog, useConfirmation } from '../feedback-dialog';
+import { EmptyState } from '../components/EmptyState';
+import { LoadingState } from '../components/LoadingState';
 import { api, desktop, Icon } from '../shared';
 import { useWorkspace } from '../workspace';
 import { useEffect, useState } from 'react';
@@ -54,8 +56,15 @@ export default function ExportHistory() {
     </section>
     {error && <FeedbackDialog title="导出记录操作失败" message={error} onClose={() => setError('')}/>}
     <section className="history" aria-label="全部导出记录">
-      {!rows && !error && <p>正在读取归档…</p>}
-      {rows?.length === 0 && <p>暂无记录，请先在相册工作台生成姓名归档。</p>}
+      {!rows && !error && <LoadingState variant="list" count={4} label="正在读取归档…" />}
+      {rows?.length === 0 && (
+        <EmptyState
+          compact
+          icon="folder"
+          title="暂无导出记录"
+          description="在相册工作台导出后，记录会显示在这里。"
+        />
+      )}
       {!!rows?.length && <div className="history-line history-head">
         <span>相册名称</span><span>导出时间 ↓</span><span>照片数量</span><span>文件大小</span><span>操作</span>
       </div>}

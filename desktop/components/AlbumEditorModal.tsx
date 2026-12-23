@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Modal } from '../modal';
-import { api } from '../../app/shared';
+import { api, Icon } from '../../app/shared';
 import { useWorkspace } from '../../app/workspace';
 import { useConfirmation } from '../../app/feedback-dialog';
 import type { Child, ImportResult, SchoolClass } from '../../lib/types';
@@ -161,6 +161,9 @@ export default function AlbumEditorModal({
                     <small className="tonal-group-count">
                       {count} / {g.kids.length} 人
                     </small>
+                    <span className="tonal-group-chevron" aria-hidden="true">
+                      <Icon name="down" size={16} />
+                    </span>
                   </summary>
                   <div className="names">
                     {g.kids.map((k) => (

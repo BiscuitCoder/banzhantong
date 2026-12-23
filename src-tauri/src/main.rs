@@ -61,21 +61,32 @@ fn main() {
         .register_asynchronous_uri_scheme_protocol("photo", move |ctx, req, responder| {
             let app = ctx.app_handle().clone();
             tauri::async_runtime::spawn_blocking(move || {
-                let id = req
-                    .uri()
-                    .path()
-                    .trim_start_matches('/')
-                    .split('_')
-                    .next()
-                    .unwrap_or("");
-                let path = app.state::<Mutex<Library>>().lock().unwrap().image_path(id);
-                // Release the catalog lock before disk I/O.
-                let result = path.and_then(|p| files::read(&p));
-                if let Ok(bytes) = result {
+                let raw = req.uri().path().trim_start_matches('/');
+                let is_thumb = raw.ends_with("_thumb");
+                let id = raw.split('_').next().unwrap_or("");
+                let (path, root) = {
+                    let state = app.state::<Mutex<Library>>();
+                    let lib = state.lock().unwrap();
+                    (lib.image_path(id), lib.root.clone())
+                };
+                // Release the catalog lock before disk I/O and image decoding.
+                if is_thumb {
+                    if let Ok(bytes) = path.and_then(|p| files::thumbnail(&root, &p)) {
+                        responder.respond(
+                            Response::builder()
+                                .header("Content-Type", "image/jpeg")
+                                .header("Cache-Control", "public, max-age=31536000, immutable")
+                                .body(bytes)
+                                .unwrap(),
+                        );
+                        return;
+                    }
+                } else if let Ok(bytes) = path.and_then(|p| files::read(&p)) {
                     if let Ok(format) = image::guess_format(&bytes) {
                         responder.respond(
                             Response::builder()
                                 .header("Content-Type", format.to_mime_type())
+                                .header("Cache-Control", "public, max-age=31536000, immutable")
                                 .body(bytes)
                                 .unwrap(),
                         );

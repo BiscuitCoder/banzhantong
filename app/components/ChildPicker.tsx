@@ -5,6 +5,8 @@ import { searchChildren } from '@/lib/search';
 import type { Child } from '@/lib/types';
 import { desktop, Icon } from '../shared';
 
+const EMPTY_OPTIONS: Child[] = [];
+
 export function ChildPicker({
   children,
   selected,
@@ -29,8 +31,12 @@ export function ChildPicker({
   const panel = useRef<HTMLDivElement>(null);
   const listId = useId();
 
-  const activeChildren = useMemo(() => children.filter((c) => c.active), [children]);
+  const activeChildren = useMemo(
+    () => (mounted ? children.filter((c) => c.active) : EMPTY_OPTIONS),
+    [children, mounted],
+  );
   const options = useMemo(() => {
+    if (!mounted) return EMPTY_OPTIONS;
     const matched = searchChildren(activeChildren, query);
     if (desktop) {
       matched.sort((a, b) => {
@@ -40,7 +46,7 @@ export function ChildPicker({
       });
     }
     return matched;
-  }, [activeChildren, query]);
+  }, [mounted, activeChildren, query]);
 
   useLayoutEffect(() => {
     if (!open || !root.current || !panel.current) return;

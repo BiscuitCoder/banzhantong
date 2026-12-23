@@ -1,7 +1,7 @@
 'use client';
 
 import { FeedbackDialog } from './feedback-dialog';
-import { createContext, use, useCallback, useEffect, useState } from 'react';
+import { createContext, use, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { sortChildren } from '@/lib/search';
@@ -46,7 +46,26 @@ function useCatalog() {
   }, [albumId, revision]);
 
   const stats = summary?.albumId === albumId ? summary : null;
-  return { albums, album, albumId, classes, children: desktop ? (stats?.children ?? []) : children, stats, loading, error, setError, loadCatalog, refreshStats };
+  const visibleChildren = useMemo(
+    () => (desktop ? (stats?.children ?? []) : children),
+    [stats?.children, children],
+  );
+  return useMemo(
+    () => ({
+      albums,
+      album,
+      albumId,
+      classes,
+      children: visibleChildren,
+      stats,
+      loading,
+      error,
+      setError,
+      loadCatalog,
+      refreshStats,
+    }),
+    [albums, album, albumId, classes, visibleChildren, stats, loading, error, loadCatalog, refreshStats],
+  );
 }
 
 const Workspace = createContext<ReturnType<typeof useCatalog> | null>(null);

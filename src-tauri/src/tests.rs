@@ -130,3 +130,32 @@ fn multi_class_lifecycle() -> Result<()> {
     fs::remove_dir_all(tmp)?;
     Ok(())
 }
+
+#[test]
+fn thumbnail_generates_and_caches() -> Result<()> {
+    let tmp = std::env::temp_dir().join(format!(
+        "bzt-thumb-{}",
+        chrono::Local::now().timestamp_nanos_opt().unwrap()
+    ));
+    let root = tmp.join("app");
+    fs::create_dir_all(&root)?;
+    let file = tmp.join("large.png");
+    let img = image::RgbImage::from_pixel(1600, 1200, image::Rgb([40, 120, 110]));
+    img.save(&file)?;
+
+    let first = crate::files::thumbnail(&root, &file)?;
+    assert_eq!(image::guess_format(&first)?, image::ImageFormat::Jpeg);
+    let decoded = image::load_from_memory(&first)?;
+    assert!(decoded.width() <= 640 && decoded.height() <= 640);
+    assert_eq!(decoded.width(), 640);
+    assert_eq!(decoded.height(), 480);
+
+    let thumb_entries: Vec<_> = fs::read_dir(root.join("thumb"))?.collect::<Result<_, _>>()?;
+    assert_eq!(thumb_entries.len(), 1);
+
+    let second = crate::files::thumbnail(&root, &file)?;
+    assert_eq!(first, second);
+
+    fs::remove_dir_all(tmp)?;
+    Ok(())
+}

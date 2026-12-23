@@ -107,7 +107,7 @@ function Batch({ album }: { album: string }) {
       {(review ? rows : photos.map((photo): Review => ({ photo }))).map(({ photo, before, after, status }, index) =>
         <label key={photo.id}>
           <input type="checkbox" disabled={!!progress || !!status} checked={selected.includes(photo.id)} onChange={() => toggle(photo.id)}/>
-          <span><img loading="lazy" src={desktop ? convertFileSrc(photo.id,'photo') : `/api/images/${photo.id}`} alt=""/>
+          <span><img loading="lazy" src={desktop ? convertFileSrc(photo.id + '_source_thumb','photo') : `/api/images/${photo.id}`} alt=""/>
             {!review && <i style={{ width: width+'%', height: height+'%', [corner[0]==='b'?'bottom':'top']:0, [corner[1]==='r'?'right':'left']:0 }}/>}
           </span>
           <strong>{photo.name}

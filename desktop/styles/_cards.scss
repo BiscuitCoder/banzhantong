@@ -1,4 +1,5 @@
-// Borderless elevated photo cards, hover-reveal frosted tools & floating ChildPicker.
+// Clean flat photo cards with crisp hover border, zero-shift lazy images,
+// floating ChildPicker, EmptyState & LoadingState skeleton styles.
 
 .bzt {
   .photo-grid {
@@ -8,57 +9,106 @@
     align-items: start;
   }
 
+  .grid-sentinel {
+    height: 1px;
+    width: 100%;
+  }
+
   .photo-card {
     min-width: 0;
-    border: 0;
+    contain: layout style;
+    border: 1.5px solid transparent;
     border-radius: var(--radius-lg);
     background: var(--surface-elevated);
-    box-shadow: var(--shadow-card);
-    transition:
-      box-shadow 180ms var(--ease),
-      transform 180ms var(--ease);
+    box-shadow: none;
+    transition: border-color 150ms var(--ease);
 
     &:hover {
-      box-shadow: var(--shadow-card-hover);
+      border-color: var(--border-hover);
     }
 
-    // Replace hard border / orange focus box with refined accent ring.
     &.marked {
-      border: 0;
-      box-shadow:
-        0 0 0 2px var(--accent),
-        var(--shadow-card);
+      border-color: var(--accent);
+      box-shadow: none;
+
+      &:hover {
+        border-color: var(--accent-hover);
+      }
     }
 
     &.selected {
-      border: 0;
-      box-shadow:
-        0 0 0 2.5px var(--accent),
-        var(--shadow-card-hover);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
     }
 
     &:has(.child-picker:focus-within) {
-      border: 0;
-      box-shadow:
-        0 0 0 2.5px var(--accent),
-        0 0 0 5px rgba(15, 118, 110, 0.14),
-        var(--shadow-card-hover);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
     }
   }
 
+  // Strictly lock 4:3 aspect ratio so lazy-loaded images never cause layout shift.
   .photo-frame {
     position: relative;
-    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    border-radius: calc(var(--radius-lg) - 1.5px) calc(var(--radius-lg) - 1.5px) 0 0;
     background: var(--surface-recessed);
     overflow: hidden;
   }
 
-  .photo-surface:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: -3px;
+  .photo-surface {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    display: block;
+    background: transparent;
+    border-radius: inherit;
+    overflow: hidden;
+
+    &:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: -3px;
+    }
+
+    img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0;
+      transition:
+        opacity 180ms var(--ease),
+        transform 200ms var(--ease);
+
+      &.is-loaded {
+        opacity: 1;
+      }
+    }
   }
 
-  // Frosted pill overlay tools shown on hover/focus.
+  .photo-card.expanded {
+    .photo-frame {
+      aspect-ratio: auto;
+      min-height: 200px;
+    }
+
+    .photo-surface {
+      position: static;
+      height: auto;
+
+      img {
+        width: 100%;
+        height: auto;
+        max-height: 72vh;
+        object-fit: contain;
+      }
+    }
+  }
+
+  // Lightweight solid translucent overlay tools (no backdrop-filter for smooth scrolling).
   .photo-tools {
     top: 8px;
     right: 8px;
@@ -69,11 +119,9 @@
       height: 30px;
       border: 0;
       border-radius: var(--radius-sm);
-      background: rgba(255, 255, 255, 0.88);
+      background: rgba(255, 255, 255, 0.92);
       color: var(--ink);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      box-shadow: var(--shadow-thumb);
+      box-shadow: none;
       transition:
         background-color 140ms var(--ease),
         transform 120ms var(--ease);
@@ -88,18 +136,10 @@
     }
   }
 
-  @media (prefers-reduced-transparency: reduce) {
-    .photo-tools button {
-      background: #ffffff;
-      backdrop-filter: none;
-    }
-  }
-
   .selection-mark {
     border: 0;
-    background: rgba(255, 255, 255, 0.88);
-    backdrop-filter: blur(6px);
-    box-shadow: var(--shadow-thumb);
+    background: rgba(255, 255, 255, 0.92);
+    box-shadow: none;
 
     &.checked {
       background: var(--accent);
@@ -186,7 +226,7 @@
       font-size: 12px;
       font-weight: 500;
 
-      &:hover:not(:disabled) {
+      &:not(.active):hover:not(:disabled) {
         background: var(--surface-hover);
         color: var(--ink);
       }
@@ -195,6 +235,11 @@
         background: var(--accent-soft);
         color: var(--accent);
         font-weight: 600;
+
+        &:hover:not(:disabled) {
+          background: var(--accent-soft-hover);
+          color: var(--accent);
+        }
       }
     }
 
@@ -237,7 +282,7 @@
     }
   }
 
-  // ChildPicker trigger & borderless elevated floating menu.
+  // ChildPicker trigger & floating menu (floating layer keeps shadow).
   .picker-trigger {
     min-height: 30px;
     padding: 4px 8px;
@@ -339,6 +384,11 @@
       background: var(--accent-soft);
       color: var(--accent);
       font-weight: 600;
+
+      &.cursor {
+        background: var(--accent-soft-hover);
+        color: var(--accent);
+      }
     }
   }
 
@@ -355,9 +405,178 @@
   }
 
   .image-error {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
     background: var(--surface-recessed);
     color: var(--muted);
-    border-radius: var(--radius-sm);
+    font-size: 12px;
+    padding: 12px;
+  }
+
+  // Reusable EmptyState
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 68px 20px;
+    text-align: center;
+    color: var(--muted);
+
+    &.is-compact {
+      padding: 40px 16px;
+    }
+
+    .empty-state-icon {
+      display: grid;
+      place-items: center;
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      background: var(--surface-recessed);
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    &.is-compact .empty-state-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+    }
+
+    h2 {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    p {
+      font-size: 13px;
+      color: var(--muted);
+      max-width: 340px;
+    }
+
+    .blank-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 8px;
+    }
+  }
+
+  // Reusable LoadingState skeleton
+  @keyframes skeleton-pulse {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.45;
+    }
+  }
+
+  .loading-skeleton {
+    .skeleton-block {
+      display: block;
+      border-radius: var(--radius-sm);
+      background: var(--surface-hover);
+      animation: skeleton-pulse 1.4s ease-in-out infinite;
+    }
+
+    &.skeleton-grid {
+      .skeleton-card {
+        border-radius: var(--radius-lg);
+        background: var(--surface-elevated);
+        overflow: hidden;
+      }
+
+      .skeleton-thumb {
+        width: 100%;
+        aspect-ratio: 4 / 3;
+        border-radius: 0;
+      }
+
+      .skeleton-card-body {
+        display: grid;
+        gap: 10px;
+        padding: 14px 13px;
+      }
+
+      .skeleton-line-md {
+        height: 12px;
+        width: 68%;
+      }
+
+      .skeleton-line-sm {
+        height: 22px;
+        width: 44%;
+      }
+    }
+
+    &.skeleton-list {
+      display: grid;
+      gap: 2px;
+      padding: 14px 18px;
+
+      .skeleton-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 120px 88px;
+        align-items: center;
+        gap: 14px;
+        padding: 12px 4px;
+      }
+
+      .skeleton-line-lg {
+        height: 14px;
+        width: 42%;
+      }
+
+      .skeleton-line-sm {
+        height: 12px;
+        width: 100%;
+      }
+
+      .skeleton-pill {
+        height: 30px;
+        width: 100%;
+        border-radius: var(--radius-md);
+      }
+    }
+
+    &.skeleton-page {
+      display: grid;
+      gap: 18px;
+
+      .skeleton-page-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .skeleton-title {
+        height: 28px;
+        width: 160px;
+      }
+
+      .skeleton-button {
+        height: 36px;
+        width: 104px;
+        border-radius: var(--radius-md);
+      }
+
+      .skeleton-panel {
+        height: 260px;
+        border-radius: var(--radius-lg);
+      }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .loading-skeleton .skeleton-block {
+      animation: none;
+    }
   }
 
   @container (max-width: 465px) {
