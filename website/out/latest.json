@@ -1,6 +1,0 @@
-{
-  "version": "2.0.1",
-  "notes": "优化班级管理、照片标注和导出记录。请运行 npm run release:sync -- 2.0.1 从 GitHub Releases 同步签名更新包与下载文件。",
-  "pub_date": "2026-12-23T12:00:00Z",
-  "platforms": {}
-}

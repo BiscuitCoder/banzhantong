@@ -75,40 +75,44 @@ export function HeroCanvas() {
         </button>
       </div>
 
-      {/* Floating exported folder directory card with curved arrow */}
-      <div className="export-preview-wrap" aria-label="导出后的文件夹目录预览">
-        <div className="export-arrow-wrap" aria-hidden="true">
-          <span className="export-arrow-badge">一键导出后</span>
-          <svg
-            className="export-arrow"
-            width="64"
-            height="42"
-            viewBox="0 0 64 42"
-            fill="none"
-          >
-            <path
-              d="M4 6 C 22 6, 36 16, 56 34"
-              stroke="#111111"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-            />
-            <path
-              d="M46 34 L57 35 L54 24"
-              stroke="#111111"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </div>
+      {/* Single curved red arrow from top-right "导出相册" button to the floating folder card */}
+      <svg
+        className="export-connector-arrow"
+        aria-hidden="true"
+        viewBox="0 0 60 264"
+        fill="none"
+      >
+        <defs>
+          <linearGradient id="exportArrowRed" x1="8" y1="14" x2="26" y2="242" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#f43f5e" />
+            <stop offset="100%" stopColor="#dc2626" />
+          </linearGradient>
+        </defs>
+        <circle cx="10" cy="14" r="6" fill="rgba(244, 63, 94, 0.2)" />
+        <circle cx="10" cy="14" r="3.2" fill="#f43f5e" />
+        <path
+          d="M14 14 C 52 14, 54 214, 24 236"
+          stroke="url(#exportArrowRed)"
+          strokeWidth="2.6"
+          strokeLinecap="round"
+        />
+        <path
+          d="M27.5 224 L20.5 239 L36.5 238 L30.2 232.2 Z"
+          fill="#dc2626"
+          stroke="#dc2626"
+          strokeWidth="1"
+          strokeLinejoin="round"
+        />
+      </svg>
 
+      {/* Floating exported folder directory card */}
+      <div className="export-preview-wrap" aria-label="导出后的文件夹目录预览">
         <div className="export-float-card">
           <div className="export-float-head">
             <span className="export-folder-root-icon">
               <FolderIcon size={15} />
             </span>
             <strong className="export-root-name">2026 春季运动会_归档</strong>
-            <span className="export-auto-pill">自动分好</span>
           </div>
 
           <div className="export-tree">

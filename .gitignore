@@ -1,6 +1,6 @@
 node_modules/
 .next/
-data/
+/data/
 /exports/
 test-results/
 playwright-report/
@@ -15,3 +15,4 @@ playwright-report/
 /src-tauri/target/
 /src-tauri/gen/
 /release/
+/website/out/

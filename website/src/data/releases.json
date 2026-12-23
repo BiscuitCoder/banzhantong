@@ -1,0 +1,88 @@
+{
+  "version": "2.0.1",
+  "releasedAt": "2026-12-23",
+  "siteUrl": "https://bzt.kkobj.xyz",
+  "githubUrl": "https://github.com/BiscuitCoder/banzhantong",
+  "releasesUrl": "https://github.com/BiscuitCoder/banzhantong/releases",
+  "supportEmail": "uunemail@qq.com",
+  "downloads": [
+    {
+      "id": "macos-arm64",
+      "label": "macOS (Apple Silicon)",
+      "arch": "M1 / M2 / M3 / M4",
+      "requirement": "macOS 11.0 及以上",
+      "filename": "",
+      "sitePath": "",
+      "sizeBytes": 0,
+      "githubUrl": "https://github.com/BiscuitCoder/banzhantong/releases/latest"
+    },
+    {
+      "id": "macos-x64",
+      "label": "macOS (Intel)",
+      "arch": "x86_64",
+      "requirement": "macOS 11.0 及以上",
+      "filename": "",
+      "sitePath": "",
+      "sizeBytes": 0,
+      "githubUrl": "https://github.com/BiscuitCoder/banzhantong/releases/latest"
+    },
+    {
+      "id": "windows-x64",
+      "label": "Windows (64-bit)",
+      "arch": "x64 安装包 (.exe)",
+      "requirement": "Windows 10 / 11",
+      "filename": "",
+      "sitePath": "",
+      "sizeBytes": 0,
+      "githubUrl": "https://github.com/BiscuitCoder/banzhantong/releases/latest"
+    }
+  ],
+  "changelog": [
+    {
+      "version": "2.0.1",
+      "date": "2026-12-23",
+      "summary": "优化班级管理、照片标注和导出记录。",
+      "items": [
+        {
+          "type": "perf",
+          "text": "统一使用“学生”称呼，支持在名单中直接编辑和删除学生。"
+        },
+        {
+          "type": "fix",
+          "text": "修复窄窗口下班级名称和人数不显示的问题。"
+        },
+        {
+          "type": "perf",
+          "text": "新建相册后直接进入空相册，展开照片时再显示文件名和 ID。"
+        },
+        {
+          "type": "perf",
+          "text": "添加学生的弹窗固定在按钮下方，按班级分组并按姓名拼音降序排列。"
+        }
+      ]
+    },
+    {
+      "version": "2.0.0",
+      "date": "2026-12-23",
+      "summary": "班照通桌面版正式发布，支持本地高速图库管理与在线自动更新。",
+      "items": [
+        {
+          "type": "feat",
+          "text": "新增 Tauri v2 桌面端与本地 SQLite 图库，支持 Windows 与 macOS 跨平台安装包。"
+        },
+        {
+          "type": "feat",
+          "text": "新增在线检查更新、下载进度展示、一键重启升级及更新日志弹窗。"
+        },
+        {
+          "type": "feat",
+          "text": "新增图片去水印工具与照片网格键盘快捷导航。"
+        },
+        {
+          "type": "perf",
+          "text": "优化照片网格渲染性能与懒加载体验，重绘界面交互状态。"
+        }
+      ]
+    }
+  ]
+}
