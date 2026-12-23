@@ -11,30 +11,30 @@
       "label": "macOS (Apple Silicon)",
       "arch": "M1 / M2 / M3 / M4",
       "requirement": "macOS 11.0 及以上",
-      "filename": "_2.0.1_aarch64.dmg",
-      "sitePath": "/downloads/_2.0.1_aarch64.dmg",
-      "sizeBytes": 5779735,
-      "githubUrl": "https://github.com/BiscuitCoder/banzhantong/releases/download/desktop-v2.0.1/_2.0.1_aarch64.dmg"
+      "filename": "班照通-2.0.2-macOS-AppleSilicon.dmg",
+      "sitePath": "/downloads/BanZhaoTong-2.0.2-macOS-AppleSilicon.dmg",
+      "sizeBytes": 5902222,
+      "githubUrl": "https://github.com/BiscuitCoder/banzhantong/releases/download/desktop-v2.0.2/_2.0.2_aarch64.dmg"
     },
     {
       "id": "macos-x64",
       "label": "macOS (Intel)",
       "arch": "x86_64",
       "requirement": "macOS 11.0 及以上",
-      "filename": "_2.0.1_x64.dmg",
-      "sitePath": "/downloads/_2.0.1_x64.dmg",
-      "sizeBytes": 5928244,
-      "githubUrl": "https://github.com/BiscuitCoder/banzhantong/releases/download/desktop-v2.0.1/_2.0.1_x64.dmg"
+      "filename": "班照通-2.0.2-macOS-Intel.dmg",
+      "sitePath": "/downloads/BanZhaoTong-2.0.2-macOS-Intel.dmg",
+      "sizeBytes": 6047334,
+      "githubUrl": "https://github.com/BiscuitCoder/banzhantong/releases/download/desktop-v2.0.2/_2.0.2_x64.dmg"
     },
     {
       "id": "windows-x64",
       "label": "Windows (64-bit)",
       "arch": "x64 安装包 (.exe)",
       "requirement": "Windows 10 / 11",
-      "filename": "_2.0.1_x64-setup.exe",
-      "sitePath": "/downloads/_2.0.1_x64-setup.exe",
-      "sizeBytes": 3809680,
-      "githubUrl": "https://github.com/BiscuitCoder/banzhantong/releases/download/desktop-v2.0.1/_2.0.1_x64-setup.exe"
+      "filename": "班照通-2.0.2-Windows-x64-Setup.exe",
+      "sitePath": "/downloads/BanZhaoTong-2.0.2-Windows-x64-Setup.exe",
+      "sizeBytes": 3917874,
+      "githubUrl": "https://github.com/BiscuitCoder/banzhantong/releases/download/desktop-v2.0.2/_2.0.2_x64-setup.exe"
     }
   ],
   "changelog": [
