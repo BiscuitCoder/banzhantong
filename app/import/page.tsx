@@ -1,7 +1,7 @@
 'use client';
 
 import { FeedbackDialog } from '../feedback-dialog';
-import { api, desktop, Icon } from '../shared';
+import { useDefaultAlbumName, api, desktop, Icon } from '../shared';
 import { useWorkspace } from '../workspace';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -9,7 +9,8 @@ import type { ImportResult } from '@/lib/types';
 
 export default function ImportPage() {
   const router = useRouter();
-  const { loadCatalog } = useWorkspace();
+  const { loadCatalog, albums } = useWorkspace();
+  const defaultName = useDefaultAlbumName(albums);
   const [error, setError] = useState('');
   const [directory, setDirectory] = useState('');
   const [albumName, setAlbumName] = useState('');
@@ -18,7 +19,7 @@ export default function ImportPage() {
   async function doImport(e: React.FormEvent) {
     e.preventDefault(); setImporting(true); setError(''); setImportResult(null);
     try {
-      const result = await api<ImportResult>('albums', { directory, name: albumName });
+      const result = await api<ImportResult>('albums', { directory, name: albumName.trim() || defaultName });
       setImportResult(result); await loadCatalog(); router.replace('/import?album=' + result.albumId);
     } catch (e) { setError((e as Error).message); } finally { setImporting(false); }
   }
@@ -26,7 +27,7 @@ export default function ImportPage() {
     {error && <FeedbackDialog title="导入失败" message={error} onClose={() => setError('')}/>}
     <section className="page-heading"><div><p className="eyebrow">ADD A COLLECTION</p><h1>把新的回忆放进来</h1><p>从本机文件夹导入。支持 JPEG、PNG、WebP，自动识别重复照片。</p></div></section>
     <section className="import-panel"><div className="import-illustration"><Icon name="folder" size={60}/><span>一个文件夹，一段班级时光。</span></div>
-      <form onSubmit={doImport}><label>相册名称<input placeholder="例如：秋日亲子运动会" required value={albumName} onChange={e => setAlbumName(e.target.value)} disabled={importing}/></label>
+      <form onSubmit={doImport}><label>相册名称<input placeholder={defaultName} value={albumName} onChange={e => setAlbumName(e.target.value)} disabled={importing}/></label>
          {desktop ? <button type="button" className="quiet-button" disabled={importing} onClick={async () => {
           try {
             const path = await api<string | null>('choose-directory');

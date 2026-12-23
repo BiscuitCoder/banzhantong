@@ -4,6 +4,18 @@ import { invoke } from '@tauri-apps/api/core';
 
 export const desktop = !!process.env.NEXT_PUBLIC_DESKTOP;
 
+export function useDefaultAlbumName(albums: { name: string }[]) {
+  const [base] = useState(() => {
+    const now = new Date();
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${now.getFullYear()}/${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  });
+  const names = new Set(albums.map((album) => album.name));
+  let candidate = base;
+  for (let i = 2; names.has(candidate); i++) candidate = `${base}(${i})`;
+  return candidate;
+}
+
 export async function api<T>(url: string, body?: unknown, method = 'POST'): Promise<T> {
   if (desktop) {
     try {

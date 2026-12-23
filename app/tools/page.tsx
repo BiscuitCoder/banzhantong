@@ -1,5 +1,6 @@
 'use client';
 
+import { EmptyState } from '../components/EmptyState';
 import { FeedbackDialog, useConfirmation } from '../feedback-dialog';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -15,7 +16,7 @@ export default function Tools() {
   return <>
     <section className="page-heading"><div><p className="eyebrow">图片工具</p><h1>豆包水印去除</h1>
       <p>优先匹配「豆包 AI 生成」字形。请选择水印位置一致的照片，让框选范围完整覆盖文字。</p></div></section>
-    {albumId ? <Batch key={albumId} album={albumId}/> : !loading && <p>请先导入相册。</p>}
+    {albumId ? <Batch key={albumId} album={albumId}/> : !loading && <EmptyState icon="folder" title="还没有相册" description="请先创建相册并导入照片。" />}
   </>;
 }
 
@@ -37,7 +38,7 @@ function Batch({ album }: { album: string }) {
   useEffect(() => {
     api<PhotoList>(`albums/${album}/photos`).then(({ photos }) => {
       setPhotos(photos.filter(p=>!p.version));
-      setMessage(photos.length ? '' : '本相册暂无照片');
+      setMessage('');
     }).catch(e => setMessage(e.message));
   }, [album, revision]);
 
@@ -83,6 +84,7 @@ function Batch({ album }: { album: string }) {
         setSelected(rows.filter(r => r.status !== '已替换').map(r => r.photo.id));
         setRows([]);
         if (rows.some(r => r.status === '已替换')) {
+          setMessage('正在加载照片…');
           setPhotos([]);
           setRevision(n => n+1);
         }
@@ -98,6 +100,9 @@ function Batch({ album }: { album: string }) {
       <button className="primary-button" disabled={!selected.length} onClick={run}>{progress || `${review ? '确认替换' : '批量处理'}（${selected.length}）`}</button>
     </fieldset>
     {message && <p role="status">{message}</p>}
+    {!message && !review && !photos.length && (
+      <EmptyState title="暂无可处理的照片" description="请切换相册，或回到相册添加未处理的照片。" />
+    )}
     {failureNotice && <FeedbackDialog title="部分操作未完成" message={failureNotice} onClose={() => setFailureNotice('')}/>}
     {failures > 0 && <p className="error-banner">{failures} 张处理或替换失败，原图未变。请查看下方原因，重新选图后重试。</p>}
     {review && <p>共 {rows.length} 张 · 已替换 {rows.filter(r => r.status === '已替换').length} 张。勾选满意的结果后确认替换，未勾选的原图保持不变。</p>}

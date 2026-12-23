@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Modal } from '../modal';
-import { api, Icon } from '../../app/shared';
+import { api, Icon, useDefaultAlbumName } from '../../app/shared';
 import { useWorkspace } from '../../app/workspace';
 import { useConfirmation } from '../../app/feedback-dialog';
 import type { Child, SchoolClass } from '../../lib/types';
@@ -14,7 +14,8 @@ export default function AlbumEditorModal({
   editing: boolean;
   onDismiss: () => void;
 }) {
-  const { classes, album, children, loadCatalog, setError } = useWorkspace();
+  const { classes, album, children, loadCatalog, setError, albums } = useWorkspace();
+  const defaultName = useDefaultAlbumName(albums);
   const navigate = useNavigate();
   const { ask, confirmation } = useConfirmation();
   const [name, setName] = useState(editing ? album.name : '');
@@ -53,10 +54,11 @@ export default function AlbumEditorModal({
     setBusy(true);
     try {
       const path = editing ? 'albums/' + album.id : 'albums';
+      const albumName = editing ? name : name.trim() || defaultName;
       const submit = (confirmed?: number) =>
         api<{ albumId: string; affected?: number }>(
           path,
-          { name, ids, confirmed },
+          { name: albumName, ids, confirmed },
           editing ? 'PATCH' : 'POST',
         );
       let result = await submit();
@@ -117,11 +119,11 @@ export default function AlbumEditorModal({
           <label>
             相册名称
             <input
-              required
+              required={editing}
               maxLength={80}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="例如 春季运动会"
+              placeholder={editing ? '例如 春季运动会' : defaultName}
             />
           </label>
           <div className="actions split">
@@ -180,7 +182,7 @@ export default function AlbumEditorModal({
             <button type="button" disabled={busy} className="quiet-button" onClick={onDismiss}>
               取消
             </button>
-            <button className="primary-button" disabled={!ids.length || busy || !name.trim()}>
+            <button className="primary-button" disabled={!ids.length || busy || (editing && !name.trim())}>
               {editing ? '保存' : '创建相册'}
             </button>
           </div>

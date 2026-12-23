@@ -161,16 +161,31 @@ function ClassDirectory({ group }: { group: SchoolClass }) {
     <section className="panel">
       {confirmation}
       <div className="actions split directory-header">
-        <h2>{group.name}</h2>
-        <button
-          className="text-button"
-          onClick={() => {
-            rename(group.name);
-            setView('edit');
-          }}
-        >
-          编辑班级
-        </button>
+        <div className="actions">
+          <h2>{group.name}</h2>
+          <button
+            className="text-button"
+            aria-label="编辑班级"
+            onClick={() => {
+              rename(group.name);
+              setView('edit');
+            }}
+          >
+            <Icon name="edit" size={15} />
+            编辑
+          </button>
+        </div>
+        {view === 'albums' ? (
+          <Link className="primary-button" state={{ background: location }} to={'/import?class=' + group.id}>
+            <Icon name="plus" size={16} />
+            新建相册
+          </Link>
+        ) : (
+          <button className="primary-button" onClick={() => setView('add')}>
+            <Icon name="plus" size={16} />
+            添加学生
+          </button>
+        )}
       </div>
       {view === 'edit' && (
         <Modal title="编辑班级" busy={busy} onDismiss={() => setView('kids')}>
@@ -209,34 +224,21 @@ function ClassDirectory({ group }: { group: SchoolClass }) {
           </button>
         </div>
       </div>
-      <div className="actions directory-search">
-        {view !== 'albums' && !!group.kids.length && (
-          <>
-            <label className="search-field">
-              <Icon name="search" size={16} />
-              <input
-                type="search"
-                aria-label="搜索姓名或拼音"
-                placeholder="姓名或拼音"
-                value={query}
-                onChange={(e) => search(e.target.value)}
-              />
-            </label>
-            {query.trim() && <span role="status">找到 {filteredKids.length} 人</span>}
-          </>
-        )}
-        {view === 'albums' ? (
-          <Link className="primary-button" state={{ background: location }} to={'/import?class=' + group.id}>
-            <Icon name="plus" size={16} />
-            新建相册
-          </Link>
-        ) : (
-          <button className="primary-button" onClick={() => setView('add')}>
-            <Icon name="plus" size={16} />
-            添加学生
-          </button>
-        )}
-      </div>
+      {view !== 'albums' && !!group.kids.length && (
+        <div className="actions directory-search">
+          <label className="search-field">
+            <Icon name="search" size={16} />
+            <input
+              type="search"
+              aria-label="搜索姓名或拼音"
+              placeholder="姓名或拼音"
+              value={query}
+              onChange={(e) => search(e.target.value)}
+            />
+          </label>
+          {query.trim() && <span role="status">找到 {filteredKids.length} 人</span>}
+        </div>
+      )}
       {view === 'albums' ? (
         related.length ? (
           <div className="related-albums">

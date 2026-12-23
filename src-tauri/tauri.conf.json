@@ -22,6 +22,7 @@
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEI3QkNBODYwNTcyNDRENDIKUldSQ1RTUlhZS2k4dDFONmxaOWo2WVNack5LSWo4TWF1RFB2cWVMVjJCQkdUbFdlSWw2S3pOVVoK",
       "endpoints": [
+        "https://bzt.kkobj.xyz/latest.json",
         "https://github.com/BiscuitCoder/banzhantong/releases/latest/download/latest.json"
       ]
     }

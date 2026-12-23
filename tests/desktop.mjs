@@ -55,6 +55,7 @@ try {
             emptyPhotos: 0,
           };
         if (url === 'reset/prepare') return 'test';
+        if (url === 'external/open') return null;
         return null;
       },
     };
@@ -136,12 +137,32 @@ try {
   await page.keyboard.press('Escape');
   await page.getByLabel('新建相册').click();
   await page.getByLabel('全选小一班').check();
-  await page.getByPlaceholder('例如 春季运动会').fill('春游');
+  const albumName = page.getByLabel('相册名称');
+  assert.equal(await albumName.inputValue(), '');
+  const defaultName = await albumName.getAttribute('placeholder');
+  assert.match(defaultName, /^\d{4}\/\d{4}-\d{2}:\d{2}$/);
   assert.equal(await page.getByText(/创建后选择照片文件夹/).count(), 0);
   await page.getByText('创建相册', { exact: true }).click();
   await page.getByText('这里暂时没有照片').waitFor({ timeout: 4000 });
+  await page.getByText(defaultName, { exact: true }).first().waitFor({ timeout: 3000 });
   assert.equal(await page.locator('.photo-card').count(), 0);
+  assert(await page.locator('.empty-state').evaluate((el) => {
+    const style = getComputedStyle(el);
+    return style.backgroundColor === 'rgb(255, 255, 255)' && style.borderTopWidth === '1px';
+  }));
   await page.getByText('系统设置', { exact: true }).click();
+  await page.locator('.version-badge').waitFor({ timeout: 3000 });
+  assert.match(await page.locator('.version-badge').innerText(), /^v\d+\.\d+\.\d+/);
+  assert(await page.getByRole('button', { name: /bzt\.kkobj\.xyz/ }).isVisible());
+  assert(await page.getByRole('button', { name: /GitHub 开源仓库/ }).isVisible());
+  const qrLoaded = await page.locator('img.wechat-qr-img').evaluate((img) => img.complete && img.naturalWidth > 0);
+  assert(qrLoaded, '微信二维码图片未成功加载');
+  await page.setViewportSize({ width: 520, height: 800 });
+  const settingsOverflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  assert(settingsOverflow <= 1, `窄窗口设置页存在横向溢出: ${settingsOverflow}px`);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.getByRole('button', { name: '退出应用' }).click();
+  await page.getByRole('alertdialog').getByText('取消').click();
   await page.getByText('全部重置').click();
   await page.getByText('重置所选数据').click();
   const confirm = page.locator('dialog .destructive');

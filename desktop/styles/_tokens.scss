@@ -23,6 +23,8 @@
   --danger-soft: #fee2e2;
   --danger-soft-hover: #fecaca;
 
+  // 静态卡片按需描边，控件、浮层与交互状态独立处理。
+  --card-border: 1px solid rgba(15, 23, 42, 0.06);
   --border-subtle: rgba(15, 23, 42, 0.08);
   --border-control: #d5dce4;
   --border-hover: rgba(15, 118, 110, 0.52);
@@ -90,9 +92,12 @@
   }
 
   // Crisp 1px bordered inputs & textareas.
-  :is(input:not([type]), input[type="search"], input[type="email"], textarea) {
+  :is(input:not([type]), input[type="search"], input[type="email"]) {
     height: var(--control-h);
     padding: 0 12px;
+  }
+
+  :is(input:not([type]), input[type="search"], input[type="email"], textarea) {
     border: 1px solid var(--border-control);
     border-radius: var(--radius-md);
     background: var(--surface-elevated);
@@ -123,7 +128,8 @@
     width: 100%;
     height: auto;
     min-height: 108px;
-    padding: 11px 13px;
+    padding: 12px 16px;
+    line-height: 1.6;
     resize: vertical;
   }
 

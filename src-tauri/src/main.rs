@@ -40,6 +40,24 @@ fn run(app: &tauri::AppHandle, method: &str, url: &str, b: &Value) -> Result<Val
                 lib.open_sources(id, vec![path])
             }
         }
+        ("POST", ["external", "open"]) => {
+            let url = b
+                .get("url")
+                .and_then(|v| v.as_str())
+                .ok_or_else(|| anyhow::anyhow!("缺少链接地址"))?;
+            anyhow::ensure!(
+                url.starts_with("https://")
+                    && !url.chars().any(|c| c.is_control() || c.is_whitespace()),
+                "仅支持打开安全的 https 链接"
+            );
+            #[cfg(windows)]
+            std::process::Command::new("cmd")
+                .args(["/C", "start", "", url])
+                .spawn()?;
+            #[cfg(not(windows))]
+            std::process::Command::new("open").arg(url).spawn()?;
+            Ok(Value::Null)
+        }
         _ => state.lock().unwrap().handle(method, url, b),
     }
 }
@@ -58,6 +76,16 @@ async fn album(
 }
 fn main() {
     tauri::Builder::default()
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                if window.label() == "main" {
+                    api.prevent_close();
+                    if let Err(err) = window.minimize() {
+                        eprintln!("无法最小化主窗口: {err}");
+                    }
+                }
+            }
+        })
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .register_asynchronous_uri_scheme_protocol("photo", move |ctx, req, responder| {

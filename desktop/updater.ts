@@ -1,11 +1,24 @@
 import { getVersion } from '@tauri-apps/api/app';
 import { relaunch } from '@tauri-apps/plugin-process';
 import { check, type Update } from '@tauri-apps/plugin-updater';
+import { api } from '../app/shared';
 import pkg from '../package.json';
 
 export type { Update };
 
+export const WEBSITE_URL = 'https://bzt.kkobj.xyz';
+export const GITHUB_URL = 'https://github.com/BiscuitCoder/banzhantong';
 export const RELEASES_URL = 'https://github.com/BiscuitCoder/banzhantong/releases';
+
+export async function openExternalUrl(url: string): Promise<void> {
+  try {
+    await api('external/open', { url });
+  } catch {
+    if (typeof window !== 'undefined') {
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+  }
+}
 
 export async function getAppVersion(): Promise<string> {
   try {

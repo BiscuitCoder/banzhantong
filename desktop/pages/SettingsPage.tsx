@@ -1,14 +1,41 @@
 import { useEffect, useRef, useState } from 'react';
+import { exit } from '@tauri-apps/plugin-process';
+import { useConfirmation } from '../../app/feedback-dialog';
 import { Modal } from '../modal';
 import { CHANGELOG, CHANGELOG_LABELS } from '../changelog';
+import wechatQr from '../assets/wechat-qr.jpg';
+
+const wechatQrSrc = typeof wechatQr === 'string' ? wechatQr : wechatQr.src;
 import {
   checkAppUpdate,
   formatBytes,
   getAppVersion,
+  GITHUB_URL,
+  openExternalUrl,
   RELEASES_URL,
   restartApp,
+  WEBSITE_URL,
   type Update,
 } from '../updater';
+
+function GithubIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z" />
+    </svg>
+  );
+}
+
+function GlobeIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18" />
+      <path d="M12 3a14 14 0 0 1 0 18" />
+      <path d="M12 3a14 14 0 0 0 0 18" />
+    </svg>
+  );
+}
 import { api } from '../../app/shared';
 import { useWorkspace } from '../../app/workspace';
 
@@ -46,6 +73,7 @@ export default function SettingsPage({
   onUpdateFound?: (found: boolean) => void;
 }) {
   const { setError, loadCatalog } = useWorkspace();
+  const { ask, confirmation } = useConfirmation();
   const [message, notify] = useState('');
   const [items, setItems] = useState<Item[]>([]);
   const [token, setToken] = useState('');
@@ -54,6 +82,7 @@ export default function SettingsPage({
 
   const [version, setVersion] = useState('');
   const [changelogOpen, setChangelogOpen] = useState(false);
+  const [qrZoomOpen, setQrZoomOpen] = useState(false);
   const [updateStatus, setUpdateStatus] = useState<UpdateStatus>('idle');
   const [updateInfo, setUpdateInfo] = useState<Update | null>(null);
   const [updateError, setUpdateError] = useState('');
@@ -165,6 +194,7 @@ export default function SettingsPage({
 
   return (
     <>
+      {confirmation}
       <section className="page-heading">
         <h1>系统设置</h1>
       </section>
@@ -173,7 +203,7 @@ export default function SettingsPage({
         <div className="about-header">
           <div className="about-title">
             <h2>关于与更新</h2>
-            <p className="muted-copy">班照通桌面版通过 GitHub Releases 提供签名验证的在线更新。</p>
+            <p className="muted-copy">班照通桌面版通过官方更新源（bzt.kkobj.xyz）与 GitHub Releases 备用源提供签名验证的在线更新。</p>
           </div>
           <span className="version-badge" aria-label="当前版本">
             v{version || '…'}
@@ -208,6 +238,21 @@ export default function SettingsPage({
           )}
           <button className="quiet-button" onClick={() => setChangelogOpen(true)}>
             更新日志
+          </button>
+          <button
+            className="text-button"
+            disabled={busy || updateStatus === 'downloading'}
+            onClick={async () => {
+              if (await ask({
+                title: '退出班照通？',
+                message: '退出会中断正在进行的任务。想保留当前进度，可以点击窗口关闭按钮最小化。',
+                action: '退出应用',
+              })) {
+                await exit(0).catch((error) => setError(String(error)));
+              }
+            }}
+          >
+            退出应用
           </button>
           {updateStatus === 'available' && (
             <button
@@ -277,13 +322,87 @@ export default function SettingsPage({
             <strong>{updateError}</strong>
             <p className="muted-copy">
               如网络受限，也可前往{' '}
-              <a href={RELEASES_URL} target="_blank" rel="noreferrer">
+              <button
+                type="button"
+                className="inline-link-button"
+                onClick={() => openExternalUrl(`${WEBSITE_URL}/#download`)}
+              >
+                官网下载
+              </button>
+              {' '}或{' '}
+              <button
+                type="button"
+                className="inline-link-button"
+                onClick={() => openExternalUrl(RELEASES_URL)}
+              >
                 GitHub Releases
-              </a>{' '}
-              手动下载安装包。
+              </button>
+              {' '}手动下载安装包。
             </p>
           </div>
         )}
+
+        <div className="about-links" aria-label="官方链接">
+          <button
+            type="button"
+            className="about-link-chip"
+            onClick={() => openExternalUrl(WEBSITE_URL)}
+          >
+            <GlobeIcon />
+            <span>访问官网 (bzt.kkobj.xyz)</span>
+          </button>
+          <button
+            type="button"
+            className="about-link-chip"
+            onClick={() => openExternalUrl(GITHUB_URL)}
+          >
+            <GithubIcon />
+            <span>GitHub 开源仓库</span>
+          </button>
+        </div>
+      </section>
+
+      <section className="panel stack settings-panel feedback-panel">
+        <div className="settings-intro">
+          <h2>反馈与交流</h2>
+          <p className="muted-copy">
+            欢迎使用班照通！项目后续将持续开源维护，如果你在使用中有任何意见、功能建议或遇到问题，欢迎扫码添加作者微信直接反馈，也可以在 GitHub 提交 Issue。
+          </p>
+        </div>
+        <div className="feedback-body">
+          <button
+            type="button"
+            className="wechat-qr-trigger"
+            onClick={() => setQrZoomOpen(true)}
+            aria-label="放大查看作者微信二维码"
+          >
+            <img className="wechat-qr-img" src={wechatQrSrc} alt="作者微信二维码（Keylen）" />
+            <span className="wechat-qr-caption">微信扫码添加作者（点击放大）</span>
+          </button>
+          <div className="feedback-side">
+            <div className="feedback-actions-group">
+              <button
+                type="button"
+                className="quiet-button feedback-link-btn"
+                onClick={() => openExternalUrl(GITHUB_URL)}
+              >
+                <GithubIcon />
+                <span>GitHub 提建议</span>
+              </button>
+              <button
+                type="button"
+                className="quiet-button feedback-link-btn"
+                onClick={() => openExternalUrl(WEBSITE_URL)}
+              >
+                <GlobeIcon />
+                <span>访问官网</span>
+              </button>
+            </div>
+            <p className="muted-copy feedback-note">
+              反馈问题时附上版本号（v{version || '…'}）和系统类型，能帮助我更快定位与修复。
+            </p>
+          </div>
+        </div>
       </section>
 
       <section className="panel stack settings-panel">
@@ -327,6 +446,20 @@ export default function SettingsPage({
           <span>{message}</span>
           <span aria-hidden="true">×</span>
         </button>
+      )}
+
+      {qrZoomOpen && (
+        <Modal title="添加作者微信" onDismiss={() => setQrZoomOpen(false)}>
+          <div className="wechat-qr-modal">
+            <img src={wechatQrSrc} alt="作者微信二维码（Keylen）" />
+            <p className="muted-copy">使用微信扫一扫添加好友，欢迎交流使用体验或反馈问题。</p>
+          </div>
+          <div className="feedback-actions">
+            <button className="primary-button" onClick={() => setQrZoomOpen(false)}>
+              关闭
+            </button>
+          </div>
+        </Modal>
       )}
 
       {changelogOpen && (

@@ -385,9 +385,15 @@
     align-items: center;
     justify-content: center;
     gap: 10px;
-    padding: 68px 20px;
+    padding: 48px 20px;
     text-align: center;
     color: var(--muted);
+
+    &:not(.is-compact) {
+      background: var(--surface-elevated);
+      border: var(--card-border);
+      border-radius: var(--radius-lg);
+    }
 
     &.is-compact {
       padding: 40px 16px;
@@ -424,6 +430,8 @@
 
     .blank-actions {
       display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
       gap: 10px;
       margin-top: 8px;
     }
