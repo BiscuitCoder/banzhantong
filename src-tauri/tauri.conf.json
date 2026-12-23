@@ -1,6 +1,6 @@
 {
   "productName": "照片分分",
-  "version": "2.0.4",
+  "version": "2.4.0",
   "identifier": "com.biscuitcoder.banzhaotong",
   "build": {
     "frontendDist": "../desktop/dist",

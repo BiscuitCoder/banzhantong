@@ -1,6 +1,6 @@
 {
   "name": "class-album",
-  "version": "2.0.4",
+  "version": "2.4.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -17,6 +17,7 @@
     "desktop:ui": "vite build desktop",
     "test:desktop": "npm run desktop:ui && node tests/desktop.mjs",
     "release:prepare": "node scripts/release.mjs prepare",
+    "release:macos": "node scripts/release.mjs macos-upload",
     "release:sync": "node scripts/release.mjs sync",
     "website:dev": "npm --prefix website run dev",
     "website:build": "npm --prefix website run build"

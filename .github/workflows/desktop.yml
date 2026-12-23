@@ -1,12 +1,26 @@
 name: Desktop installers
 on:
   workflow_dispatch:
+    inputs:
+      action:
+        description: 'Action to run'
+        type: choice
+        default: sign-and-sync
+        options:
+          - sign-and-sync
+          - build-windows
+          - build-macos
+      tag:
+        description: 'Release tag (e.g. desktop-v2.4.0, required for sign-and-sync)'
+        type: string
+        default: ''
   push:
     tags: ['desktop-v*']
 permissions:
   contents: write
 jobs:
   build-windows:
+    if: startsWith(github.ref, 'refs/tags/desktop-v') || (github.event_name == 'workflow_dispatch' && inputs.action == 'build-windows')
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -49,6 +63,7 @@ jobs:
           args: --target x86_64-pc-windows-msvc --bundles nsis
 
   build-macos:
+    if: github.event_name == 'workflow_dispatch' && inputs.action == 'build-macos'
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -116,13 +131,20 @@ jobs:
           includeUpdaterJson: true
           args: --target x86_64-apple-darwin --bundles dmg,app
 
-  sync-website:
-    needs: [build-windows, build-macos]
-    if: startsWith(github.ref, 'refs/tags/desktop-v')
+  sign-and-sync:
+    if: github.event_name == 'workflow_dispatch' && inputs.action == 'sign-and-sync'
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
+      - name: Validate release tag
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          if [[ ! "$TAG" =~ ^desktop-v.+ ]]; then
+            echo "Invalid or missing tag: '$TAG' (expected desktop-v*)"
+            exit 1
+          fi
       - uses: actions/checkout@v4
         with:
           ref: master
@@ -130,23 +152,53 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22.19.0
+          cache: npm
+      - run: npm ci
+      - name: Sign macOS updater bundles missing .sig
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          VERSION="${TAG#desktop-v}"
+          WORKDIR="$RUNNER_TEMP/sign-macos"
+          mkdir -p "$WORKDIR"
+          gh release download "$TAG" --pattern '*.app.tar.gz' --pattern '*.app.tar.gz.sig' --dir "$WORKDIR" --clobber
+          shopt -s nullglob
+          ARCHIVES=("$WORKDIR"/*.app.tar.gz)
+          if [ ${#ARCHIVES[@]} -eq 0 ]; then
+            echo "No macOS .app.tar.gz found in release $TAG"
+            exit 1
+          fi
+          for f in "${ARCHIVES[@]}"; do
+            if [ ! -f "${f}.sig" ]; then
+              echo "Signing $(basename "$f") for version $VERSION..."
+              ./node_modules/.bin/tauri signer sign --app-version "$VERSION" "$f"
+              gh release upload "$TAG" "${f}.sig" --clobber
+            fi
+          done
       - name: Sync release assets to website
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          VERSION="${GITHUB_REF_NAME#desktop-v}"
+          VERSION="${{ inputs.tag }}"
+          VERSION="${VERSION#desktop-v}"
           node scripts/release.mjs sync "$VERSION" --no-build
       - name: Publish signed update metadata for the GitHub fallback
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          TAG="${{ inputs.tag }}"
           jq -e '(.platforms | has("darwin-aarch64") and has("darwin-x86_64") and has("windows-x86_64"))' website/public/latest.json
-          jq --arg base "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/" \
+          jq --arg base "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$TAG/" \
             '.platforms[].url |= ($base + (split("/") | last))' website/public/latest.json > "$RUNNER_TEMP/latest.json"
-          gh release upload "$GITHUB_REF_NAME" "$RUNNER_TEMP/latest.json" --clobber
+          gh release upload "$TAG" "$RUNNER_TEMP/latest.json" --clobber
       - name: Commit and push updated website assets
         run: |
-          VERSION="${GITHUB_REF_NAME#desktop-v}"
+          VERSION="${{ inputs.tag }}"
+          VERSION="${VERSION#desktop-v}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add release-meta.json desktop/changelog.ts website/src/data/releases.json website/public/downloads website/public/updates website/public/latest.json

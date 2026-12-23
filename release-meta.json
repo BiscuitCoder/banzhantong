@@ -1,5 +1,5 @@
 {
-  "version": "2.0.4",
+  "version": "2.4.0",
   "releasedAt": "2026-12-23",
   "siteUrl": "https://f.kkobj.xyz",
   "githubUrl": "https://github.com/BiscuitCoder/zhaopianfenfen",
@@ -39,21 +39,21 @@
   ],
   "changelog": [
     {
-      "version": "2.0.4",
+      "version": "2.4.0",
       "date": "2026-12-23",
-      "summary": "班照通更名为「照片分分」，启用新图标和官网，原有相册与标注保留。",
+      "summary": "班照通正式更名为「照片分分」，全面泛化分组与成员管理，启用全新图标、官网与独立仓库。",
       "items": [
         {
           "type": "feat",
-          "text": "班级管理更名为人员管理，按分组和成员整理学校活动、公司团建、婚礼等场景的照片。原有操作流程不变。"
+          "text": "全面泛化使用场景：班级管理升级为人员管理，按分组和成员高效整理学校活动、公司团建、婚礼、亲子及摄影交付等各类照片。"
         },
         {
           "type": "feat",
-          "text": "官网迁至 f.kkobj.xyz，安装包统一使用 ZhaoPianFenFen 拼音文件名。"
+          "text": "品牌焕新与新官网上线：更名为「照片分分」，启用全新图标、官网 f.kkobj.xyz 与新开源仓库，安装包统一使用 ZhaoPianFenFen 命名。"
         },
         {
           "type": "fix",
-          "text": "更新检查改用新官网，保留 GitHub Releases 备用更新源。"
+          "text": "更新检查切换至新官网与新仓库地址，原有本地相册、分组与标注数据完整保留。"
         }
       ]
     },

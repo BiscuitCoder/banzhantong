@@ -333,7 +333,15 @@ function cmdSync(args) {
     }
 
     let latest;
-    if (fs.existsSync(latestFile)) {
+    const hasSignedUpdaterArtifacts = files.some(
+      (file) =>
+        matchUpdaterPlatformKey(file) &&
+        fs.existsSync(path.join(stagingDir, `${file}.sig`)),
+    );
+    if (hasSignedUpdaterArtifacts) {
+      console.log('检测到签名更新包与 .sig 文件，正在统一生成多平台 latest.json...');
+      latest = synthesizeLatestJson(stagingDir, version, meta, siteUrl);
+    } else if (fs.existsSync(latestFile)) {
       // Rewrite latest.json URLs to point to official site while preserving original signatures verbatim.
       latest = readJson(latestFile);
       if (latest.platforms && typeof latest.platforms === 'object') {
@@ -384,11 +392,126 @@ function cmdSync(args) {
   }
 }
 
+function cmdMacosUpload(args) {
+  const version = args.find((a) => !a.startsWith('--'));
+  const skipUpload = args.includes('--skip-upload');
+
+  if (!version || !SEMVER_RE.test(version)) {
+    throw new Error('请提供合法的版本号，例如: npm run release:macos -- 2.4.0 [--skip-upload]');
+  }
+
+  const tauriConf = readJson(TAURI_CONF_PATH);
+  const productName = tauriConf.productName;
+  if (!productName) {
+    throw new Error('无法在 src-tauri/tauri.conf.json 中读取 productName');
+  }
+
+  const tag = `desktop-v${version}`;
+  const tauriBin = path.join(ROOT, 'node_modules', '.bin', 'tauri');
+  const stagingDir = fs.mkdtempSync(path.join(os.tmpdir(), `zpf-macos-${version}-`));
+  const targets = [
+    { target: 'aarch64-apple-darwin', arch: 'aarch64' },
+    { target: 'x86_64-apple-darwin', arch: 'x64' },
+  ];
+  const uploadedFiles = [];
+
+  try {
+    for (const { target, arch } of targets) {
+      console.log(`\n正在本地构建 macOS (${target}) ...`);
+      execFileSync(
+        tauriBin,
+        [
+          'build',
+          '--target',
+          target,
+          '--bundles',
+          'dmg,app',
+          '--config',
+          JSON.stringify({ bundle: { createUpdaterArtifacts: false } }),
+        ],
+        { cwd: ROOT, stdio: 'inherit' },
+      );
+
+      const dmgDir = path.join(ROOT, 'src-tauri', 'target', target, 'release', 'bundle', 'dmg');
+      if (!fs.existsSync(dmgDir)) {
+        throw new Error(`未找到 DMG 输出目录: ${dmgDir}`);
+      }
+      const dmgFiles = fs.readdirSync(dmgDir).filter((f) => f.toLowerCase().endsWith('.dmg'));
+      if (dmgFiles.length === 0) {
+        throw new Error(`在 ${dmgDir} 中未找到 .dmg 文件`);
+      }
+      if (dmgFiles.length > 1) {
+        throw new Error(`在 ${dmgDir} 中找到多个 .dmg 文件: ${dmgFiles.join(', ')}`);
+      }
+      const dmgDest = path.join(stagingDir, `ZhaoPianFenFen-${version}-darwin-${arch}.dmg`);
+      fs.copyFileSync(path.join(dmgDir, dmgFiles[0]), dmgDest);
+      uploadedFiles.push(dmgDest);
+
+      const macosBundleDir = path.join(ROOT, 'src-tauri', 'target', target, 'release', 'bundle', 'macos');
+      const appBundleName = `${productName}.app`;
+      const appBundlePath = path.join(macosBundleDir, appBundleName);
+      if (!fs.existsSync(appBundlePath)) {
+        throw new Error(`未找到应用包: ${appBundlePath}`);
+      }
+      const tarDest = path.join(stagingDir, `ZhaoPianFenFen-${version}-darwin-${arch}.app.tar.gz`);
+      execFileSync('tar', ['-czf', tarDest, '-C', macosBundleDir, appBundleName], {
+        cwd: ROOT,
+        stdio: 'inherit',
+        env: { ...process.env, COPYFILE_DISABLE: '1' },
+      });
+      uploadedFiles.push(tarDest);
+
+      console.log(`已收集: ${path.basename(dmgDest)}, ${path.basename(tarDest)}`);
+    }
+
+    if (skipUpload) {
+      console.log(`\n--skip-upload 已指定，跳过上传到 GitHub Release (${tag})。`);
+      return;
+    }
+
+    let releaseExists = false;
+    try {
+      execFileSync('gh', ['release', 'view', tag], { cwd: ROOT, stdio: 'ignore' });
+      releaseExists = true;
+    } catch {
+      releaseExists = false;
+    }
+
+    if (!releaseExists) {
+      console.log(`\nGitHub Release (${tag}) 尚不存在，正在创建...`);
+      execFileSync(
+        'gh',
+        [
+          'release',
+          'create',
+          tag,
+          '--title',
+          `照片分分 ${tag}`,
+          '--notes',
+          '请查看系统设置中的更新日志，或在应用内直接检查更新。',
+        ],
+        { cwd: ROOT, stdio: 'inherit' },
+      );
+    }
+
+    console.log(`\n正在上传 macOS 产物到 GitHub Release (${tag}) ...`);
+    execFileSync('gh', ['release', 'upload', tag, ...uploadedFiles, '--clobber'], {
+      cwd: ROOT,
+      stdio: 'inherit',
+    });
+
+    console.log(`\n上传完成！已上传 ${uploadedFiles.length} 个文件到 ${tag}。`);
+  } finally {
+    fs.rmSync(stagingDir, { recursive: true, force: true });
+  }
+}
+
 function printHelp() {
   console.log(`照片分分本地发版脚本 (scripts/release.mjs)
 
 用法：
   node scripts/release.mjs prepare <version>                        同步版本号与更新日志到桌面端与官网
+  node scripts/release.mjs macos-upload <version> [--skip-upload]   本地构建 Apple Silicon / Intel macOS 包并上传到 GitHub Release
   node scripts/release.mjs sync <version> [--local-build] [--no-build] 从 GitHub Release 拉取产物写入 website/public/ 并重写 latest.json
   node scripts/release.mjs sync-data                                仅根据 release-meta.json 重新生成 desktop/changelog.ts 与 website/src/data/releases.json
   node scripts/release.mjs --help                                   显示帮助信息
@@ -407,6 +530,10 @@ function main() {
   }
   if (command === 'prepare') {
     cmdPrepare(rest[0]);
+    return;
+  }
+  if (command === 'macos-upload') {
+    cmdMacosUpload(rest);
     return;
   }
   if (command === 'sync') {
