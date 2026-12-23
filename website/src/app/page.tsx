@@ -48,11 +48,7 @@ export default function HomePage() {
 
               <h1 className="hero-title">
                 <span className="hero-title-muted">照片分分，</span>
-                <span className="hero-title-main">
-                  <span className="guide-v" aria-hidden="true" />
-                  <span className="guide-h" aria-hidden="true" />
-                  人人有份。
-                </span>
+                <span className="hero-title-main">人人有份。</span>
               </h1>
 
               <p className="hero-desc">

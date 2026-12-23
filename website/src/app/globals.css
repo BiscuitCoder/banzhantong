@@ -9,7 +9,6 @@
   --ink-muted: #8e8e93;
   --lime: #d9f94d;
   --lime-soft: #eefcc0;
-  --pink-guide: #e8799b;
   --green-dot: #a8e62e;
   --radius-sm: 10px;
   --radius-md: 16px;
@@ -231,7 +230,6 @@ code {
 }
 
 .hero-title {
-  position: relative;
   margin: 0 0 18px;
   font-size: clamp(36px, 4vw, 52px);
   line-height: 1.16;
@@ -250,30 +248,6 @@ code {
 .hero-title-main {
   display: block;
   color: var(--ink);
-  position: relative;
-}
-
-/* Reference-inspired subtle pink alignment guides */
-.guide-v,
-.guide-h {
-  position: absolute;
-  pointer-events: none;
-  background: var(--pink-guide);
-  opacity: 0.65;
-}
-
-.guide-v {
-  left: -12px;
-  top: -12%;
-  width: 1px;
-  height: 128%;
-}
-
-.guide-h {
-  left: -20px;
-  bottom: -4px;
-  width: 105%;
-  height: 1px;
 }
 
 .hero-desc {
@@ -1218,22 +1192,59 @@ code {
 
   .hero-visual {
     min-height: 0;
-    padding-bottom: 0;
+    padding-bottom: 76px;
   }
 
   .export-preview-wrap {
-    position: static;
-    width: 100%;
-    align-items: stretch;
-    margin-top: 8px;
-  }
-
-  .export-connector-arrow {
-    display: none;
+    right: 2%;
   }
 
   .export-float-card {
-    width: 100%;
+    width: 178px;
+    border-radius: 11px;
+    box-shadow: 0 8px 24px rgba(17, 17, 17, 0.15);
+  }
+
+  .export-float-head {
+    padding: 6px 10px;
+  }
+
+  .export-tree {
+    padding: 5px 10px;
+  }
+
+  .export-tree span {
+    height: 22px;
+  }
+
+  .export-tree > li:not(:first-child),
+  .export-float-foot {
+    display: none;
+  }
+
+  .archive-photos {
+    display: flex;
+    gap: 4px;
+    padding-left: 19px;
+    font-size: 0;
+  }
+
+  .export-tree .archive-photos li {
+    padding: 0;
+    border: 0;
+  }
+
+  .archive-photos span { gap: 0; }
+
+  .archive-photos li::before {
+    display: none;
+  }
+
+  .export-connector-arrow {
+    top: 40px;
+    right: calc(3% - 21px);
+    width: 36px;
+    height: calc(110% - 214px);
   }
 
   .header-inner {
@@ -1258,8 +1269,20 @@ code {
   }
 
   .hero-dl-primary {
-    flex-direction: column;
-    align-items: flex-start;
+    padding: 18px 14px 14px;
+    gap: 10px;
+  }
+
+  .hero-dl-left {
+    gap: 10px;
+  }
+
+  .hero-dl-text {
+    text-wrap: balance;
+  }
+
+  .hero-dl-text strong {
+    font-size: 15px;
   }
 
   .hero-dl-others {
@@ -1269,10 +1292,5 @@ code {
   .wechat-card {
     flex-direction: column;
     align-items: flex-start;
-  }
-
-  .guide-v,
-  .guide-h {
-    display: none;
   }
 }
