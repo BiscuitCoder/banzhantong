@@ -16,7 +16,7 @@ playwright-report/
 /release/
 /website/out/
 
-/docs/RELEASE_WORKFLOW.md
+/docs/
 /.codegraph/daemon.pid
 /.pnpm-store/
 .env*
