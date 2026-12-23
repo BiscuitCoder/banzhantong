@@ -192,6 +192,31 @@ function matchPlatformId(filename) {
   return '';
 }
 
+function formatInstallerNames(platformId, version, fallbackFile) {
+  if (platformId === 'macos-arm64') {
+    return {
+      storedFilename: `BanZhaoTong-${version}-macOS-AppleSilicon.dmg`,
+      downloadFilename: `班照通-${version}-macOS-AppleSilicon.dmg`,
+    };
+  }
+  if (platformId === 'macos-x64') {
+    return {
+      storedFilename: `BanZhaoTong-${version}-macOS-Intel.dmg`,
+      downloadFilename: `班照通-${version}-macOS-Intel.dmg`,
+    };
+  }
+  if (platformId === 'windows-x64') {
+    return {
+      storedFilename: `BanZhaoTong-${version}-Windows-x64-Setup.exe`,
+      downloadFilename: `班照通-${version}-Windows-x64-Setup.exe`,
+    };
+  }
+  return {
+    storedFilename: fallbackFile,
+    downloadFilename: fallbackFile,
+  };
+}
+
 function collectLocalBundles(stagingDir) {
   const targetDir = path.join(ROOT, 'src-tauri', 'target');
   if (!fs.existsSync(targetDir)) return;
@@ -305,11 +330,19 @@ function cmdSync(args) {
       if (!fs.statSync(src).isFile()) continue;
 
       if (isInstallerFile(file)) {
-        const dest = path.join(DOWNLOADS_DIR, file);
+        const pid = matchPlatformId(file);
+        const { storedFilename, downloadFilename } = formatInstallerNames(pid, version, file);
+        const dest = path.join(DOWNLOADS_DIR, storedFilename);
         fs.copyFileSync(src, dest);
         const size = fs.statSync(dest).size;
-        const pid = matchPlatformId(file);
-        if (pid) copiedInstallers.set(pid, { filename: file, size });
+        if (pid) {
+          copiedInstallers.set(pid, {
+            storedFilename,
+            downloadFilename,
+            rawFilename: file,
+            size,
+          });
+        }
       }
       if (isUpdaterFile(file)) {
         fs.copyFileSync(src, path.join(UPDATES_DIR, file));
@@ -343,10 +376,10 @@ function cmdSync(args) {
       for (const item of meta.downloads) {
         const matched = copiedInstallers.get(item.id);
         if (matched) {
-          item.filename = matched.filename;
-          item.sitePath = `/downloads/${matched.filename}`;
+          item.filename = matched.downloadFilename;
+          item.sitePath = `/downloads/${matched.storedFilename}`;
           item.sizeBytes = matched.size;
-          item.githubUrl = `${meta.releasesUrl}/download/${tag}/${matched.filename}`;
+          item.githubUrl = `${meta.releasesUrl}/download/${tag}/${matched.rawFilename}`;
         }
       }
     }
