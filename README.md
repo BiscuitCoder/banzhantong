@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://f.kkobj.xyz"><strong>访问官网</strong></a> ·
-  <a href="https://github.com/BiscuitCoder/banzhantong/releases"><strong>下载安装包</strong></a> ·
+  <a href="https://github.com/BiscuitCoder/zhaopianfenfen/releases"><strong>下载安装包</strong></a> ·
   <a href="mailto:uunemail@qq.com"><strong>反馈邮箱</strong></a>
 </p>
 
@@ -51,7 +51,7 @@
 
 ## 下载与安装
 
-前往官网 **[https://f.kkobj.xyz](https://f.kkobj.xyz)**（自动把适配当前电脑的版本放在首位），或前往 [GitHub Releases](https://github.com/BiscuitCoder/banzhantong/releases) 获取全部历史版本：
+前往官网 **[https://f.kkobj.xyz](https://f.kkobj.xyz)**（自动把适配当前电脑的版本放在首位），或前往 [GitHub Releases](https://github.com/BiscuitCoder/zhaopianfenfen/releases) 获取全部历史版本：
 
 - **macOS (Apple Silicon / Intel)**：下载对应芯片的 `.dmg`，打开后将「照片分分」拖入「应用程序」。
 - **Windows 10 / 11 (x64)**：下载 `.exe` 安装包，按向导完成安装。
@@ -137,5 +137,5 @@ npm run typecheck && npm test && npm run test:e2e
 项目已开源，欢迎提交 Issue、分享使用场景或发起 Pull Request：
 
 - **官网**：[https://f.kkobj.xyz](https://f.kkobj.xyz)
-- **GitHub**：[https://github.com/BiscuitCoder/banzhantong](https://github.com/BiscuitCoder/banzhantong)
+- **GitHub**：[https://github.com/BiscuitCoder/zhaopianfenfen](https://github.com/BiscuitCoder/zhaopianfenfen)
 - **反馈邮箱**：[uunemail@qq.com](mailto:uunemail@qq.com)

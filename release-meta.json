@@ -2,8 +2,8 @@
   "version": "2.0.4",
   "releasedAt": "2026-12-23",
   "siteUrl": "https://f.kkobj.xyz",
-  "githubUrl": "https://github.com/BiscuitCoder/banzhantong",
-  "releasesUrl": "https://github.com/BiscuitCoder/banzhantong/releases",
+  "githubUrl": "https://github.com/BiscuitCoder/zhaopianfenfen",
+  "releasesUrl": "https://github.com/BiscuitCoder/zhaopianfenfen/releases",
   "supportEmail": "uunemail@qq.com",
   "downloads": [
     {
@@ -14,7 +14,7 @@
       "filename": "ZhaoPianFenFen-2.0.2-macOS-AppleSilicon.dmg",
       "sitePath": "/downloads/ZhaoPianFenFen-2.0.2-macOS-AppleSilicon.dmg",
       "sizeBytes": 5902222,
-      "githubUrl": "https://github.com/BiscuitCoder/banzhantong/releases/download/desktop-v2.0.2/_2.0.2_aarch64.dmg"
+      "githubUrl": "https://github.com/BiscuitCoder/zhaopianfenfen/releases/download/desktop-v2.0.2/_2.0.2_aarch64.dmg"
     },
     {
       "id": "macos-x64",
@@ -24,7 +24,7 @@
       "filename": "ZhaoPianFenFen-2.0.2-macOS-Intel.dmg",
       "sitePath": "/downloads/ZhaoPianFenFen-2.0.2-macOS-Intel.dmg",
       "sizeBytes": 6047334,
-      "githubUrl": "https://github.com/BiscuitCoder/banzhantong/releases/download/desktop-v2.0.2/_2.0.2_x64.dmg"
+      "githubUrl": "https://github.com/BiscuitCoder/zhaopianfenfen/releases/download/desktop-v2.0.2/_2.0.2_x64.dmg"
     },
     {
       "id": "windows-x64",
@@ -34,7 +34,7 @@
       "filename": "ZhaoPianFenFen-2.0.2-Windows-x64-Setup.exe",
       "sitePath": "/downloads/ZhaoPianFenFen-2.0.2-Windows-x64-Setup.exe",
       "sizeBytes": 3917874,
-      "githubUrl": "https://github.com/BiscuitCoder/banzhantong/releases/download/desktop-v2.0.2/_2.0.2_x64-setup.exe"
+      "githubUrl": "https://github.com/BiscuitCoder/zhaopianfenfen/releases/download/desktop-v2.0.2/_2.0.2_x64-setup.exe"
     }
   ],
   "changelog": [
