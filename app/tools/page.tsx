@@ -4,7 +4,8 @@ import { FeedbackDialog, useConfirmation } from '../feedback-dialog';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { Photo, PhotoList } from '@/lib/types';
-import { api } from '../shared';
+import { convertFileSrc } from '@tauri-apps/api/core';
+import { api, desktop, Select } from '../shared';
 import { useWorkspace } from '../workspace';
 
 type Review = { photo: Photo; hash?: string; before?: string; after?: string; status?: string };
@@ -35,8 +36,8 @@ function Batch({ album }: { album: string }) {
   const [revision, setRevision] = useState(0);
   useEffect(() => {
     api<PhotoList>(`albums/${album}/photos`).then(({ photos }) => {
-      setPhotos(photos);
-      setMessage(photos.length ? '' : '本期暂无照片');
+      setPhotos(photos.filter(p=>!p.version));
+      setMessage(photos.length ? '' : '本相册暂无照片');
     }).catch(e => setMessage(e.message));
   }, [album, revision]);
 
@@ -50,7 +51,7 @@ function Batch({ album }: { album: string }) {
   async function run() {
     if (review && !(await ask({
       title: '替换选中的照片？', action: '确认替换',
-      message: `将替换本期选中的 ${selected.length} 张照片。原图将移入本期垃圾箱，已有标记会保留。`,
+      message: `将替换本相册选中的 ${selected.length} 张照片。原图将移入本相册垃圾箱，已有标记会保留。`,
     }))) return;
     const batch: Review[] = review ? [...rows] : photos.filter(p => selected.includes(p.id)).map(photo => ({ photo }));
     let count = 0;
@@ -64,7 +65,7 @@ function Batch({ album }: { album: string }) {
       } catch (e) { batch[i] = { ...row, status: (e as Error).message }; }
     }
     const failed = batch.filter(r => selected.includes(r.photo.id) && r.status && r.status !== '已替换').length;
-    if (failed) setFailureNotice(`${failed} 张照片${review ? '替换' : '处理'}失败，原图未变。请查看列表中的原因，返回选图后重试。`);
+    if (failed) setFailureNotice(`${failed} 张照片${review ? '替换' : '处理'}失败，原图未变。请查看列表中的原因，重新选图后重试。`);
     setRows(batch);
     setSelected([]);
     setProgress('');
@@ -75,9 +76,9 @@ function Batch({ album }: { album: string }) {
   return <>
     {confirmation}
     <fieldset className="tool-bar" disabled={!!progress}>
-      <select aria-label="选择相册" value={album} disabled={review} onChange={e => router.replace('/tools?album=' + e.target.value)}>
-        {albums.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
-      </select>
+      <Select label="选择相册" value={album} disabled={review || !!progress}
+        options={albums.map(a => ({value:a.id, label:a.name}))}
+        onChange={id => router.replace((desktop ? '/watermark?album=' : '/tools?album=') + id)}/>
       {review ? <button className="quiet-button" onClick={() => {
         setSelected(rows.filter(r => r.status !== '已替换').map(r => r.photo.id));
         setRows([]);
@@ -85,11 +86,10 @@ function Batch({ album }: { album: string }) {
           setPhotos([]);
           setRevision(n => n+1);
         }
-      }}>返回选图</button> : <>
-        <select aria-label="水印位置" value={corner} onChange={e => setCorner(e.target.value)}>
-          <option value="br">右下角</option><option value="bl">左下角</option>
-          <option value="tr">右上角</option><option value="tl">左上角</option>
-        </select>
+      }}>重新选图</button> : <>
+        <Select label="水印位置" value={corner} disabled={!!progress} onChange={setCorner}
+          options={[{value:'br',label:'右下角'},{value:'bl',label:'左下角'},
+            {value:'tr',label:'右上角'},{value:'tl',label:'左上角'}]}/>
         <label>宽 {width}% <input type="range" min="1" max="45" value={width} onChange={e => setWidth(+e.target.value)}/></label>
         <label>高 {height}% <input type="range" min="1" max="30" value={height} onChange={e => setHeight(+e.target.value)}/></label>
       </>}
@@ -99,7 +99,7 @@ function Batch({ album }: { album: string }) {
     </fieldset>
     {message && <p role="status">{message}</p>}
     {failureNotice && <FeedbackDialog title="部分操作未完成" message={failureNotice} onClose={() => setFailureNotice('')}/>}
-    {failures > 0 && <p className="error-banner">{failures} 张处理或替换失败，原图未变。请查看下方原因，返回选图后重试。</p>}
+    {failures > 0 && <p className="error-banner">{failures} 张处理或替换失败，原图未变。请查看下方原因，重新选图后重试。</p>}
     {review && <p>共 {rows.length} 张 · 已替换 {rows.filter(r => r.status === '已替换').length} 张。勾选满意的结果后确认替换，未勾选的原图保持不变。</p>}
     {compare && <Comparison row={compare} album={album} corner={corner} width={width} height={height}
       close={() => setCompare(null)}/>}
@@ -107,7 +107,7 @@ function Batch({ album }: { album: string }) {
       {(review ? rows : photos.map((photo): Review => ({ photo }))).map(({ photo, before, after, status }, index) =>
         <label key={photo.id}>
           <input type="checkbox" disabled={!!progress || !!status} checked={selected.includes(photo.id)} onChange={() => toggle(photo.id)}/>
-          <span><img loading="lazy" src={`/api/images/${photo.id}`} alt=""/>
+          <span><img loading="lazy" src={desktop ? convertFileSrc(photo.id,'photo') : `/api/images/${photo.id}`} alt=""/>
             {!review && <i style={{ width: width+'%', height: height+'%', [corner[0]==='b'?'bottom':'top']:0, [corner[1]==='r'?'right':'left']:0 }}/>}
           </span>
           <strong>{photo.name}
@@ -128,7 +128,7 @@ function Comparison({ row, album, corner, width, height, close }: {
   const [whole, setWhole] = useState(false);
   const [full, setFull] = useState('');
   const [error, setError] = useState('');
-  const source = whole ? (original ? `/api/images/${row.photo.id}?size=original` : full)
+  const source = whole ? (original ? desktop ? convertFileSrc(row.photo.id,'photo') : `/api/images/${row.photo.id}?size=original` : full)
     : (original ? row.before : row.after);
 
   async function showWhole() {

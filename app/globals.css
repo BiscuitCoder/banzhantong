@@ -1564,7 +1564,6 @@ h1,.brand>span:last-child,.import-illustration>span{
   background:var(--paper);border:1px solid #dfe6dc;padding:14px;margin:0 0 20px;min-width:0;border-radius:12px;
   font-size:14px;box-shadow:0 4px 14px #243b3410
 }
-.tool-bar select{max-width:100%;padding:8px;border:1px solid #ced9ce;background:white;color:inherit;border-radius:6px}
 .tool-bar input{width:90px;vertical-align:middle}
 .tool-bar .primary-button{margin-left:auto}
 .repair-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(174px,1fr));gap:14px}
@@ -1624,3 +1623,52 @@ h1,.brand>span:last-child,.import-illustration>span{
 .feedback-dialog.danger h2{color:var(--danger)}
 .feedback-dialog.danger .primary-button{background:var(--danger);border-color:var(--danger)}
 .feedback-dialog.danger .primary-button:hover{background:#873328}
+
+.select-field {
+  display:inline-flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  min-width:0;
+  max-width:min(100%,320px);
+  height:36px;
+  padding:0 11px;
+  border:1px solid #d6dfdd;
+  border-radius:8px;
+  background:var(--paper);
+  color:var(--ink);
+  font-size:14px;
+  text-align:left;
+}
+.select-field span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.select-field svg {color:var(--muted);transition:transform .15s}
+.select-field:hover:not(:disabled) {border-color:#93aaa5}
+.select-field[aria-expanded=true] {border-color:var(--green);box-shadow:0 0 0 3px #0a706016}
+.select-field[aria-expanded=true] svg {transform:rotate(180deg);color:var(--green)}
+.select-menu {
+  position:fixed;
+  z-index:1100;
+  padding:5px;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  background:white;
+  border:1px solid #dfe7e5;
+  border-radius:11px;
+  box-shadow:0 8px 28px #172e281c,0 2px 6px #172e280a;
+  font-size:14px;
+}
+.select-menu [role=option] {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  min-height:36px;
+  padding:6px 10px;
+  border-radius:7px;
+  cursor:pointer;
+  overflow-wrap:anywhere;
+}
+.select-menu svg {flex-shrink:0}
+.select-menu [aria-selected=true] {color:#096b5d;font-weight:600;background:#e2f2ed}
+.select-menu .highlighted {background:#eff4f3}
+.select-menu [aria-selected=true].highlighted {background:#d4ebe5}

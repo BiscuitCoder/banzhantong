@@ -1,3 +1,5 @@
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { invoke } from '@tauri-apps/api/core';
 
 export const desktop = !!process.env.NEXT_PUBLIC_DESKTOP;
@@ -16,8 +18,11 @@ export async function api<T>(url: string, body?: unknown, method = 'POST'): Prom
   return result;
 }
 
-export function Icon({ name, size = 18 }: { name: 'grid' | 'people' | 'plus' | 'check' | 'search' | 'trash' | 'expand' | 'folder' | 'close' | 'mail' | 'rotate'; size?: number }) {
+export function Icon({ name, size = 18 }: { name: 'back' | 'panel' | 'down' | 'grid' | 'people' | 'plus' | 'check' | 'search' | 'trash' | 'expand' | 'folder' | 'close' | 'mail' | 'rotate' | 'settings'; size?: number }) {
   const paths = {
+    back: <path d="M20 12H4m7-7-7 7 7 7"/>,
+    down: <path d="m6 9 6 6 6-6"/>,
+    panel: <><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 4v16"/></>,
     grid: <><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></>,
     people: <><circle cx="9" cy="8" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3M16 5a3 3 0 0 1 0 6m2 4a5 5 0 0 1 3 5"/></>,
     plus: <path d="M12 5v14M5 12h14"/>, check: <path d="m5 12 4 4L19 6"/>,
@@ -26,7 +31,109 @@ export function Icon({ name, size = 18 }: { name: 'grid' | 'people' | 'plus' | '
     expand: <><path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5"/></>,
     folder: <path d="M3 7V4h6l3 3h9v13H3Z"/>, close: <path d="m6 6 12 12M18 6 6 18"/>,
     mail: <><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></>,
-    rotate: <><path d="M20 7V2m0 5h-5M20 7a9 9 0 1 0 1 8"/></>,
+    settings: <><circle cx="12" cy="12" r="4"/><path d="M8 3h8l1 3 4 2v8l-4 2-1 3H8l-1-3-4-2V8l4-2z"/></>, rotate: <><path d="M20 7V2m0 5h-5M20 7a9 9 0 1 0 1 8"/></>,
   };
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>;
+}
+
+type SelectProps = {
+  label: string;
+  value: string;
+  options: { value: string; label: string }[];
+  disabled?: boolean;
+  onChange: (value: string) => void;
+};
+
+export function Select({ label, value, options, disabled, onChange }: SelectProps) {
+  const id = useId();
+  const trigger = useRef<HTMLButtonElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const selected = options.findIndex(option => option.value === value);
+  const [active, setActive] = useState(-1);
+  const open = !disabled && active >= 0 && active < options.length;
+  const close = () => setActive(-1);
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    const menu = list.current!;
+    const place = () => {
+      const rect = trigger.current!.getBoundingClientRect();
+      const below = innerHeight - rect.bottom - 14;
+      const above = rect.top - 14;
+      const up = below < Math.min(260, menu.scrollHeight) && above > below;
+      const width = Math.min(innerWidth - 16, Math.max(rect.width, 160));
+      Object.assign(menu.style, {
+        width: width + 'px',
+        left: Math.max(8, Math.min(rect.left, innerWidth - width - 8)) + 'px',
+        top: up ? 'auto' : rect.bottom + 6 + 'px',
+        bottom: up ? innerHeight - rect.top + 6 + 'px' : 'auto',
+        maxHeight: Math.min(260, up ? above : below) + 'px',
+      });
+    };
+    place();
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', place, true);
+    return () => {
+      window.removeEventListener('resize', place);
+      window.removeEventListener('scroll', place, true);
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const outside = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (!trigger.current?.contains(target) && !list.current?.contains(target)) close();
+    };
+    document.addEventListener('pointerdown', outside);
+    return () => document.removeEventListener('pointerdown', outside);
+  }, [open]);
+
+  useLayoutEffect(() => {
+    list.current?.children[active]?.scrollIntoView({ block: 'nearest' });
+  }, [active]);
+
+  function choose(index: number) {
+    close();
+    trigger.current?.focus({ preventScroll: true });
+    if (selected !== index) onChange(options[index].value);
+  }
+
+  return <>
+    <button ref={trigger} type="button" role="combobox" className="select-field" aria-label={label}
+      aria-expanded={open} aria-controls={open ? id : undefined}
+      aria-activedescendant={open ? id + '-' + active : undefined}
+      disabled={disabled || !options.length}
+      onBlur={close}
+      onClick={e => {
+        e.currentTarget.focus({ preventScroll: true });
+        setActive(open ? -1 : Math.max(selected, 0));
+      }}
+      onKeyDown={e => {
+        if (e.key === 'Escape' && open) close();
+        else if (e.key === 'Enter' || e.key === ' ') open ? choose(active) : setActive(Math.max(selected, 0));
+        else if (e.key === 'Home') setActive(0);
+        else if (e.key === 'End') setActive(options.length - 1);
+        else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          const step = e.key === 'ArrowDown' ? 1 : -1;
+          setActive(open ? (active + step + options.length) % options.length : Math.max(selected, 0));
+        } else return;
+        e.preventDefault();
+        e.stopPropagation();
+      }}>
+      <span>{options[selected]?.label ?? label}</span><Icon name="down" size={16}/>
+    </button>
+    {open && createPortal(
+      <div ref={list} id={id} role="listbox" aria-label={label} className="select-menu"
+        onMouseDown={e => e.preventDefault()}>
+        {options.map((option, i) => (
+          <div key={option.value} id={id + '-' + i} role="option" aria-selected={i === selected}
+            className={active === i ? 'highlighted' : ''} onPointerMove={e => {
+              if (e.pointerType === 'mouse' && active !== i) setActive(i);
+            }} onClick={() => choose(i)}>
+            <span>{option.label}</span>{selected === i && <Icon name="check" size={16}/>}
+          </div>
+        ))}
+      </div>, document.body)}
+  </>;
 }

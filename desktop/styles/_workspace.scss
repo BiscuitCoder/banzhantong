@@ -1,0 +1,445 @@
+// Workspace heading, tonal statistics panel, pill filter tabs & annotation toolbar.
+
+.bzt {
+  .page-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0;
+    margin: 0 0 20px;
+
+    .eyebrow,
+    > div > p:last-child {
+      display: none;
+    }
+
+    > .primary-button {
+      margin: 0;
+    }
+  }
+
+  .actions,
+  .filter-tabs,
+  .annotation-toolbar,
+  .stats-heading,
+  .tool-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    min-width: 0;
+    height: auto;
+  }
+
+  .actions {
+    margin-block: 0;
+  }
+
+  // Borderless elevated statistics card.
+  .statistics {
+    border: 0;
+    border-radius: var(--radius-lg);
+    background: var(--surface-elevated);
+    box-shadow: var(--shadow-card);
+    padding: 18px 20px;
+  }
+
+  .stats-heading {
+    gap: 20px;
+    padding: 0 0 14px;
+    border: 0;
+  }
+
+  .stat-main {
+    min-width: 72px;
+
+    > span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    strong {
+      display: block;
+      font-size: 24px;
+      line-height: 1.25;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+
+    small {
+      margin-left: 5px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 500;
+    }
+  }
+
+  .coverage {
+    border: 0;
+    padding-left: 0;
+    min-width: 110px;
+
+    strong {
+      color: var(--accent);
+    }
+  }
+
+  .stats-description {
+    display: none;
+  }
+
+  .stats-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+
+    .stats-toggle {
+      min-height: 30px;
+      padding: 4px 10px;
+      font-size: 12px;
+      color: var(--ink-secondary);
+      border-radius: var(--radius-sm);
+    }
+
+    .text-button {
+      min-height: 30px;
+      padding: 4px 10px;
+      font-size: 13px;
+      border-radius: var(--radius-sm);
+    }
+  }
+
+  .album-progress {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 6px 12px;
+    flex: 1 1 190px;
+    max-width: 300px;
+    color: var(--ink-secondary);
+    font-size: 12px;
+
+    strong {
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 650;
+    }
+
+    .processing-bar {
+      grid-column: 1 / -1;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--surface-recessed);
+
+      &::-webkit-progress-bar {
+        background: var(--surface-recessed);
+        border-radius: 999px;
+      }
+
+      &::-webkit-progress-value {
+        background: var(--accent);
+        border-radius: 999px;
+      }
+    }
+  }
+
+  // Borderless tonal child statistic pills.
+  .child-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+    gap: 8px;
+    margin-top: 2px;
+
+    &.compact {
+      max-height: 86px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+  }
+
+  .child-stats .child-stat {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    min-height: 36px;
+    height: auto;
+    padding: 6px 10px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    font-weight: 500;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    transition:
+      background-color 150ms var(--ease),
+      color 150ms var(--ease),
+      transform 120ms var(--ease);
+
+    &:active {
+      transform: scale(0.98);
+    }
+
+    span {
+      white-space: normal;
+      text-align: left;
+    }
+
+    strong {
+      min-width: 22px;
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-size: 12px;
+      font-weight: 600;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.8);
+      color: inherit;
+    }
+
+    &.has-photos {
+      background: var(--accent-soft);
+      color: var(--accent);
+
+      &:hover {
+        background: var(--accent-soft-hover);
+      }
+    }
+
+    &.no-photos {
+      background: var(--surface-recessed);
+      color: var(--muted);
+
+      strong {
+        background: rgba(255, 255, 255, 0.65);
+        color: var(--muted);
+      }
+
+      &:hover {
+        background: var(--surface-hover);
+        color: var(--ink-secondary);
+      }
+    }
+
+    &[aria-pressed="true"] {
+      background: var(--accent);
+      color: #ffffff;
+      font-weight: 600;
+
+      strong {
+        background: rgba(255, 255, 255, 0.96);
+        color: var(--accent);
+      }
+
+      &:hover {
+        background: var(--accent-hover);
+      }
+    }
+  }
+
+  // Borderless workspace controls & pill tabs.
+  .workspace-controls {
+    margin: 22px 0 18px;
+  }
+
+  .filter-tabs {
+    border: 0;
+    gap: 6px;
+    padding: 0;
+    overflow: visible;
+
+    .actions {
+      margin: 0 0 0 auto;
+      gap: 8px;
+
+      button {
+        min-height: 34px;
+        height: auto;
+        padding: 5px 12px;
+        font-size: 13px;
+        white-space: nowrap;
+      }
+
+      .upload-button {
+        margin: 0;
+        background: var(--surface-elevated);
+        color: var(--ink);
+        box-shadow: var(--shadow-card);
+
+        &:not(:disabled):hover {
+          background: var(--accent-soft);
+          color: var(--accent);
+        }
+      }
+    }
+  }
+
+  .filter-tab-item > button:not(.upload-button) {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 34px;
+    padding: 5px 12px;
+    margin: 0;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--ink-secondary);
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+    transition:
+      background-color 150ms var(--ease),
+      color 150ms var(--ease);
+
+    > span {
+      min-width: 20px;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: var(--surface-hover);
+      color: var(--ink-secondary);
+      font-size: 11px;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    &:hover {
+      background: var(--surface-hover);
+      color: var(--ink);
+    }
+
+    &.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+
+      > span {
+        background: var(--surface-elevated);
+        color: var(--accent);
+      }
+    }
+  }
+
+  .annotation-toolbar {
+    padding-top: 14px;
+    gap: 12px;
+
+    .toolbar-tip {
+      display: inline;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .toolbar-right {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .filter-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border: 0;
+      border-radius: var(--radius-sm);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 600;
+
+      &:hover {
+        background: var(--accent-soft-hover);
+      }
+    }
+  }
+
+  .segmented {
+    display: inline-flex;
+    width: fit-content;
+    max-width: 100%;
+    padding: 3px;
+    gap: 2px;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: var(--surface-hover);
+
+    button {
+      border: 0;
+      border-radius: var(--radius-sm);
+      padding: 5px 12px;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-size: 13px;
+      font-weight: 500;
+      transition:
+        background-color 150ms var(--ease),
+        color 150ms var(--ease),
+        box-shadow 150ms var(--ease);
+
+      &:hover {
+        color: var(--ink);
+      }
+
+      &.active {
+        background: var(--surface-elevated);
+        color: var(--ink);
+        font-weight: 600;
+        box-shadow: var(--shadow-thumb);
+      }
+    }
+  }
+
+  .export-result {
+    border: 0;
+    border-radius: var(--radius-lg);
+    background: var(--accent-soft);
+    padding: 14px 18px;
+    margin-top: 14px;
+
+    &.failed {
+      background: var(--danger-soft);
+    }
+  }
+
+  @container (max-width: 720px) {
+    .stats-heading {
+      .stat-main {
+        min-width: 0;
+      }
+
+      .album-progress {
+        order: 1;
+        flex-basis: 100%;
+        max-width: none;
+        margin: 4px 0 0;
+      }
+    }
+
+    .filter-tabs .actions {
+      margin-left: 0;
+    }
+
+    .annotation-toolbar {
+      .toolbar-tip {
+        display: none;
+      }
+
+      .toolbar-right {
+        margin-left: 0;
+      }
+    }
+
+    .workspace-controls {
+      position: static;
+    }
+  }
+}

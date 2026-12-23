@@ -1,16 +1,25 @@
-# 拾光 · 班级相册
-## 桌面版
+# 班照通
 
-Mac 打开对应芯片的 DMG，将「拾光相册」拖到应用程序。Windows x64 运行 NSIS 安装包。测试包未做发布签名或 Apple 公证。
+## 桌面版 2.0
 
-打开后先在「孩子名单」添加姓名，再从「导入本机照片」选择文件夹。导入会复制原图，单张上限 50 MB。重复导入同一目录会更新相册名并补充新照片。「生成姓名归档」会询问输出位置，之后可在「导出记录」打开文件夹。
+Mac 打开对应芯片的 DMG，把「班照通」拖到应用程序。Windows x64 使用 NSIS 安装包。测试包未经发布签名或 Apple 公证。
 
-桌面版复用 React 页面，通过 Tauri 调用 Rust 和 SQLite，不启动 HTTP 服务。桌面图库独立于 Web 版，首次启动为空。退出应用后备份整个目录，归档文件另行备份。
+1. 在「班级管理」新建班级，单独添加孩子或粘贴多行姓名。支持空白、制表符、换行、顿号、中英文逗号和分号、竖线。重名时编辑显示名称或移除误录项。
+2. 点击「我的相册」旁的加号，填写名称并选择各班参加活动的孩子。可以先建空相册，之后分批添加照片或文件夹。相册保存当时的姓名与班级。修改班级名单不改变旧相册。
+3. 在照片上按姓名或拼音搜索，也可以先选孩子再逐张标注。联班活动统一标注。同一文件用于多个相册时，标注独立。
+4. 需要处理豆包水印时，从「常用工具」选择相册，检查预览后勾选替换。处理版保留标注，垃圾箱可恢复原图引用。请先检查修复区域，复杂背景可能出现修补痕迹。
+5. 点击「导出相册」并选择保存位置。导出成功后自动打开本次归档文件夹，按班级和孩子查找照片。也可以从「导出记录」再次打开。
 
-- macOS 使用 `~/Library/Application Support/com.biscuitcoder.classalbum/`
-- Windows 使用 `%LOCALAPPDATA%\com.biscuitcoder.classalbum\`
+### 文件与备份
 
-图片工具、邮件发送和局域网访问目前仅在 Web 版提供。
+支持 JPEG、PNG、WebP，单张最多 50 MB。打开文件夹时读取原目录和子目录的文件列表，列表和放大预览按需直接读取照片，由系统 WebView 解码。原图不会复制到图库。新增或移除文件后点击「刷新」。标注跟随相册内的原文件路径，导出前请保留原图的位置和文件名，也不要用不同照片覆盖同一路径。
+
+退出应用后备份以下目录，以及外部源照片和导出文件。旧版拾光图库与 Web 数据独立，不自动迁移。
+
+- macOS 使用 `~/Library/Application Support/com.biscuitcoder.banzhaotong/`
+- Windows 使用 `%LOCALAPPDATA%\com.biscuitcoder.banzhaotong\`
+
+数据重置支持多选。二次确认需等待 5 秒。单独清空班级名单仍会保留各相册里的姓名与标注。全部重置不会清理外部原图、独立归档或旧版本数据。
 
 ### 桌面开发
 
@@ -20,6 +29,7 @@ Mac 打开对应芯片的 DMG，将「拾光相册」拖到应用程序。Window
 npm ci
 npm run desktop:dev
 npm run desktop:ui
+npm run test:desktop  # Chrome，模拟桌面 IPC
 cargo test --manifest-path src-tauri/Cargo.toml --release
 # macOS
 npm run desktop:build -- --bundles dmg
@@ -32,8 +42,7 @@ npm run desktop:build -- --bundles nsis
 
 产物位于 `src-tauri/target/[可选目标架构]/release/bundle/`。GitHub Actions 的 Desktop installers 工作流可手动运行或由 `desktop-v*` 标签触发，仅保存构建产物。
 
-## Web 版
-
+## Web 版（原拾光项目，仍使用复制模式）
 
 本机运行的 Next.js 人工标注工具。照片、SQLite 数据库和标注都保存在本机。
 

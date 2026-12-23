@@ -1,6 +1,6 @@
 {
-  "productName": "拾光相册",
-  "identifier": "com.biscuitcoder.classalbum",
+  "productName": "班照通",
+  "identifier": "com.biscuitcoder.banzhaotong",
   "build": {
     "frontendDist": "../desktop/dist",
     "devUrl": "http://127.0.0.1:1430",
@@ -8,8 +8,8 @@
     "beforeBuildCommand": "npm run desktop:ui"
   },
   "app": {
-    "windows": [{"title":"拾光 · 班级相册","width":1280,"height":840,"minWidth":880,"minHeight":600}],
-    "security": {"csp":"default-src 'self'; connect-src ipc: http://ipc.localhost 'self'; img-src thumb: http://thumb.localhost 'self' photo: http://photo.localhost data:; style-src 'self' 'unsafe-inline'"}
+    "windows": [{"title":"班照通","width":1280,"height":840,"minWidth":520,"minHeight":460}],
+    "security": {"csp":"default-src 'self'; connect-src ipc: http://ipc.localhost 'self'; img-src 'self' photo: http://photo.localhost data:; style-src 'self' 'unsafe-inline'"}
   },
   "bundle": {
     "active": true,

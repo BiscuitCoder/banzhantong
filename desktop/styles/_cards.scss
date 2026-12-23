@@ -1,0 +1,368 @@
+// Borderless elevated photo cards, hover-reveal frosted tools & floating ChildPicker.
+
+.bzt {
+  .photo-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 225px), 1fr));
+    gap: 16px;
+    align-items: start;
+  }
+
+  .photo-card {
+    min-width: 0;
+    border: 0;
+    border-radius: var(--radius-lg);
+    background: var(--surface-elevated);
+    box-shadow: var(--shadow-card);
+    transition:
+      box-shadow 180ms var(--ease),
+      transform 180ms var(--ease);
+
+    &:hover {
+      box-shadow: var(--shadow-card-hover);
+    }
+
+    // Replace hard border / orange focus box with refined accent ring.
+    &.marked {
+      border: 0;
+      box-shadow:
+        0 0 0 2px var(--accent),
+        var(--shadow-card);
+    }
+
+    &.selected {
+      border: 0;
+      box-shadow:
+        0 0 0 2.5px var(--accent),
+        var(--shadow-card-hover);
+    }
+
+    &:has(.child-picker:focus-within) {
+      border: 0;
+      box-shadow:
+        0 0 0 2.5px var(--accent),
+        0 0 0 5px rgba(15, 118, 110, 0.14),
+        var(--shadow-card-hover);
+    }
+  }
+
+  .photo-frame {
+    position: relative;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    background: var(--surface-recessed);
+    overflow: hidden;
+  }
+
+  .photo-surface:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -3px;
+  }
+
+  // Frosted pill overlay tools shown on hover/focus.
+  .photo-tools {
+    top: 8px;
+    right: 8px;
+    gap: 6px;
+
+    button {
+      width: 30px;
+      height: 30px;
+      border: 0;
+      border-radius: var(--radius-sm);
+      background: rgba(255, 255, 255, 0.88);
+      color: var(--ink);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: var(--shadow-thumb);
+      transition:
+        background-color 140ms var(--ease),
+        transform 120ms var(--ease);
+
+      &:hover {
+        background: #ffffff;
+      }
+
+      &:active {
+        transform: scale(0.94);
+      }
+    }
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .photo-tools button {
+      background: #ffffff;
+      backdrop-filter: none;
+    }
+  }
+
+  .selection-mark {
+    border: 0;
+    background: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(6px);
+    box-shadow: var(--shadow-thumb);
+
+    &.checked {
+      background: var(--accent);
+      color: #ffffff;
+    }
+  }
+
+  .photo-info {
+    padding: 12px 13px 11px;
+  }
+
+  .photo-meta {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .save-state {
+    font-size: 11px;
+    font-weight: 500;
+
+    &.saved {
+      color: var(--accent);
+    }
+
+    &.saving {
+      color: #b45309;
+    }
+
+    &.error {
+      color: var(--danger);
+    }
+  }
+
+  .photo-tags {
+    gap: 6px;
+    min-height: 38px;
+    padding: 8px 0 6px;
+  }
+
+  .name-tag {
+    height: auto;
+    padding: 3px 8px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 500;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.45;
+
+    > span {
+      color: rgba(15, 118, 110, 0.65);
+    }
+
+    &:hover:not(:disabled) {
+      background: var(--accent-soft-hover);
+    }
+
+    &.inactive {
+      background: var(--surface-recessed);
+      color: var(--muted);
+    }
+  }
+
+  .no-tags {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  // Borderless card action bar separated cleanly by spacing.
+  .card-actions {
+    border: 0;
+    padding-top: 6px;
+    gap: 6px;
+
+    .quiet-button {
+      padding: 5px 9px;
+      border: 0;
+      border-radius: var(--radius-sm);
+      background: var(--surface-recessed);
+      color: var(--ink-secondary);
+      font-size: 12px;
+      font-weight: 500;
+
+      &:hover:not(:disabled) {
+        background: var(--surface-hover);
+        color: var(--ink);
+      }
+
+      &.active {
+        background: var(--accent-soft);
+        color: var(--accent);
+        font-weight: 600;
+      }
+    }
+
+    .icon-button {
+      width: 30px;
+      height: 30px;
+      border-radius: var(--radius-sm);
+      color: var(--muted);
+
+      &:hover {
+        background: var(--danger-soft);
+        color: var(--danger);
+      }
+    }
+
+    .restore-button {
+      border: 0;
+      border-radius: var(--radius-sm);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 500;
+      padding: 6px 10px;
+
+      &:hover:not(:disabled) {
+        background: var(--accent-soft-hover);
+      }
+    }
+
+    .permanent-delete {
+      border: 0;
+      border-radius: var(--radius-sm);
+      background: var(--danger-soft);
+      color: var(--danger);
+      font-weight: 500;
+      padding: 6px 10px;
+
+      &:hover:not(:disabled) {
+        background: var(--danger-soft-hover);
+      }
+    }
+  }
+
+  // ChildPicker trigger & borderless elevated floating menu.
+  .picker-trigger {
+    min-height: 30px;
+    padding: 4px 8px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: 500;
+    background: transparent;
+
+    &:hover:not(:disabled) {
+      background: var(--accent-soft);
+    }
+
+    &.chosen {
+      background: var(--accent-soft);
+      color: var(--accent);
+      padding: 5px 10px;
+      font-weight: 600;
+    }
+
+    .chevron {
+      color: var(--muted);
+    }
+  }
+
+  .picker-reveal {
+    border: 0;
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-float);
+  }
+
+  .picker-menu {
+    border: 0;
+    border-radius: var(--radius-md);
+    background: var(--surface-elevated);
+    overflow: hidden;
+  }
+
+  .picker-search {
+    padding: 9px 10px;
+    border: 0;
+    background: var(--surface-recessed);
+
+    svg {
+      color: var(--muted);
+    }
+
+    input {
+      height: 24px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      box-shadow: none;
+      font-size: 13px;
+
+      &:hover:not(:disabled),
+      &:focus {
+        background: transparent;
+        box-shadow: none;
+      }
+    }
+
+    &:focus-within {
+      box-shadow: inset 0 -2px var(--accent);
+    }
+  }
+
+  .group-title {
+    grid-column: 1 / -1;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 6px 6px 3px;
+    color: var(--muted);
+  }
+
+  .picker-options {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    overflow: auto;
+    padding: 6px;
+    gap: 3px;
+  }
+
+  .picker-option {
+    height: auto;
+    min-height: 28px;
+    padding: 5px 4px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    color: var(--ink);
+
+    &.cursor {
+      outline: 0;
+      background: var(--surface-recessed);
+    }
+
+    &[aria-selected="true"] {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+  }
+
+  .option-name {
+    height: auto;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .picker-hint {
+    background: var(--surface-recessed);
+    color: var(--muted);
+    padding: 6px 10px;
+  }
+
+  .image-error {
+    background: var(--surface-recessed);
+    color: var(--muted);
+    border-radius: var(--radius-sm);
+  }
+
+  @container (max-width: 465px) {
+    .photo-card.expanded {
+      grid-column: span 1;
+    }
+  }
+}

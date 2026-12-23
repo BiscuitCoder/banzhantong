@@ -5,13 +5,14 @@ import { createContext, use, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { sortChildren } from '@/lib/search';
-import type { Album, Child, Stats } from '@/lib/types';
+import type { Album, Child, Stats, SchoolClass } from '@/lib/types';
 import { api, desktop, Icon } from './shared';
 
 function useCatalog() {
   const requested = useSearchParams().get('album');
   const [albums, setAlbums] = useState<Album[]>([]);
   const [children, setChildren] = useState<Child[]>([]);
+  const [classes,setClasses] = useState<SchoolClass[]>([]);
   const [summary, setSummary] = useState<(Stats & { albumId: string }) | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
@@ -22,7 +23,10 @@ function useCatalog() {
 
   const loadCatalog = useCallback(async () => {
     try {
-      const [albums, children] = await Promise.all([api<Album[]>('albums'), api<Child[]>('children')]);
+      const [albums, children, groups] = await Promise.all([
+        api<Album[]>('albums'), desktop ? [] : api<Child[]>('children'), desktop ? api<SchoolClass[]>('classes') : [],
+      ]);
+      setClasses(groups);
       setAlbums(albums);
       setChildren(sortChildren(children));
       setError('');
@@ -42,7 +46,7 @@ function useCatalog() {
   }, [albumId, revision]);
 
   const stats = summary?.albumId === albumId ? summary : null;
-  return { albums, album, albumId, children, stats, loading, error, setError, loadCatalog, refreshStats };
+  return { albums, album, albumId, classes, children: desktop ? (stats?.children ?? []) : children, stats, loading, error, setError, loadCatalog, refreshStats };
 }
 
 const Workspace = createContext<ReturnType<typeof useCatalog> | null>(null);
@@ -58,6 +62,7 @@ export default function WorkspaceLayout({ children: content }: { children: React
   const pathname = usePathname();
   const catalog = useCatalog();
   const { albums, albumId, children, stats, error, setError, loadCatalog } = catalog;
+  if (desktop) return <Workspace value={catalog}>{content}</Workspace>;
   const query = albumId ? '?album=' + albumId : '';
   const processedPhotos = stats ? stats.totalPhotos - stats.unmarkedPhotos : 0;
   const processingPercent = stats?.totalPhotos ? Math.round(processedPhotos / stats.totalPhotos * 100) : 0;

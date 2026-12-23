@@ -1,0 +1,432 @@
+// Secondary desktop pages: Classes, Exports, Tools Hub, Watermark Tool & Settings.
+
+.bzt {
+  .panel {
+    border: 0;
+    border-radius: var(--radius-lg);
+    background: var(--surface-elevated);
+    box-shadow: var(--shadow-card);
+    padding: clamp(18px, 2.2vw, 28px);
+    min-width: 0;
+    margin: 14px 0;
+  }
+
+  .stack {
+    display: grid;
+    gap: 16px;
+    max-width: 780px;
+    grid-template-columns: minmax(0, 1fr);
+    font-size: 14px;
+
+    label {
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    label > input:not([type="checkbox"]) {
+      display: block;
+      width: 100%;
+      margin-top: 7px;
+    }
+
+    > button {
+      justify-self: start;
+    }
+  }
+
+  .muted-copy {
+    color: var(--muted);
+    font-size: 13px;
+    margin: 4px 0 0;
+  }
+
+  .checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    color: var(--ink-secondary);
+  }
+
+  .split {
+    justify-content: space-between;
+  }
+
+  // Classes page
+  .class-layout {
+    display: grid;
+    grid-template-columns: 184px minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+
+    .panel {
+      margin: 0;
+    }
+
+    nav {
+      display: grid;
+      gap: 4px;
+
+      button {
+        width: 100%;
+        justify-content: space-between;
+        overflow-wrap: anywhere;
+        text-align: left;
+      }
+
+      .class-nav-name {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        text-align: left;
+      }
+
+      .class-nav-count {
+        margin-left: auto;
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--muted);
+        background: transparent;
+        padding: 0;
+      }
+
+      button.current .class-nav-count {
+        color: var(--accent);
+      }
+    }
+  }
+
+  .directory-header {
+    margin: 0 0 14px;
+  }
+
+  .actions.directory-actions {
+    margin-block: 18px 12px;
+
+    .search-field {
+      flex: 1;
+      max-width: 300px;
+    }
+  }
+
+  .kid-list {
+    display: grid;
+    gap: 2px;
+  }
+
+  .kid-row {
+    display: grid;
+    grid-template-columns: minmax(96px, 168px) minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 12px;
+    margin-inline: -12px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    overflow-wrap: anywhere;
+    transition: background-color 140ms var(--ease);
+
+    .kid-aliases {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    &:hover {
+      background: var(--surface-recessed);
+    }
+
+    button {
+      min-height: 30px;
+      padding: 4px 10px;
+      font-size: 13px;
+      border-radius: var(--radius-sm);
+    }
+  }
+
+  .related-albums {
+    display: grid;
+    gap: 4px;
+    margin-top: 14px;
+
+    .related-album-row {
+      color: var(--ink);
+
+      &:hover {
+        background: var(--surface-recessed);
+      }
+    }
+
+    .related-new-link {
+      justify-self: start;
+      margin-top: 8px;
+    }
+  }
+
+  .empty-list {
+    padding: 40px 0;
+    text-align: center;
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  // Export history — borderless recessed header strip & hover tonal rows.
+  .history-heading h1 small {
+    margin-left: 12px;
+    font: 500 13px var(--font-system);
+    color: var(--muted);
+  }
+
+  .history {
+    border: 0;
+    border-radius: var(--radius-lg);
+    background: var(--surface-elevated);
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
+
+    article {
+      border: 0;
+      transition: background-color 140ms var(--ease);
+
+      &:hover {
+        background: var(--surface-canvas);
+      }
+    }
+
+    .quiet-button {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 500;
+
+      &:hover:not(:disabled) {
+        background: var(--accent-soft-hover);
+      }
+    }
+  }
+
+  .history-line {
+    grid-template-columns: minmax(90px, 1fr) auto auto auto auto;
+    gap: 14px;
+    padding: 15px 22px;
+    overflow-wrap: anywhere;
+  }
+
+  .history-head {
+    background: var(--surface-recessed);
+    color: var(--ink-secondary);
+    font-size: 12px;
+    font-weight: 600;
+    padding-block: 11px;
+  }
+
+  // Tools hub grid
+  .tools-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+    gap: 16px;
+  }
+
+  .tool-tile {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    margin: 0;
+    color: var(--ink);
+    text-decoration: none;
+    transition:
+      box-shadow 180ms var(--ease),
+      transform 160ms var(--ease);
+
+    .tool-tile-icon {
+      display: grid;
+      place-items: center;
+      width: 46px;
+      height: 46px;
+      border-radius: var(--radius-md);
+      background: var(--accent-soft);
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .tool-tile-body {
+      flex: 1;
+      min-width: 0;
+      display: grid;
+      gap: 2px;
+
+      strong {
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--ink);
+      }
+
+      small {
+        font-size: 12px;
+        color: var(--muted);
+      }
+    }
+
+    .tool-tile-arrow {
+      color: var(--muted);
+      font-size: 18px;
+      transition: transform 150ms var(--ease);
+    }
+
+    &:hover {
+      box-shadow: var(--shadow-card-hover);
+      transform: translateY(-1px);
+
+      .tool-tile-arrow {
+        color: var(--accent);
+        transform: translateX(3px);
+      }
+    }
+  }
+
+  // Watermark tool bar & repair grid (borderless tonal selection).
+  .tool-bar {
+    border: 0;
+    border-radius: var(--radius-lg);
+    background: var(--surface-elevated);
+    box-shadow: var(--shadow-card);
+    padding: 12px 14px;
+    margin: 0 0 18px;
+
+    .select-field {
+      background: var(--surface-recessed);
+      box-shadow: none;
+    }
+  }
+
+  :is(.repair-grid, .repair-results) label {
+    border: 0;
+    border-radius: var(--radius-lg);
+    background: var(--surface-elevated);
+    box-shadow: var(--shadow-card);
+    transition: box-shadow 150ms var(--ease);
+
+    &:has(:checked) {
+      border: 0;
+      box-shadow:
+        0 0 0 2.5px var(--accent),
+        var(--shadow-card-hover);
+    }
+  }
+
+  .repair-grid i {
+    border: 1px dashed #ffffff;
+    background: rgba(15, 118, 110, 0.32);
+    outline: 1px solid var(--accent);
+  }
+
+  .error-banner {
+    border: 0;
+    border-radius: var(--radius-md);
+    background: var(--danger-soft);
+    color: var(--danger);
+  }
+
+  // Settings page tonal checkbox cards.
+  .settings-panel {
+    max-width: 620px;
+    gap: 18px;
+  }
+
+  .settings-options {
+    display: grid;
+    gap: 8px;
+  }
+
+  .settings-option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: var(--radius-md);
+    background: var(--surface-recessed);
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition:
+      background-color 140ms var(--ease),
+      color 140ms var(--ease);
+
+    &:hover {
+      background: var(--surface-hover);
+    }
+
+    &.selected {
+      background: var(--danger-soft);
+      color: var(--danger-hover);
+    }
+  }
+
+  .settings-option-all {
+    font-weight: 600;
+  }
+
+  .settings-actions {
+    display: flex;
+    justify-content: flex-start;
+
+    button.danger:not(:disabled) {
+      background: var(--danger-soft);
+      color: var(--danger);
+
+      &:hover {
+        background: var(--danger-soft-hover);
+      }
+    }
+  }
+
+  .confirm-reset-list {
+    margin: 0 0 12px;
+    padding-left: 20px;
+    color: var(--ink);
+  }
+
+  .blank-state {
+    color: var(--muted);
+    gap: 14px;
+    padding: 88px 20px;
+
+    h2 {
+      color: var(--ink);
+    }
+
+    .blank-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 6px;
+    }
+  }
+
+  @container (max-width: 720px) {
+    .class-layout {
+      display: block;
+
+      nav {
+        display: flex;
+        overflow-x: auto;
+        margin-bottom: 12px;
+
+        button {
+          width: auto;
+          white-space: nowrap;
+        }
+      }
+    }
+
+    .history-line {
+      display: flex;
+      flex-wrap: wrap;
+    }
+
+    .history-head {
+      display: none;
+    }
+  }
+}

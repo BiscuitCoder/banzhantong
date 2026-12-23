@@ -1,0 +1,332 @@
+// Borderless tonal sidebar & compact macOS-style topbar.
+
+.bzt {
+  .sidebar {
+    width: var(--edge);
+    height: 100dvh;
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 51;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    padding: 20px 12px 14px;
+    gap: 10px;
+    border: 0;
+    background: var(--surface-sidebar);
+    overflow: hidden;
+    transition:
+      width 180ms var(--ease),
+      padding 180ms var(--ease);
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 10px 10px;
+      margin: 0;
+      flex-shrink: 0;
+    }
+
+    .brand > span:last-child {
+      display: block;
+      font-size: 18px;
+      font-weight: 650;
+      letter-spacing: 0.02em;
+      color: var(--ink);
+    }
+
+    .brand-symbol {
+      display: grid;
+      grid-template-columns: repeat(2, 10px);
+      gap: 2.5px;
+      flex-shrink: 0;
+
+      span {
+        width: 10px;
+        height: 12px;
+        border-radius: 3px;
+        background: var(--accent);
+      }
+
+      span:nth-child(2) {
+        background: #14b8a6;
+      }
+
+      span:nth-child(3) {
+        background: #5eead4;
+      }
+
+      span:nth-child(4) {
+        background: #f59e0b;
+      }
+    }
+
+    .sidebar-primary-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .sidebar-section {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border: 0;
+      margin: 8px 0 0;
+      padding: 6px 6px 2px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: var(--muted);
+      flex-shrink: 0;
+
+      .icon-button {
+        width: 26px;
+        height: 26px;
+        color: var(--ink-secondary);
+
+        &:hover {
+          background: var(--surface-hover);
+          color: var(--ink);
+        }
+      }
+    }
+
+    .sidebar-filter {
+      flex-shrink: 0;
+      padding-inline: 2px;
+
+      .select-field {
+        width: 100%;
+        height: 34px;
+        font-size: 13px;
+        background: rgba(255, 255, 255, 0.72);
+        box-shadow: none;
+
+        &:hover:not(:disabled) {
+          background: var(--surface-elevated);
+        }
+      }
+    }
+
+    .album-nav {
+      display: flex;
+      flex: 1 1 0;
+      min-height: 80px;
+      flex-direction: column;
+      gap: 2px;
+      margin: 0;
+      max-height: none;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+
+    .sidebar-bottom {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding-top: 8px;
+      flex-shrink: 0;
+    }
+
+    .collapse-control {
+      color: var(--ink-secondary);
+    }
+  }
+
+  .nav-button,
+  .album-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 36px;
+    flex-shrink: 0;
+    margin: 0;
+    padding: 7px 10px;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--ink-secondary);
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+    transition:
+      background-color 150ms var(--ease),
+      color 150ms var(--ease);
+
+    svg {
+      display: block;
+      width: 17px;
+      height: 17px;
+      flex-shrink: 0;
+    }
+
+    &:hover {
+      background: rgba(15, 23, 42, 0.055);
+      color: var(--ink);
+    }
+
+    &.current,
+    &.active {
+      background: var(--surface-elevated);
+      color: var(--accent);
+      font-weight: 600;
+      box-shadow: var(--shadow-thumb);
+    }
+
+    &:active {
+      background: var(--surface-hover);
+    }
+
+    // Reset legacy app/globals.css .nav-button > span badge styling.
+    > span {
+      margin-left: 0;
+      padding: 0;
+      background: transparent;
+      border-radius: 0;
+      font-size: inherit;
+      font-weight: inherit;
+      color: inherit;
+    }
+  }
+
+  .album-link {
+    .album-link-name {
+      flex: 1;
+      min-width: 0;
+      font-size: 13.5px;
+      line-height: 1.4;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    small {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 500;
+      flex-shrink: 0;
+      margin: 0;
+    }
+
+    &.active small {
+      color: var(--accent);
+    }
+  }
+
+  main {
+    margin-left: var(--edge);
+    width: calc(100% - var(--edge));
+    min-width: 0;
+    flex: 1;
+    container-type: inline-size;
+    padding: 0 clamp(18px, 3vw, 44px) 52px;
+    transition:
+      margin-left 180ms var(--ease),
+      width 180ms var(--ease);
+  }
+
+  // Sleek 44px borderless desktop topbar.
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    height: 44px;
+    margin: 6px 0 12px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-size: 13px;
+
+    .back {
+      margin-left: -10px;
+      min-height: 32px;
+      padding: 4px 10px;
+      font-size: 13px;
+      color: var(--ink-secondary);
+      border-radius: var(--radius-sm);
+
+      &:not(:disabled):hover {
+        background: var(--surface-hover);
+        color: var(--ink);
+      }
+
+      &:disabled {
+        opacity: 0.35;
+      }
+    }
+
+    .topbar-context {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  .shade {
+    display: none;
+  }
+
+  &.sidebar-collapsed {
+    --edge: 64px;
+
+    .sidebar {
+      pointer-events: auto;
+      transform: none;
+      padding-inline: 10px;
+
+      .brand,
+      .album-label,
+      .nav-button,
+      .album-link {
+        justify-content: center;
+        padding-inline: 0;
+      }
+
+      .brand > span:last-child,
+      .album-link .album-link-name,
+      .album-link small {
+        display: none;
+      }
+
+      .album-label {
+        padding: 4px 0;
+      }
+
+      .album-label .icon-button {
+        width: 36px;
+        height: 36px;
+      }
+
+      .album-link svg {
+        width: 18px;
+        height: 18px;
+      }
+    }
+  }
+
+  @media (max-width: 899px) {
+    main {
+      width: calc(100% - 64px);
+      margin-left: 64px;
+    }
+
+    .shade {
+      display: block;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.28);
+      backdrop-filter: blur(2px);
+      z-index: 50;
+      border: 0;
+    }
+  }
+}

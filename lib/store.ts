@@ -107,7 +107,7 @@ export function saveChild(input: { id?: string; name: string; aliases: string; a
 export function listAlbums(): Album[] {
   return db().prepare(`SELECT a.id,a.name,a.created_at AS createdAt,
     COUNT(ap.photo_id) AS count FROM albums a LEFT JOIN album_photos ap ON ap.album_id=a.id
-    GROUP BY a.id ORDER BY a.created_at DESC`).all() as Album[];
+    GROUP BY a.id ORDER BY a.created_at DESC`).all() as Omit<Album, "groups">[];
 }
 
 function requireAlbum(id: string) {
