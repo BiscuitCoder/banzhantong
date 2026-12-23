@@ -1,0 +1,30 @@
+{
+  "enabled": true,
+  "items": [
+    {
+      "id": "v2.0.6-release",
+      "enabled": true,
+      "badge": "更新公告",
+      "tone": "update",
+      "title": "照片分分 v2.0.6 已更新",
+      "date": "2026-12-23",
+      "content": "照片分分 v2.0.6 已更新：新增全局顶部滚动公告栏、系统设置历史公告与启动更新红点提醒，删除导出记录支持将导出文件夹移入系统回收站。",
+      "minVersion": "2.0.0",
+      "maxVersion": "2.0.6",
+      "link": "https://f.kkobj.xyz/#changelog",
+      "linkText": "查看详情",
+      "dismissible": true
+    },
+    {
+      "id": "v2.0.4-rebrand",
+      "enabled": false,
+      "badge": "品牌升级",
+      "tone": "info",
+      "title": "班照通正式更名为「照片分分」",
+      "date": "2026-12-23",
+      "content": "全面泛化分组与成员管理，支持学校活动、团建、婚礼与摄影交付等场景，启用全新官网 f.kkobj.xyz。",
+      "link": "https://f.kkobj.xyz",
+      "linkText": "访问官网"
+    }
+  ]
+}

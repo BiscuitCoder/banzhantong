@@ -1,6 +1,6 @@
 {
   "productName": "照片分分",
-  "version": "2.0.5",
+  "version": "2.0.6",
   "identifier": "com.biscuitcoder.banzhaotong",
   "build": {
     "frontendDist": "../desktop/dist",
@@ -20,7 +20,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost 'self'; img-src 'self' photo: http://photo.localhost data:; style-src 'self' 'unsafe-inline'"
+      "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost 'self' https://f.kkobj.xyz; img-src 'self' photo: http://photo.localhost data:; style-src 'self' 'unsafe-inline'"
     }
   },
   "bundle": {

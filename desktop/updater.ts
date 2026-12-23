@@ -5,6 +5,7 @@ import { api } from '../app/shared';
 import pkg from '../package.json';
 
 export type { Update };
+export type AppUpdate = Pick<Update, 'version' | 'date' | 'body' | 'downloadAndInstall'>;
 
 export const WEBSITE_URL = 'https://f.kkobj.xyz';
 export const GITHUB_URL = 'https://github.com/BiscuitCoder/zhaopianfenfen';

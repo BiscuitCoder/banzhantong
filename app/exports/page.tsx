@@ -59,7 +59,7 @@ export default function ExportHistory() {
           将移除「{name}」的这条导出记录，保留相册原图。
           <label className="delete-export-files">
             <input type="checkbox" onChange={event => { deleteFiles = event.currentTarget.checked; }}/>
-            同时永久删除本次导出的文件
+            同时将本次导出的文件夹移入系统回收站
           </label>
         </>,
       }))

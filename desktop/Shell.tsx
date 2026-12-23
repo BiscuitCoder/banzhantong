@@ -6,8 +6,14 @@ import { LoadingState } from '../app/components/LoadingState';
 import { api, Icon } from '../app/shared';
 import { useWorkspace } from '../app/workspace';
 import { Sidebar } from './components/Sidebar';
+import { AnnouncementBar } from './components/AnnouncementBar';
 import { UpdatePromptModal } from './components/UpdatePromptModal';
-import { checkAppUpdate, type Update } from './updater';
+import {
+  dismissAnnouncement,
+  fetchActiveAnnouncement,
+  type AnnouncementItem,
+} from './announcement';
+import { checkAppUpdate, type AppUpdate } from './updater';
 
 const ClassesPage = lazy(() => import('./pages/ClassesPage'));
 const Exports = lazy(() => import('../app/exports/page'));
@@ -19,8 +25,10 @@ const AlbumEditorModal = lazy(() => import('./components/AlbumEditorModal'));
 export function Shell() {
   const { albums, albumId, stats, loading, error, setError, loadCatalog } = useWorkspace();
   const [collapsed, setCollapsed] = useState(window.innerWidth < 900);
-  const [hasUpdate, setHasUpdate] = useState(false);
-  const [pendingUpdate, setPendingUpdate] = useState<Update | null>(null);
+  const [availableUpdate, setAvailableUpdate] = useState<AppUpdate | null>(null);
+  const [pendingUpdate, setPendingUpdate] = useState<AppUpdate | null>(null);
+  const hasUpdate = Boolean(availableUpdate);
+  const [announcement, setAnnouncement] = useState<AnnouncementItem | null>(null);
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -73,12 +81,26 @@ export function Shell() {
     checkAppUpdate()
       .then((update) => {
         if (!cancelled && update) {
-          setHasUpdate(true);
+          setAvailableUpdate(update);
           setPendingUpdate(update);
         }
       })
       .catch(() => {
         // Silent background check; ignore offline or mocked IPC errors.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchActiveAnnouncement()
+      .then((item) => {
+        if (!cancelled) setAnnouncement(item);
+      })
+      .catch(() => {
+        // Silent failure; announcement bar is non-blocking.
       });
     return () => {
       cancelled = true;
@@ -129,6 +151,15 @@ export function Shell() {
         onToggleCollapse={() => setCollapsed((v) => !v)}
       />
       <main>
+        {announcement && (
+          <AnnouncementBar
+            item={announcement}
+            onDismiss={() => {
+              dismissAnnouncement(announcement.id);
+              setAnnouncement(null);
+            }}
+          />
+        )}
         {canGoBack && (
           <header className="topbar">
             <button
@@ -150,7 +181,15 @@ export function Shell() {
               <Route path="/exports" element={<Exports />} />
               <Route path="/tools" element={<ToolsHubPage />} />
               <Route path="/watermark" element={<Tools />} />
-              <Route path="/settings" element={<SettingsPage onUpdateFound={setHasUpdate} />} />
+              <Route
+                path="/settings"
+                element={
+                  <SettingsPage
+                    availableUpdate={availableUpdate}
+                    onUpdateChange={setAvailableUpdate}
+                  />
+                }
+              />
             </Routes>
           </Suspense>
         )}

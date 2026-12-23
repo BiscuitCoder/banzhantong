@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { exit } from '@tauri-apps/plugin-process';
 import { useConfirmation } from '../../app/feedback-dialog';
+import { fetchAnnouncementHistory, type AnnouncementItem } from '../announcement';
 import { Modal } from '../modal';
 import { CHANGELOG, CHANGELOG_LABELS } from '../changelog';
 import wechatQr from '../assets/wechat-qr.jpg';
@@ -16,7 +18,7 @@ import {
   restartApp,
   SUPPORT_EMAIL,
   WEBSITE_URL,
-  type Update,
+  type AppUpdate,
 } from '../updater';
 
 function MailIcon() {
@@ -78,12 +80,15 @@ function formatReleaseDate(date?: string): string {
 }
 
 export default function SettingsPage({
-  onUpdateFound,
+  availableUpdate = null,
+  onUpdateChange,
 }: {
-  onUpdateFound?: (found: boolean) => void;
+  availableUpdate?: AppUpdate | null;
+  onUpdateChange?: (update: AppUpdate | null) => void;
 }) {
   const { setError, loadCatalog } = useWorkspace();
   const { ask, confirmation } = useConfirmation();
+  const navigate = useNavigate();
   const [message, notify] = useState('');
   const [items, setItems] = useState<Item[]>([]);
   const [token, setToken] = useState('');
@@ -92,13 +97,26 @@ export default function SettingsPage({
 
   const [version, setVersion] = useState('');
   const [changelogOpen, setChangelogOpen] = useState(false);
+  const [announcementsOpen, setAnnouncementsOpen] = useState(false);
+  const [announcementsLoading, setAnnouncementsLoading] = useState(false);
+  const [announcementHistory, setAnnouncementHistory] = useState<AnnouncementItem[]>([]);
   const [qrZoomOpen, setQrZoomOpen] = useState(false);
-  const [updateStatus, setUpdateStatus] = useState<UpdateStatus>('idle');
-  const [updateInfo, setUpdateInfo] = useState<Update | null>(null);
+  const [updateStatus, setUpdateStatus] = useState<UpdateStatus>(
+    availableUpdate ? 'available' : 'idle',
+  );
+  const [updateInfo, setUpdateInfo] = useState<AppUpdate | null>(availableUpdate);
   const [updateError, setUpdateError] = useState('');
   const [downloadedBytes, setDownloadedBytes] = useState(0);
   const [totalBytes, setTotalBytes] = useState(0);
   const downloadedRef = useRef(0);
+
+  useEffect(() => {
+    if (!availableUpdate) return;
+    if (updateStatus === 'idle' || updateStatus === 'up-to-date') {
+      setUpdateInfo(availableUpdate);
+      setUpdateStatus('available');
+    }
+  }, [availableUpdate, updateStatus]);
 
   useEffect(() => {
     let cancelled = false;
@@ -117,6 +135,28 @@ export default function SettingsPage({
     return () => clearInterval(timer);
   }, [token]);
 
+  async function handleOpenAnnouncements() {
+    setAnnouncementsOpen(true);
+    setAnnouncementsLoading(true);
+    try {
+      const history = await fetchAnnouncementHistory();
+      setAnnouncementHistory(history);
+    } finally {
+      setAnnouncementsLoading(false);
+    }
+  }
+
+  function handleAnnouncementJump(link: string) {
+    const target = link.trim();
+    if (!target) return;
+    if (target.startsWith('/')) {
+      setAnnouncementsOpen(false);
+      navigate(target);
+    } else {
+      void openExternalUrl(target);
+    }
+  }
+
   async function handleCheckUpdate() {
     setUpdateStatus('checking');
     setUpdateError('');
@@ -128,11 +168,11 @@ export default function SettingsPage({
       if (update) {
         setUpdateInfo(update);
         setUpdateStatus('available');
-        onUpdateFound?.(true);
+        onUpdateChange?.(update);
       } else {
         setUpdateInfo(null);
         setUpdateStatus('up-to-date');
-        onUpdateFound?.(false);
+        onUpdateChange?.(null);
       }
     } catch (e) {
       setUpdateError((e as Error).message || '检查更新失败，请稍后重试。');
@@ -215,9 +255,17 @@ export default function SettingsPage({
             <h2>关于与更新</h2>
             <p className="muted-copy">照片分分桌面版通过官方更新源（f.kkobj.xyz）与 GitHub Releases 备用源提供签名验证的在线更新。</p>
           </div>
-          <span className="version-badge" aria-label="当前版本">
-            v{version || '…'}
-          </span>
+          <div className="version-badges">
+            <span className="version-badge" aria-label="当前版本">
+              v{version || '…'}
+            </span>
+            {updateStatus === 'available' && updateInfo && (
+              <span className="version-update-pill">
+                <i className="version-update-dot" aria-hidden="true" />
+                有新版本 v{updateInfo.version}
+              </span>
+            )}
+          </div>
         </div>
 
         <div className="update-actions">
@@ -229,11 +277,6 @@ export default function SettingsPage({
           {updateStatus === 'checking' && (
             <button className="primary-button" disabled>
               正在检查更新…
-            </button>
-          )}
-          {updateStatus === 'available' && (
-            <button className="primary-button" onClick={handleDownloadAndInstall}>
-              立即下载更新
             </button>
           )}
           {updateStatus === 'downloading' && (
@@ -248,6 +291,9 @@ export default function SettingsPage({
           )}
           <button className="quiet-button" onClick={() => setChangelogOpen(true)}>
             更新日志
+          </button>
+          <button className="quiet-button" onClick={handleOpenAnnouncements}>
+            历史公告
           </button>
           {updateStatus === 'available' && (
             <button
@@ -267,16 +313,41 @@ export default function SettingsPage({
         )}
 
         {updateStatus === 'available' && updateInfo && (
-          <div className="update-card is-available" role="status">
+          <div className="update-card is-available" role="alert">
             <div className="update-card-head">
-              <strong>发现新版本 v{updateInfo.version}</strong>
-              {releaseDate && <span className="muted-copy">{releaseDate}</span>}
+              <strong className="update-alert-title">
+                <i className="version-update-dot" aria-hidden="true" />
+                已有新版本 v{updateInfo.version} 可更新
+              </strong>
+              {releaseDate && <span className="update-alert-date">{releaseDate}</span>}
             </div>
-            {updateInfo.body ? (
-              <pre className="update-notes">{updateInfo.body}</pre>
-            ) : (
-              <p className="muted-copy">包含功能改进与稳定性优化，建议更新到最新版本。</p>
-            )}
+            <p className="update-alert-desc">
+              建议更新至最新版本，支持应用内一键热更新，或前往官网手动下载安装包。
+            </p>
+            <div className="update-notes-box">
+              <span className="update-notes-label">本次更新内容</span>
+              {updateInfo.body ? (
+                <pre className="update-notes">{updateInfo.body}</pre>
+              ) : (
+                <p className="muted-copy">包含功能改进与稳定性优化，建议更新到最新版本。</p>
+              )}
+            </div>
+            <div className="update-card-actions">
+              <button
+                type="button"
+                className="primary-button destructive"
+                onClick={handleDownloadAndInstall}
+              >
+                立即热更新
+              </button>
+              <button
+                type="button"
+                className="quiet-button"
+                onClick={() => openExternalUrl(`${WEBSITE_URL}/#download`)}
+              >
+                前往官网下载
+              </button>
+            </div>
           </div>
         )}
 
@@ -525,6 +596,51 @@ export default function SettingsPage({
           </div>
           <div className="feedback-actions">
             <button className="primary-button" onClick={() => setChangelogOpen(false)}>
+              知道了
+            </button>
+          </div>
+        </Modal>
+      )}
+
+      {announcementsOpen && (
+        <Modal title="历史公告" wide onDismiss={() => setAnnouncementsOpen(false)}>
+          {announcementsLoading ? (
+            <p className="muted-copy announcement-history-empty">正在加载历史公告…</p>
+          ) : announcementHistory.length === 0 ? (
+            <p className="muted-copy announcement-history-empty">暂无历史公告。</p>
+          ) : (
+            <div className="announcement-history-list">
+              {announcementHistory.map((item) => {
+                const tone = item.tone ?? 'update';
+                const hasLink = Boolean(item.link && item.link.trim());
+                return (
+                  <article key={item.id} className="announcement-history-item">
+                    <header className="announcement-history-head">
+                      <div className="announcement-history-meta">
+                        <span className={`announcement-history-badge is-${tone}`}>
+                          {item.badge || '公告'}
+                        </span>
+                        {item.title && <strong>{item.title}</strong>}
+                      </div>
+                      {item.date && <span className="muted-copy">{item.date}</span>}
+                    </header>
+                    <p className="announcement-history-content">{item.content}</p>
+                    {hasLink && (
+                      <button
+                        type="button"
+                        className="text-button announcement-history-link"
+                        onClick={() => handleAnnouncementJump(item.link!)}
+                      >
+                        {item.linkText || '查看详情'} ↗
+                      </button>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+          )}
+          <div className="feedback-actions">
+            <button className="primary-button" onClick={() => setAnnouncementsOpen(false)}>
               知道了
             </button>
           </div>

@@ -200,7 +200,7 @@ fn safe(name: &str) -> String {
         s.into()
     }
 }
-pub fn remove_export_files(record: &Value) -> Result<()> {
+pub fn trash_export_files(record: &Value) -> Result<()> {
     let dir = Path::new(record["path"].as_str().context("缺少导出路径")?);
     if !dir.try_exists()? {
         return Ok(());
@@ -220,38 +220,28 @@ pub fn remove_export_files(record: &Value) -> Result<()> {
         record["manifest"] == digest(&bytes),
         "归档清单已更改，无法安全删除"
     );
-    let root = dir.canonicalize()?;
-    let mut files = vec![];
-    let mut folders = HashSet::from([dir.to_owned()]);
-    // Validate every copy before deleting any files. Never recursively remove user additions.
+    let mut expected = HashSet::from([listing]);
     for entry in serde_json::from_slice::<Vec<Value>>(&bytes)? {
         let file = dir.join(entry["path"].as_str().context("归档路径无效")?);
-        if !file.try_exists()? {
-            continue;
-        }
+        expected.extend(file.ancestors().take_while(|p| *p != dir).map(Path::to_owned));
+    }
+    // Keep the tree intact for recovery, without moving unrelated files.
+    for item in WalkDir::new(dir).min_depth(1) {
+        let item = item?;
         ensure!(
-            file.canonicalize()? == root.join(file.strip_prefix(dir)?)
-                && entry["digest"] == digest(&read(&file)?),
-            "导出文件已更改，请手动检查：{}",
-            file.display()
+            !item.path_is_symlink() && expected.contains(item.path()),
+            "导出目录中有新增文件或链接，请先移出后重试：{}",
+            item.path().display()
         );
-        folders.extend(
-            file.ancestors()
-                .skip(1)
-                .take_while(|p| *p != dir)
-                .map(Path::to_owned),
-        );
-        files.push(file);
     }
-    for file in files {
-        fs::remove_file(file)?;
+    #[allow(unused_mut)]
+    let mut trash = trash::TrashContext::default();
+    #[cfg(target_os = "macos")]
+    {
+        use trash::macos::{DeleteMethod, TrashContextExtMacos};
+        trash.set_delete_method(DeleteMethod::NsFileManager);
     }
-    fs::remove_file(listing)?;
-    let mut folders: Vec<_> = folders.into_iter().collect();
-    folders.sort_by_key(|p| std::cmp::Reverse(p.components().count()));
-    for folder in folders {
-        let _ = fs::remove_dir(folder);
-    }
+    trash.delete(dir).context("无法移入系统回收站，已保留导出记录")?;
     Ok(())
 }
 

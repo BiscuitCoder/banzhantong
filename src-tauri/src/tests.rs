@@ -134,22 +134,16 @@ fn multi_class_lifecycle() -> Result<()> {
             .len(),
         1
     );
-    fs::write(listing, original)?;
+    fs::write(&listing, original)?;
+    let extra = folder.join("备注.txt");
+    fs::write(&extra, "保留")?;
+    assert!(lib.handle("DELETE", &delete_url, &options).is_err());
+    assert_eq!(fs::read_to_string(&extra)?, "保留");
+    fs::remove_file(extra)?;
     lib.handle("DELETE", &delete_url, &options)?;
     assert!(!folder.exists());
     assert!(dir.exists());
     assert_eq!(fs::read(lib.image_path(photo)?)?, bytes);
-    let third = lib.export(album, &tmp)?;
-    let folder = Path::new(third["path"].as_str().unwrap());
-    let extra = folder.join("备注.txt");
-    fs::write(&extra, "保留")?;
-    lib.handle(
-        "DELETE",
-        &format!("exports/{}", third["id"].as_str().unwrap()),
-        &options,
-    )?;
-    assert_eq!(fs::read_to_string(extra)?, "保留");
-    assert_eq!(fs::read_dir(folder)?.count(), 1);
     let mut edit = json!({"ids":[ids[0]],"name":"运动会"});
     assert_eq!(lib.handle("PATCH", &path, &edit)?["affected"], 1);
     edit["confirmed"] = json!(1);

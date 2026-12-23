@@ -5,7 +5,7 @@ import {
   openExternalUrl,
   restartApp,
   WEBSITE_URL,
-  type Update,
+  type AppUpdate,
 } from '../updater';
 
 type PromptPhase = 'prompt' | 'downloading' | 'ready' | 'error';
@@ -14,7 +14,7 @@ export function UpdatePromptModal({
   update,
   onDismiss,
 }: {
-  update: Update;
+  update: AppUpdate;
   onDismiss: () => void;
 }) {
   const [phase, setPhase] = useState<PromptPhase>('prompt');
