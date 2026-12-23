@@ -19,6 +19,7 @@ const WEBSITE_PUBLIC = path.join(ROOT, 'website', 'public');
 const DOWNLOADS_DIR = path.join(WEBSITE_PUBLIC, 'downloads');
 const UPDATES_DIR = path.join(WEBSITE_PUBLIC, 'updates');
 const LATEST_JSON_PATH = path.join(WEBSITE_PUBLIC, 'latest.json');
+const DEFAULT_TAURI_KEY_PATH = path.join(os.homedir(), '.tauri', 'zhaopianfenfen-updater.key');
 
 const SEMVER_RE = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
 
@@ -392,18 +393,50 @@ function cmdSync(args) {
   }
 }
 
+function resolveLocalSigningEnv() {
+  if (process.env.TAURI_SIGNING_PRIVATE_KEY) {
+    return {
+      env: {
+        ...process.env,
+        TAURI_SIGNING_PRIVATE_KEY_PASSWORD: process.env.TAURI_SIGNING_PRIVATE_KEY_PASSWORD ?? '',
+      },
+      source: 'env:TAURI_SIGNING_PRIVATE_KEY',
+    };
+  }
+  const keyPath = process.env.TAURI_SIGNING_PRIVATE_KEY_PATH || DEFAULT_TAURI_KEY_PATH;
+  if (fs.existsSync(keyPath)) {
+    return {
+      keyPath,
+      env: {
+        ...process.env,
+        TAURI_SIGNING_PRIVATE_KEY_PATH: keyPath,
+        TAURI_SIGNING_PRIVATE_KEY_PASSWORD: process.env.TAURI_SIGNING_PRIVATE_KEY_PASSWORD ?? '',
+      },
+      source: keyPath,
+    };
+  }
+  return null;
+}
+
 function cmdMacosUpload(args) {
   const version = args.find((a) => !a.startsWith('--'));
   const skipUpload = args.includes('--skip-upload');
 
   if (!version || !SEMVER_RE.test(version)) {
-    throw new Error('请提供合法的版本号，例如: npm run release:macos -- 2.4.0 [--skip-upload]');
+    throw new Error('请提供合法的版本号，例如: npm run release:macos -- 2.0.5 [--skip-upload]');
   }
 
   const tauriConf = readJson(TAURI_CONF_PATH);
   const productName = tauriConf.productName;
   if (!productName) {
     throw new Error('无法在 src-tauri/tauri.conf.json 中读取 productName');
+  }
+
+  const signing = resolveLocalSigningEnv();
+  if (signing) {
+    console.log(`检测到本地签名密钥: ${signing.source}（将在本地直接签名 .app.tar.gz）`);
+  } else {
+    console.log(`未检测到本地签名密钥 (${DEFAULT_TAURI_KEY_PATH})，将跳过本地签名并交由 GitHub Actions sign-and-sync 补签。`);
   }
 
   const tag = `desktop-v${version}`;
@@ -463,7 +496,21 @@ function cmdMacosUpload(args) {
       });
       uploadedFiles.push(tarDest);
 
-      console.log(`已收集: ${path.basename(dmgDest)}, ${path.basename(tarDest)}`);
+      if (signing) {
+        execFileSync(tauriBin, ['signer', 'sign', '--app-version', version, tarDest], {
+          cwd: ROOT,
+          stdio: 'inherit',
+          env: signing.env,
+        });
+        const sigDest = `${tarDest}.sig`;
+        if (!fs.existsSync(sigDest)) {
+          throw new Error(`签名完成但未生成签名文件: ${sigDest}`);
+        }
+        uploadedFiles.push(sigDest);
+        console.log(`已收集并签名: ${path.basename(dmgDest)}, ${path.basename(tarDest)}, ${path.basename(sigDest)}`);
+      } else {
+        console.log(`已收集: ${path.basename(dmgDest)}, ${path.basename(tarDest)}`);
+      }
     }
 
     if (skipUpload) {
@@ -503,6 +550,8 @@ function cmdMacosUpload(args) {
     });
 
     console.log(`\n上传完成！已上传 ${uploadedFiles.length} 个文件到 ${tag}。`);
+    console.log('待线上 build-windows 也完成后，运行以下命令完成签名校验与官网同步：');
+    console.log(`  gh workflow run desktop.yml -f action=sign-and-sync -f tag=${tag}`);
   } finally {
     fs.rmSync(stagingDir, { recursive: true, force: true });
   }
@@ -513,10 +562,16 @@ function printHelp() {
 
 用法：
   node scripts/release.mjs prepare <version>                        同步版本号与更新日志到桌面端与官网
-  node scripts/release.mjs macos-upload <version> [--skip-upload]   本地构建 Apple Silicon / Intel macOS 包并上传到 GitHub Release
+  node scripts/release.mjs macos-upload <version> [--skip-upload]   本地构建 Apple Silicon / Intel macOS 包、自动读取私钥签名并上传到 GitHub Release
   node scripts/release.mjs sync <version> [--local-build] [--no-build] 从 GitHub Release 拉取产物写入 website/public/ 并重写 latest.json
   node scripts/release.mjs sync-data                                仅根据 release-meta.json 重新生成 desktop/changelog.ts 与 website/src/data/releases.json
   node scripts/release.mjs --help                                   显示帮助信息
+
+签名密钥自动读取顺序（用于 macos-upload）：
+  1. 环境变量 TAURI_SIGNING_PRIVATE_KEY
+  2. 环境变量 TAURI_SIGNING_PRIVATE_KEY_PATH
+  3. 默认路径 ~/.tauri/zhaopianfenfen-updater.key
+  （若均不存在，则跳过本地签名，交由 GitHub Actions sign-and-sync 使用 Secrets 补签）
 `);
 }
 
