@@ -1,8 +1,9 @@
+import { convertFileSrc } from '@tauri-apps/api/core';
 import { FeedbackDialog, useConfirmation } from './feedback-dialog';
 import { memo, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { searchChildren } from '@/lib/search';
 import type { Child, Photo } from '@/lib/types';
-import { api, Icon } from './shared';
+import { api, desktop, Icon } from './shared';
 
 export function ChildPicker({ children, selected, onToggle, single = false, label = '添加孩子', disabled = false }: {
   children: Child[]; selected: string[]; onToggle: (id: string) => void; single?: boolean; label?: string; disabled?: boolean;
@@ -197,7 +198,7 @@ export const PhotoCard = memo(function PhotoCard({ photo: serverPhoto, children,
         onClick={() => selectedChild && !photo.trashed ? toggleChild(selectedChild) : setExpanded(!expanded)}>
         {/* Local image endpoints keep originals outside public/ and lazy-load only visible thumbnails. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={`/api/images/${photo.id}?size=${expanded ? 'display' : 'thumbnail'}`} alt={photo.name}
+        <img src={desktop ? convertFileSrc(photo.id, expanded ? 'photo' : 'thumb') : `/api/images/${photo.id}?size=${expanded ? 'display' : 'thumbnail'}`} alt={photo.name}
           style={{ transform: `rotate(${rotation}deg) scale(${rotation % 180 ? Math.min(photo.width / photo.height, photo.height / photo.width) : 1})` }}
           width={photo.width} height={photo.height} loading="lazy" decoding="async" onError={() => setImageError(true)}/>
         {imageError && <span className="image-error">图片暂时无法加载</span>}

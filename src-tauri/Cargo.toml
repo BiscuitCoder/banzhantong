@@ -1,0 +1,23 @@
+[package]
+name="class-album"
+version="1.0.0"
+edition="2021"
+
+[build-dependencies]
+tauri-build= { version = "2", features = [] }
+
+[dependencies]
+tauri= { version = "2", features = [] }
+serde_json="1"
+rusqlite= {version="0.37",features= ["bundled"] }
+image= {version="0.25",default-features=false,features= ["jpeg", "png", "webp"] }
+sha2="0.10"
+rfd="0.15"
+walkdir="2"
+anyhow="1"
+chrono="0.4"
+
+[profile.release]
+strip=true
+lto="thin"
+opt-level="s"

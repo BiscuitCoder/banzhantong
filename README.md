@@ -1,4 +1,39 @@
 # 拾光 · 班级相册
+## 桌面版
+
+Mac 打开对应芯片的 DMG，将「拾光相册」拖到应用程序。Windows x64 运行 NSIS 安装包。测试包未做发布签名或 Apple 公证。
+
+打开后先在「孩子名单」添加姓名，再从「导入本机照片」选择文件夹。导入会复制原图，单张上限 50 MB。重复导入同一目录会更新相册名并补充新照片。「生成姓名归档」会询问输出位置，之后可在「导出记录」打开文件夹。
+
+桌面版复用 React 页面，通过 Tauri 调用 Rust 和 SQLite，不启动 HTTP 服务。桌面图库独立于 Web 版，首次启动为空。退出应用后备份整个目录，归档文件另行备份。
+
+- macOS 使用 `~/Library/Application Support/com.biscuitcoder.classalbum/`
+- Windows 使用 `%LOCALAPPDATA%\com.biscuitcoder.classalbum\`
+
+图片工具、邮件发送和局域网访问目前仅在 Web 版提供。
+
+### 桌面开发
+
+开发机器需安装 Node.js 22.19+、Rust stable 和对应平台的 Tauri 2 编译环境。使用 npm 安装依赖。
+
+```bash
+npm ci
+npm run desktop:dev
+npm run desktop:ui
+cargo test --manifest-path src-tauri/Cargo.toml --release
+# macOS
+npm run desktop:build -- --bundles dmg
+# 在 Apple Silicon 上构建 Intel 版
+rustup target add x86_64-apple-darwin
+npm run desktop:build -- --target x86_64-apple-darwin --bundles dmg
+# Windows x64
+npm run desktop:build -- --bundles nsis
+```
+
+产物位于 `src-tauri/target/[可选目标架构]/release/bundle/`。GitHub Actions 的 Desktop installers 工作流可手动运行或由 `desktop-v*` 标签触发，仅保存构建产物。
+
+## Web 版
+
 
 本机运行的 Next.js 人工标注工具。照片、SQLite 数据库和标注都保存在本机。
 

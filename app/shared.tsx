@@ -1,4 +1,13 @@
+import { invoke } from '@tauri-apps/api/core';
+
+export const desktop = !!process.env.NEXT_PUBLIC_DESKTOP;
+
 export async function api<T>(url: string, body?: unknown, method = 'POST'): Promise<T> {
+  if (desktop) {
+    try {
+      return await invoke<T>('album', { url, method: body === undefined ? 'GET' : method, body: body ?? null });
+    } catch (error) { throw new Error(String(error)); }
+  }
   const response = await fetch(`/api/${url}`, body === undefined ? { cache: 'no-store' } : {
     method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
   });

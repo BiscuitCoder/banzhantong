@@ -1,7 +1,7 @@
 'use client';
 
 import { FeedbackDialog, useConfirmation } from '../feedback-dialog';
-import { api, Icon } from '../shared';
+import { api, desktop, Icon } from '../shared';
 import { useWorkspace } from '../workspace';
 import { useEffect, useState } from 'react';
 import type { ExportRecord } from '@/lib/types';
@@ -73,10 +73,11 @@ export default function ExportHistory() {
             <time dateTime={row.createdAt}>{new Date(row.createdAt).toLocaleString('sv-SE', { timeZone: 'Asia/Shanghai' })}</time>
             <span>{row.photos} 张</span>
             <span>{row.parts ? (row.bytes / 1024 / 1024).toFixed(1) + ' MB' : '—'}</span>
+             {desktop ? <button className="quiet-button" onClick={() => api(`exports/${row.id}/open`, {}).catch(e => setError(e.message))}>打开文件夹</button> :
             <button className="quiet-button" aria-expanded={expanded} disabled={!row.parts || sending || busy}
               onClick={() => setSelected(expanded ? '' : row.id)}>
               {!expanded && <Icon name="mail" size={16}/>}{sending ? '发送中…' : expanded ? '取消' : '发送至邮箱'}
-            </button>
+            </button>}
           </div>
           {issue && <p className="history-warning">{issue}</p>}
           {delivery && <p role="status" className={delivery.status === 'failed' ? 'history-warning' : ''}>

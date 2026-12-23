@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { sortChildren } from '@/lib/search';
 import type { Album, Child, Stats } from '@/lib/types';
-import { api, Icon } from './shared';
+import { api, desktop, Icon } from './shared';
 
 function useCatalog() {
   const requested = useSearchParams().get('album');
@@ -68,7 +68,7 @@ export default function WorkspaceLayout({ children: content }: { children: React
       <Link className={`nav-button ${pathname === '/' ? 'current' : ''}`} href={'/' + query}><Icon name="grid"/>相册工作台</Link>
       <Link className={`nav-button ${pathname === '/roster' ? 'current' : ''}`} href={'/roster' + query}><Icon name="people"/>孩子名单<span>{children.filter(c => c.active).length}</span></Link>
       <Link className={`nav-button ${pathname === '/exports' ? 'current' : ''}`} href={'/exports' + query}><Icon name="folder"/>导出记录</Link>
-      <Link className={`nav-button ${pathname === '/tools' ? 'current' : ''}`} href={'/tools' + query}><Icon name="expand"/>图片工具</Link>
+      {!desktop && <Link className={`nav-button ${pathname === '/tools' ? 'current' : ''}`} href={'/tools' + query}><Icon name="expand"/>图片工具</Link>}
       <div className="sidebar-section album-label">我的相册<Link className="icon-button" aria-label="导入新相册" href={'/import' + query}><Icon name="plus" size={16}/></Link></div>
       <div className="album-nav">{albums.map(a => <Link key={a.id} className={`album-link ${a.id === albumId ? 'active' : ''}`} href={'/?album=' + a.id}>
         <Icon name="folder" size={17}/><span>{a.name}</span><small>{a.count}</small></Link>)}</div>
@@ -83,7 +83,7 @@ export default function WorkspaceLayout({ children: content }: { children: React
     </aside>
     <main>
       <header className="topbar"><div className="topbar-left"><button className="sidebar-toggle" aria-label={sidebarCollapsed ? '展开侧栏' : '收起侧栏'} aria-expanded={!sidebarCollapsed}
-        onClick={() => setSidebarCollapsed(value => !value)}><Icon name="grid" size={16}/>{sidebarCollapsed ? '展开侧栏' : '收起侧栏'}</button><span>班级的每一刻，都有迹可循。</span></div><span className="local-label">LOCAL ALBUM <span>·</span> 43187</span></header>
+        onClick={() => setSidebarCollapsed(value => !value)}><Icon name="grid" size={16}/>{sidebarCollapsed ? '展开侧栏' : '收起侧栏'}</button><span>班级的每一刻，都有迹可循。</span></div><span className="local-label">LOCAL ALBUM <span>·</span> {desktop ? '本机图库' : '43187'}</span></header>
       {error && <FeedbackDialog title="工作台加载失败" message={error} action="重试" onClose={retry => {
         setError('');
         if (retry) void loadCatalog();

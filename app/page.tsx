@@ -1,10 +1,11 @@
 'use client';
 
+import { invoke } from '@tauri-apps/api/core';
 import { FeedbackDialog } from './feedback-dialog';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import type { ExportJob, Filter, ImportResult, PhotoList } from '@/lib/types';
-import { api, Icon } from './shared';
+import { api, desktop, Icon } from './shared';
 import { ChildPicker, PhotoCard } from './photo-card';
 import { useWorkspace } from './workspace';
 
@@ -116,7 +117,12 @@ function AlbumPage() {
   }, [loadCatalog, refresh]);
   async function doExport() {
     setExporting(true); setError('');
-    try { setJob(await api<ExportJob>(`albums/${albumId}/export`, {})); }
+    try {
+      const result = await api<ExportJob | null>(`albums/${albumId}/export`, {});
+      if (!result) return;
+      setJob(result);
+      if (result.status === 'done') setToast({ title: '姓名归档已生成', path: result.path });
+    }
     catch (e) { setError((e as Error).message); } finally { setExporting(false); }
   }
   async function doUpload(files: File[]) {
@@ -125,12 +131,20 @@ function AlbumPage() {
     setUpload({ ...summary }); setFilter('all'); setChildFilter('');
     for (const file of files) {
       try {
-        const form = new FormData(); form.append('photos', file);
-        const response = await fetch(`/api/albums/${summary.albumId}/uploads`, { method: 'POST', body: form });
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.error || '上传失败，请重试。');
+        let result: ImportResult;
+        if (desktop) {
+          result = await invoke<ImportResult>('upload', new Uint8Array(await file.arrayBuffer()), {
+            headers: { 'album-id': albumId }
+          });
+        } else {
+          const form = new FormData(); form.append('photos', file);
+          const response = await fetch(`/api/albums/${summary.albumId}/uploads`, { method: 'POST', body: form });
+          const payload = await response.json();
+          if (!response.ok) throw new Error(payload.error || '上传失败，请重试。');
+          result = payload;
+        }
         summary.added += result.added; summary.existing += result.existing; summary.failures.push(...result.failures);
-      } catch (error) { summary.failures.push({ file: file.name, error: (error as Error).message }); }
+      } catch (error) { summary.failures.push({ file: file.name, error: String(error) }); }
       summary.completed++; setUpload({ ...summary, failures: [...summary.failures] });
     }
     try { await loadCatalog(); setReloadTick(n => n + 1); } catch (error) { setError((error as Error).message); }

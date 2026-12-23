@@ -10,3 +10,8 @@ playwright-report/
 
 .env.local
 .album-lan-password
+
+/desktop/dist/
+/src-tauri/target/
+/src-tauri/gen/
+/release/
