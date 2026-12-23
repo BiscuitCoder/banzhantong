@@ -20,6 +20,17 @@ export const CHANGELOG_LABELS: Record<ChangelogItemType, string> = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '2.0.1',
+    date: '2026-12-23',
+    summary: '优化班级管理、照片标注和导出记录。',
+    items: [
+      { type: 'perf', text: '统一使用“学生”称呼，支持在名单中直接编辑和删除学生。' },
+      { type: 'fix', text: '修复窄窗口下班级名称和人数不显示的问题。' },
+      { type: 'perf', text: '新建相册后直接进入空相册，展开照片时再显示文件名和 ID。' },
+      { type: 'perf', text: '添加学生的弹窗固定在按钮下方，按班级分组并按姓名拼音降序排列。' },
+    ],
+  },
+  {
     version: '2.0.0',
     date: '2026-12-23',
     summary: '班照通桌面版正式发布，支持本地高速图库管理与在线自动更新。',
