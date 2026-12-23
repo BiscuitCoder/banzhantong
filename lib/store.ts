@@ -95,7 +95,7 @@ export function saveChild(input: { id?: string; name: string; aliases: string; a
   if (input.id) {
     const result = db().prepare('UPDATE children SET name=?,aliases=?,active=? WHERE id=?')
       .run(name, input.aliases.trim(), Number(input.active), input.id);
-    if (!result.changes) throw new Error('未找到这个孩子。');
+    if (!result.changes) throw new Error('未找到这名学生。');
     return { id: input.id, name, aliases: input.aliases.trim(), active: input.active };
   }
   const id = randomUUID();
@@ -169,7 +169,7 @@ export function updatePhoto(albumId: string, photoId: string, patch: {
   transaction(() => {
     if (patch.childId !== undefined) {
       const child = db().prepare('SELECT active FROM children WHERE id=?').get(patch.childId) as { active: number } | undefined;
-      if (!child || (patch.bound && !child.active)) throw new Error('该孩子不存在或已停用。');
+      if (!child || (patch.bound && !child.active)) throw new Error('该学生不存在或已停用。');
       if (patch.bound) {
         db().prepare('INSERT OR IGNORE INTO photo_children VALUES(?,?)').run(photoId, patch.childId);
         db().prepare('UPDATE photos SET checked_empty=0 WHERE id=?').run(photoId);
@@ -177,7 +177,7 @@ export function updatePhoto(albumId: string, photoId: string, patch: {
     }
     if (patch.checkedEmpty !== undefined) {
       if (patch.checkedEmpty && db().prepare('SELECT 1 FROM photo_children WHERE photo_id=? LIMIT 1').get(photoId)) {
-        throw new Error('请先取消姓名绑定，再标记为没有名单中的孩子。');
+        throw new Error('请先取消姓名绑定，再标记为没有名单中的学生。');
       }
       db().prepare('UPDATE photos SET checked_empty=? WHERE id=?').run(Number(patch.checkedEmpty), photoId);
     }

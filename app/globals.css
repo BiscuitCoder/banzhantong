@@ -677,6 +677,7 @@ h1{
   max-width:65%
 }
 .save-state{
+  margin-left:auto;
   font-size:9px;
   white-space:nowrap
 }
@@ -726,7 +727,7 @@ h1{
   border-top:1px solid #eff1eb;
   padding-top:8px;
   display:grid;
-  grid-template-columns:minmax(0,1fr) auto auto;
+  grid-template-columns:minmax(0,1fr) auto;
   align-items:center;
   gap:8px
 }
@@ -744,18 +745,18 @@ h1{
   padding:4px 0;
   white-space:nowrap
 }
-.chevron{
-  margin-left:3px;
-  color:#91a283;
-  font-size:13px;
-  line-height:1
-}
 .picker-trigger.chosen{
   background:#e7efdf;
   border-radius:4px;
   padding:7px 10px
 }
+.photo-grid:has(.picker-reveal.showing){
+  margin-bottom:340px
+}
 .picker-menu{
+  display:grid;
+  grid-template-rows:auto minmax(0,1fr) auto;
+  max-height:inherit;
   width:100%;
   max-width:238px;
   background:#fdfefb;
@@ -890,13 +891,6 @@ h1{
 }
 .quiet-button:hover{
   background:#edf2e7
-}
-.empty-action{
-  margin-left:auto
-}
-.empty-action.active{
-  color:#4d6c3c;
-  background:#e8f0df
 }
 .icon-button{
   display:inline-flex;
@@ -1447,9 +1441,6 @@ h1,.brand>span:last-child,.import-illustration>span{
   .photo-info{
     padding:10px
   }
-  .empty-action{
-    padding:4px
-  }
 }
 @media(max-width:760px){
   .child-stats{
@@ -1565,6 +1556,7 @@ h1,.brand>span:last-child,.import-illustration>span{
   font-size:14px;box-shadow:0 4px 14px #243b3410
 }
 .tool-bar input{width:90px;vertical-align:middle}
+.tool-bar input[type="range"]{accent-color:var(--green)}
 .tool-bar .primary-button{margin-left:auto}
 .repair-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(174px,1fr));gap:14px}
 :is(.repair-grid,.repair-results) label{position:relative;display:grid;align-items:center;gap:10px;padding:10px;border:2px solid transparent;border-radius:12px;background:white;cursor:pointer;font-size:13px}

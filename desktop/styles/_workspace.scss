@@ -37,7 +37,7 @@
     margin-block: 0;
   }
 
-  // Clean flat statistics block without shadow.
+  // Tonal statistics block separated by surface step (no static border).
   .statistics {
     border: 0;
     border-radius: var(--radius-lg);
@@ -204,6 +204,7 @@
 
     &.has-photos {
       background: var(--accent-soft);
+      border: 0;
       color: var(--accent);
 
       &:not([aria-pressed="true"]):hover {
@@ -213,21 +214,23 @@
 
     &.no-photos {
       background: var(--surface-recessed);
-      color: var(--muted);
+      border: 0;
+      color: var(--ink-secondary);
 
       strong {
-        background: rgba(255, 255, 255, 0.65);
+        background: var(--surface-elevated);
         color: var(--muted);
       }
 
       &:not([aria-pressed="true"]):hover {
         background: var(--surface-hover);
-        color: var(--ink-secondary);
+        color: var(--ink);
       }
     }
 
     &[aria-pressed="true"] {
       background: var(--accent);
+      border: 0;
       color: #ffffff;
       font-weight: 600;
 
@@ -316,6 +319,7 @@
 
     &.active {
       background: var(--accent-soft);
+      border: 0;
       color: var(--accent);
       font-weight: 600;
 
@@ -376,7 +380,7 @@
     gap: 2px;
     border: 0;
     border-radius: var(--radius-md);
-    background: var(--surface-hover);
+    background: var(--surface-recessed);
 
     button {
       border: 0;
@@ -388,8 +392,7 @@
       font-weight: 500;
       transition:
         background-color 150ms var(--ease),
-        color 150ms var(--ease),
-        box-shadow 150ms var(--ease);
+        color 150ms var(--ease);
 
       &:hover {
         color: var(--ink);

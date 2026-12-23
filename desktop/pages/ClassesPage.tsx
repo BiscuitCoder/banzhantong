@@ -34,15 +34,22 @@ export default function ClassesPage() {
   return (
     <>
       <section className="page-heading">
-        <h1>班级管理</h1>
+        <div className="actions">
+          <h1>班级管理</h1>
+          {!!classes.length && (
+            <span className="muted-copy">
+              {classes.length} 个班级 · {classes.reduce((sum, g) => sum + g.kids.length, 0)} 人
+            </span>
+          )}
+        </div>
         <button
-          className="primary-button"
+          className="quiet-button"
           onClick={() => {
             setName('');
             create(true);
           }}
         >
-          <Icon name="plus" />
+          <Icon name="plus" size={16} />
           新建班级
         </button>
       </section>
@@ -50,7 +57,7 @@ export default function ClassesPage() {
         <EmptyState
           icon="people"
           title="还没有班级"
-          description="先创建一个班级并录入孩子名单。"
+          description="先创建一个班级并录入学生名单。"
         />
       )}
       {creating && (
@@ -90,10 +97,12 @@ export default function ClassesPage() {
               <button
                 className={'nav-button ' + (group.id === g.id ? 'current' : '')}
                 key={g.id}
+                aria-current={group.id === g.id}
+                title={g.name}
                 onClick={() => select(g.id)}
               >
                 <span className="class-nav-name">{g.name}</span>
-                <span className="class-nav-count">{g.kids.length}</span>
+                <span className="class-nav-count">{g.kids.length} 人</span>
               </button>
             ))}
           </nav>
@@ -138,7 +147,7 @@ function ClassDirectory({ group }: { group: SchoolClass }) {
   async function remove(kid?: Child) {
     if (
       await ask({
-        title: kid ? '删除孩子？' : '删除班级？',
+        title: kid ? '删除学生？' : '删除班级？',
         message: '将从班级管理中移除「' + (kid?.name ?? group.name) + '」，历史相册和标注保留。',
         action: '确认删除',
         danger: true,
@@ -190,45 +199,62 @@ function ClassDirectory({ group }: { group: SchoolClass }) {
           </form>
         </Modal>
       )}
-      <div className="segmented">
-        <button className={view !== 'albums' ? 'active' : ''} onClick={() => setView('kids')}>
-          孩子名单 {group.kids.length}
-        </button>
-        <button className={view === 'albums' ? 'active' : ''} onClick={() => setView('albums')}>
-          关联相册 {related.length}
-        </button>
-      </div>
-      {view === 'albums' ? (
-        <div className="related-albums">
-          {related.map((a) => (
-            <Link className="album-link related-album-row" key={a.id} to={'/?album=' + a.id}>
-              <Icon name="folder" size={16} />
-              <span>{a.name}</span>
-              <small>{a.count} 张</small>
-            </Link>
-          ))}
-          <Link className="text-button related-new-link" state={{ background: location }} to={'/import?class=' + group.id}>
-            ＋ 新建相册
-          </Link>
+      <div className="directory-actions">
+        <div className="segmented" role="group" aria-label="班级内容">
+          <button aria-pressed={view !== 'albums'} className={view !== 'albums' ? 'active' : ''} onClick={() => setView('kids')}>
+            学生名单 {group.kids.length}
+          </button>
+          <button aria-pressed={view === 'albums'} className={view === 'albums' ? 'active' : ''} onClick={() => setView('albums')}>
+            关联相册 {related.length}
+          </button>
         </div>
-      ) : (
-        <>
-          <div className="actions split directory-actions">
+      </div>
+      <div className="actions directory-search">
+        {view !== 'albums' && !!group.kids.length && (
+          <>
             <label className="search-field">
               <Icon name="search" size={16} />
               <input
                 type="search"
                 aria-label="搜索姓名或拼音"
-                placeholder="搜索姓名或拼音"
+                placeholder="姓名或拼音"
                 value={query}
                 onChange={(e) => search(e.target.value)}
               />
             </label>
-            <button className="primary-button" onClick={() => setView('add')}>
-              <Icon name="plus" size={16} />
-              添加孩子
-            </button>
+            {query.trim() && <span role="status">找到 {filteredKids.length} 人</span>}
+          </>
+        )}
+        {view === 'albums' ? (
+          <Link className="primary-button" state={{ background: location }} to={'/import?class=' + group.id}>
+            <Icon name="plus" size={16} />
+            新建相册
+          </Link>
+        ) : (
+          <button className="primary-button" onClick={() => setView('add')}>
+            <Icon name="plus" size={16} />
+            添加学生
+          </button>
+        )}
+      </div>
+      {view === 'albums' ? (
+        related.length ? (
+          <div className="related-albums">
+            {related.map((a) => (
+              <Link className="related-album-row" key={a.id} to={'/?album=' + a.id}>
+                <span className="related-album-icon" aria-hidden="true">
+                  <Icon name="folder" size={16} />
+                </span>
+                <span className="related-album-name" title={a.name}>{a.name}</span>
+                <small className="related-album-count">{a.count} 张</small>
+              </Link>
+            ))}
           </div>
+        ) : (
+          <EmptyState compact icon="folder" title="暂无关联相册" description="新建相册时会自动选中这个班级。" />
+        )
+      ) : (
+        <>
           {view === 'add' && (
             <BatchAddKidsModal
               group={group}
@@ -238,7 +264,7 @@ function ClassDirectory({ group }: { group: SchoolClass }) {
             />
           )}
           {editing && (
-            <Modal title="编辑孩子" busy={busy} onDismiss={() => setEditing(undefined)}>
+            <Modal title="编辑学生" busy={busy} onDismiss={() => setEditing(undefined)}>
               <form
                 className="stack"
                 onSubmit={(e) => {
@@ -271,7 +297,7 @@ function ClassDirectory({ group }: { group: SchoolClass }) {
             </Modal>
           )}
           {!group.kids.length && (
-            <EmptyState compact icon="people" title="这个班级还没有孩子" description="点击右上角「添加孩子」录入名单。" />
+            <EmptyState compact icon="people" title="这个班级还没有学生" description="点击「添加学生」可批量录入名单。" />
           )}
           {!!group.kids.length && !filteredKids.length && (
             <EmptyState compact icon="search" title="没有匹配到相关姓名" description="试试其他关键词或拼音首字母。" />
@@ -279,12 +305,26 @@ function ClassDirectory({ group }: { group: SchoolClass }) {
           <div className="kid-list">
             {filteredKids.map((k) => (
               <div className="kid-row" key={k.id}>
-                <strong>{k.name}</strong>
-                <button className="text-button" onClick={() => setEditing(k)}>
-                  编辑
+                <strong className="kid-name" title={k.name}>
+                  {k.name}
+                </strong>
+                <button
+                  className="icon-button"
+                  title="编辑学生"
+                  aria-label={`编辑 ${k.name}`}
+                  disabled={busy}
+                  onClick={() => setEditing(k)}
+                >
+                  <Icon name="edit" size={16} />
                 </button>
-                <button className="danger" onClick={() => remove(k)}>
-                  删除
+                <button
+                  className="icon-button delete-student"
+                  title="删除学生"
+                  aria-label={`删除 ${k.name}`}
+                  disabled={busy}
+                  onClick={() => remove(k)}
+                >
+                  <Icon name="trash" size={16} />
                 </button>
               </div>
             ))}
@@ -320,7 +360,7 @@ function BatchAddKidsModal({
   }, [group.kids, draft]);
 
   return (
-    <Modal title="添加孩子" wide busy={busy} onDismiss={onCancel}>
+    <Modal title="添加学生" wide busy={busy} onDismiss={onCancel}>
       <form
         className="stack"
         onSubmit={(e) => {
@@ -332,7 +372,7 @@ function BatchAddKidsModal({
         <textarea
           autoFocus
           rows={4}
-          aria-label="孩子姓名"
+          aria-label="学生姓名"
           placeholder="例如　陈晨，林小雨；王可可"
           value={raw}
           onChange={(e) => {

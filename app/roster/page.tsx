@@ -34,12 +34,12 @@ export default function RosterPage() {
   const [newName, setNewName] = useState('');
   const [error, setError] = useState('');
   return <>
-    {error && <FeedbackDialog title="添加孩子失败" message={error} onClose={() => setError('')}/>}
+    {error && <FeedbackDialog title="添加学生失败" message={error} onClose={() => setError('')}/>}
     <section className="page-heading"><div><p className="eyebrow">CLASS ROSTER</p><h1>每一个名字，都值得记住</h1><p>修改后自动保存。停用保留已有绑定，姓名与别名都可用于搜索。</p></div></section>
     <section className="roster-panel"><div className="roster-note">名单根据截图录入，请核对生僻字。“待确认姓名”对应手写姓名，可直接修改。</div>
-      <div className="roster-table-heading"><span>孩子姓名</span><span>搜索别名 / 多音字</span><span>状态</span></div>
+      <div className="roster-table-heading"><span>学生姓名</span><span>搜索别名 / 多音字</span><span>状态</span></div>
       {children.map(child => <RosterRow key={child.id} child={child} onSaved={() => void loadCatalog()}/>)}
-      <form className="add-child" onSubmit={async e => { e.preventDefault(); if (!newName.trim()) return; try { await api('children', { name: newName, aliases: '', active: true }); setNewName(''); await loadCatalog(); } catch (e) { setError((e as Error).message); } }}><input placeholder="输入新孩子姓名" aria-label="新增孩子姓名" value={newName} onChange={e => setNewName(e.target.value)} required/><button className="primary-button" type="submit"><Icon name="plus" size={16}/>添加孩子</button></form>
+      <form className="add-child" onSubmit={async e => { e.preventDefault(); if (!newName.trim()) return; try { await api('children', { name: newName, aliases: '', active: true }); setNewName(''); await loadCatalog(); } catch (e) { setError((e as Error).message); } }}><input placeholder="输入新学生姓名" aria-label="新增学生姓名" value={newName} onChange={e => setNewName(e.target.value)} required/><button className="primary-button" type="submit"><Icon name="plus" size={16}/>添加学生</button></form>
     </section>
   </>;
 }

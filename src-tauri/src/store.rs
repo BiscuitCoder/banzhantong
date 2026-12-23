@@ -153,8 +153,8 @@ impl Library {
         Ok(Value::Null)
     }
     fn save_album(&mut self, existing: Option<&str>, b: &Value) -> Result<Value> {
-        let ids = b["ids"].as_array().context("请选择孩子")?;
-        ensure!(!ids.is_empty(), "至少选择一名孩子");
+        let ids = b["ids"].as_array().context("请选择学生")?;
+        ensure!(!ids.is_empty(), "至少选择一名学生");
         let name = field(b, "name")?;
         let tx = self.db.transaction()?;
         let id: String = if let Some(id) = existing {
@@ -307,6 +307,9 @@ impl Library {
                 })
                 .arg(path)
                 .spawn()?;
+            }
+            ("DELETE", ["exports", id]) => {
+                db.execute("DELETE FROM exports WHERE id=?", [id])?;
             }
             ("POST", ["reset", op]) => return self.reset_data(op, b),
             _ => bail!("不支持此操作"),

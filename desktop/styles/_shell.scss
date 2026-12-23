@@ -169,6 +169,7 @@
     &.current,
     &.active {
       background: var(--surface-elevated);
+      border: 0;
       color: var(--accent);
       font-weight: 600;
       box-shadow: none;

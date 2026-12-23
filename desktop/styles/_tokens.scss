@@ -2,21 +2,21 @@
 // Inspired by macOS native surface hierarchy (approximated with CSS custom properties).
 
 :root {
-  --surface-sidebar: #ebedf0;
-  --surface-canvas: #f4f5f7;
+  --surface-sidebar: #e6e9ee;
+  --surface-canvas: #eff1f5;
   --surface-elevated: #ffffff;
-  --surface-recessed: #eff1f4;
-  --surface-hover: #e5e8ed;
+  --surface-recessed: #eef1f5;
+  --surface-hover: #e2e6ee;
 
-  --ink: #182026;
-  --ink-secondary: #52606b;
-  --muted: #7b8794;
+  --ink: #111827;
+  --ink-secondary: #374151;
+  --muted: #5b6776;
 
   --accent: #0f766e;
   --accent-hover: #0d5e58;
   --accent-active: #0a4e49;
   --accent-soft: #e3f3f0;
-  --accent-soft-hover: #d2ece7;
+  --accent-soft-hover: #cfeae4;
 
   --danger: #dc2626;
   --danger-hover: #b91c1c;
@@ -24,7 +24,8 @@
   --danger-soft-hover: #fecaca;
 
   --border-subtle: rgba(15, 23, 42, 0.08);
-  --border-hover: rgba(15, 118, 110, 0.42);
+  --border-control: #d5dce4;
+  --border-hover: rgba(15, 118, 110, 0.52);
 
   // Only floating layers (menus, dialogs, toasts) carry shadows.
   --shadow-float: 0 10px 28px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.05);
@@ -88,17 +89,18 @@
     outline-offset: 2px;
   }
 
-  // Borderless recessed text inputs & textareas.
+  // Crisp 1px bordered inputs & textareas.
   :is(input:not([type]), input[type="search"], input[type="email"], textarea) {
     height: var(--control-h);
     padding: 0 12px;
-    border: 0;
+    border: 1px solid var(--border-control);
     border-radius: var(--radius-md);
-    background: var(--surface-recessed);
+    background: var(--surface-elevated);
     color: var(--ink);
     font-size: 14px;
     transition:
       background-color 160ms var(--ease),
+      border-color 160ms var(--ease),
       box-shadow 160ms var(--ease);
 
     &::placeholder {
@@ -106,13 +108,14 @@
     }
 
     &:hover:not(:disabled) {
-      background: var(--surface-hover);
+      border-color: #b4c0ce;
     }
 
     &:focus {
       background: var(--surface-elevated);
+      border-color: var(--accent);
       outline: 0;
-      box-shadow: 0 0 0 2px var(--accent);
+      box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.16);
     }
   }
 
@@ -206,7 +209,8 @@
 
   .quiet-button:not(.card-actions *),
   .upload-button {
-    background: var(--surface-recessed);
+    background: var(--surface-elevated);
+    border: 0;
     color: var(--ink);
   }
 
@@ -214,6 +218,14 @@
   .upload-button:not(:disabled):hover {
     background: var(--surface-hover);
     color: var(--ink);
+  }
+
+  :is(.panel, dialog) .quiet-button:not(.card-actions *) {
+    background: var(--surface-recessed);
+
+    &:not(:disabled):hover {
+      background: var(--surface-hover);
+    }
   }
 
   .text-button {
@@ -257,7 +269,7 @@
   }
 
   .select-field {
-    border: 0;
+    border: 1px solid var(--border-control);
     border-radius: var(--radius-md);
     background: var(--surface-elevated);
     color: var(--ink);
@@ -266,14 +278,17 @@
     box-shadow: none;
     transition:
       background-color 160ms var(--ease),
+      border-color 160ms var(--ease),
       box-shadow 160ms var(--ease);
 
     &:hover:not(:disabled) {
+      border-color: #b4c0ce;
       background: #f9fafb;
     }
 
     &[aria-expanded="true"] {
-      box-shadow: 0 0 0 2px var(--accent);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.16);
     }
   }
 }

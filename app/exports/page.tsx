@@ -37,7 +37,7 @@ export default function ExportHistory() {
     const count = row.copies - row.missing;
     if (!(await ask({
       title: '发送照片归档？', action: '确认发送',
-      message: `将「${name}」中所有孩子的 ${count} 份照片发送至 ${to}。\n${desktop ? '归档较大时会分多封发送。' : '共 '+row.parts+' 封邮件。'}${row.missing ? '缺失的 ' + row.missing + ' 份不会发送。' : ''}${row.delivery ? '本次将从第 1 包开始发送。' : ''}`,
+      message: `将「${name}」中所有学生的 ${count} 份照片发送至 ${to}。\n${desktop ? '归档较大时会分多封发送。' : '共 '+row.parts+' 封邮件。'}${row.missing ? '缺失的 ' + row.missing + ' 份不会发送。' : ''}${row.delivery ? '本次将从第 1 包开始发送。' : ''}`,
     }))) return;
     setBusy(true);
     setError('');
@@ -46,6 +46,29 @@ export default function ExportHistory() {
       setSelected('');
     } catch (e) { setError((e as Error).message); }
     finally { setBusy(false); setRevision(n=>n+1); }
+  }
+
+  async function removeRecord(row: ExportRecord, name: string) {
+    if (
+      !(await ask({
+        title: '删除导出记录？',
+        action: '确认删除',
+        danger: true,
+        message: `仅从记录列表中移除「${name}」，已导出的文件夹会保留。`,
+      }))
+    ) {
+      return;
+    }
+    setBusy(true);
+    setError('');
+    try {
+      await api(`exports/${row.id}`, {}, 'DELETE');
+      setRevision((n) => n + 1);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
   }
 
   return <>
@@ -81,7 +104,12 @@ export default function ExportHistory() {
             <time dateTime={row.createdAt}>{new Date(row.createdAt).toLocaleString('sv-SE', { timeZone: 'Asia/Shanghai' })}</time>
             <span>{row.photos} 张</span>
             <span>{row.parts ? (row.bytes / 1024 / 1024).toFixed(1) + ' MB' : '—'}</span>
-            <div className="actions">{desktop && <button className="quiet-button" onClick={() => api(`exports/${row.id}/open`, {}).catch(e => setError(e.message))}>打开文件夹</button>}
+            <div className="actions">{desktop && <>
+              <button className="quiet-button" title="打开文件夹" onClick={() => api(`exports/${row.id}/open`, {}).catch(e => setError(e.message))}>
+                <Icon name="folder" size={16}/>打开
+              </button>
+              <button className="danger" disabled={busy} onClick={() => void removeRecord(row, name)}>删除</button>
+            </>}
             {!desktop && <button className="quiet-button" aria-expanded={expanded} disabled={row.status!=="done" || !row.parts || sending || busy}
               onClick={() => setSelected(expanded ? '' : row.id)}>
               {!expanded && <Icon name="mail" size={16}/>}{sending ? '发送中…' : expanded ? '取消' : '发送至邮箱'}

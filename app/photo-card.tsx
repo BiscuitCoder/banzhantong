@@ -223,7 +223,7 @@ export const PhotoCard = memo(function PhotoCard({
           className="photo-surface"
           aria-label={
             selectedChild
-              ? `${isSelected ? '取消' : '添加'}当前孩子：${photo.name}`
+              ? `${isSelected ? '取消' : '添加'}当前学生：${photo.name}`
               : `展开照片：${photo.name}`
           }
           onClick={() => (selectedChild && !photo.trashed ? toggleChild(selectedChild) : setExpanded(!expanded))}
@@ -268,18 +268,12 @@ export const PhotoCard = memo(function PhotoCard({
         </div>
       </div>
       <div className="photo-info">
-        <div className="photo-meta">
-          <span title={photo.name}>{photo.name}</span>
-          <span className={`save-state ${status}`} aria-live="polite">
-            {status === 'saving'
-              ? '保存中…'
-              : status === 'saved'
-                ? '已保存'
-                : status === 'error'
-                  ? '保存失败'
-                  : `ID ${photo.id.slice(0, 7)}`}
-          </span>
-        </div>
+        {expanded && (
+          <div className="photo-meta">
+            <span title={photo.name}>{photo.name}</span>
+            <span title={photo.id}>ID {photo.id.slice(0, 7)}</span>
+          </div>
+        )}
         <div className="photo-tags">
           {photo.children.map((id) => {
             const child = fallbackChildMap.get(id);
@@ -299,8 +293,13 @@ export const PhotoCard = memo(function PhotoCard({
             );
           })}
           {!photo.children.length && (
-            <span className="no-tags">{photo.checkedEmpty ? '已完成检查' : '还没有标注孩子'}</span>
+            <span className="no-tags">{photo.checkedEmpty ? '已完成检查' : '未标记'}</span>
           )}
+          <span className={`save-state ${status}`} aria-live="polite">
+            {status === 'saving' && '保存中…'}
+            {status === 'saved' && '已保存'}
+            {status === 'error' && '保存失败'}
+          </span>
         </div>
         <div className="card-actions">
           {photo.trashed ? (
@@ -319,14 +318,6 @@ export const PhotoCard = memo(function PhotoCard({
           ) : (
             <>
               <ChildPicker children={children} selected={photo.children} onToggle={toggleChild} />
-              <button
-                className={`quiet-button empty-action ${photo.checkedEmpty ? 'active' : ''}`}
-                disabled={photo.children.length > 0}
-                title={photo.children.length ? '取消姓名绑定后可标记无人' : '已检查，没有名单中的孩子'}
-                onClick={() => mutate({ checkedEmpty: !photoRef.current.checkedEmpty })}
-              >
-                无人
-              </button>
               <button
                 className="icon-button trash-action"
                 title="丢弃到垃圾箱"

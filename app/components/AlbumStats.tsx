@@ -28,21 +28,21 @@ export function AlbumStats({
     <section className="statistics" aria-label="当前相册统计">
       <div className="stats-heading">
         <div className="stat-main">
-          <span>班级孩子</span>
+          <span>学生总数</span>
           <strong>
             {stats?.totalChildren ?? '—'}
             <small>人</small>
           </strong>
         </div>
         <div className="stat-main coverage">
-          <span>已统计孩子</span>
+          <span>已标注学生</span>
           <strong>
             {stats?.coveredChildren ?? '—'}
             <small>/ {stats?.totalChildren ?? '—'} 人</small>
           </strong>
         </div>
         {desktop && stats && (
-          <div className="album-progress" title="已标注姓名或标记无人的照片计入进度，不含垃圾箱">
+          <div className="album-progress" title="已处理照片占相册照片的比例，不含垃圾箱">
             <span>
               已处理 {processed} / {stats.totalPhotos} 张
             </span>
@@ -94,7 +94,7 @@ export function AlbumStats({
         ))}
       </div>
       {stats && stats.totalChildren === 0 && (
-        <p className="muted">还没有启用的孩子，请先添加名单。</p>
+        <p className="muted">还没有启用的学生，请先添加名单。</p>
       )}
     </section>
   );

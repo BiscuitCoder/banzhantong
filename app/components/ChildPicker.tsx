@@ -12,7 +12,7 @@ export function ChildPicker({
   selected,
   onToggle,
   single = false,
-  label = '添加孩子',
+  label = '添加学生',
   disabled = false,
 }: {
   children: Child[];
@@ -38,6 +38,7 @@ export function ChildPicker({
   const options = useMemo(() => {
     if (!mounted) return EMPTY_OPTIONS;
     const matched = searchChildren(activeChildren, query);
+    if (!query.trim()) matched.reverse();
     if (desktop) {
       matched.sort((a, b) => {
         const left = a.group ?? '';
@@ -52,9 +53,11 @@ export function ChildPicker({
     if (!open || !root.current || !panel.current) return;
     const trigger = root.current;
     const menu = panel.current;
-    const card = trigger.closest('.photo-card');
-    // Keep the search field still when filtering shortens the list.
-    const height = menu.offsetHeight;
+    // Make room below the trigger once, without fighting subsequent manual scrolling.
+    menu.style.maxHeight = '';
+    const available = window.innerHeight - trigger.getBoundingClientRect().bottom - 14;
+    const needed = Math.min(menu.offsetHeight, window.innerHeight - trigger.offsetHeight - 22);
+    if (available < needed) window.scrollBy(0, needed - available);
     let frame = 0;
 
     function align() {
@@ -66,18 +69,10 @@ export function ChildPicker({
         setOpen(false);
         return;
       }
-      const width = menu.offsetWidth;
-      let left = Math.min(anchor.left, right - width);
-      let top = anchor.bottom + 6;
-      if (top + height > bottom) {
-        const bounds = card?.getBoundingClientRect() ?? anchor;
-        if (bounds.right + 8 + width <= right) left = bounds.right + 8;
-        else if (bounds.left - width - 8 >= 8) left = bounds.left - width - 8;
-        else top = anchor.top - height - 6;
-        top = Math.min(top, bottom - height);
-      }
-      const x = Math.max(8, left) + 'px';
-      const y = Math.max(8, top) + 'px';
+      const top = anchor.bottom + 6;
+      const x = Math.max(8, Math.min(anchor.left, right - menu.offsetWidth)) + 'px';
+      const y = top + 'px';
+      menu.style.maxHeight = Math.max(0, bottom - top) + 'px';
       if (menu.style.left !== x) menu.style.left = x;
       if (menu.style.top !== y) menu.style.top = y;
     }
@@ -158,7 +153,7 @@ export function ChildPicker({
       >
         <Icon name={single ? 'people' : 'plus'} size={16} />
         {display}
-        <span className="chevron">⌄</span>
+        <Icon name="down" size={14} />
       </button>
       {mounted && (
         <div
@@ -176,7 +171,7 @@ export function ChildPicker({
               <input
                 ref={input}
                 role="combobox"
-                aria-label="搜索孩子姓名"
+                aria-label="搜索学生姓名"
                 aria-autocomplete="list"
                 aria-expanded={open}
                 aria-controls={listId}
@@ -209,7 +204,7 @@ export function ChildPicker({
                 }}
               />
             </div>
-            <div className="picker-options" id={listId} role="listbox" aria-multiselectable={!single} aria-label="孩子名单">
+            <div className="picker-options" id={listId} role="listbox" aria-multiselectable={!single} aria-label="学生名单">
               {options.map((child, i) => (
                 <Fragment key={child.id}>
                   {child.group && child.group !== options[i - 1]?.group && (

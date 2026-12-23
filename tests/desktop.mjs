@@ -16,7 +16,9 @@ try {
     const groups = ['小一班', '小二班'].map((name, i) => ({
       id: String(i),
       name,
-      kids: [{ id: String(i), active: true, name: '小雨', aliases: '', group: name, count: 0 }],
+      kids: ['小雨', '陈晨', '李明'].map((student, j) => ({
+        id: i + '-' + j, active: true, name: student, aliases: '', group: name, count: 0,
+      })),
     }));
     const photos = Array.from({ length: 16 }, (_, i) => ({
       id: String(i),
@@ -27,17 +29,24 @@ try {
       checkedEmpty: false,
       trashed: false,
     }));
+    const albums = [{ id: 'spring', groups, name: '春季运动会', count: 16 }];
     window.__TAURI_INTERNALS__ = {
       convertFileSrc: () =>
         'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="60" height="40"%3E%3Crect width="60" height="40" fill="darkseagreen"/%3E%3C/svg%3E',
-      invoke: async (_, { url }) => {
-        if (url === 'albums') return [{ id: 'spring', groups, name: '春季运动会', count: 16 }];
+      invoke: async (_, { url, method, body }) => {
+        if (url === 'albums' && method === 'POST') {
+          albums.push({ id: 'new', groups: [groups[0]], name: body.name, count: 0 });
+          return { albumId: 'new' };
+        }
+        if (url === 'albums') return albums;
+        if (url.startsWith('albums/new/photos')) return { photos: [], total: 0 };
+        if (url.endsWith('/folder')) throw new Error('创建相册时不应打开文件夹');
         if (url === 'classes') return groups;
         if (url.includes('/photos')) return { photos, total: photos.length };
         if (url.endsWith('/stats'))
           return {
             children: groups.flatMap((g) => g.kids),
-            totalChildren: 2,
+            totalChildren: 6,
             coveredChildren: 0,
             totalPhotos: 16,
             unmarkedPhotos: 16,
@@ -52,6 +61,13 @@ try {
   });
   await page.goto('http://desktop.test/');
   await page.waitForSelector('.photo-card', { timeout: 5000 });
+  const card = page.locator('.photo-card').first();
+  assert.equal(await card.locator('.no-tags').innerText(), '未标记');
+  assert.equal(await card.locator('.photo-meta').count(), 0);
+  await card.locator('.photo-surface').click();
+  assert.deepEqual(await card.locator('.photo-meta span').allTextContents(), ['运动会合照.jpg', 'ID 0']);
+  await page.keyboard.press('Escape');
+  await card.locator('.photo-meta').waitFor({ state: 'detached', timeout: 3000 });
   const cols = [];
   for (const width of [520, 760, 900, 1100, 1440, 1800]) {
     await page.setViewportSize({ width, height: 800 });
@@ -69,12 +85,49 @@ try {
     assert(metrics.width >= 220 && metrics.overflow <= 1 && !metrics.clipped);
   }
   assert(cols.at(-1) > cols[0]);
-  await page.locator('.picker-trigger').first().hover();
+  const trigger = page.getByRole('button', { name: '添加学生' }).first();
+  assert.equal(await page.getByRole('button', { name: '无人', exact: true }).count(), 0);
+  assert(await trigger.evaluate((button) => {
+    const arrow = button.querySelector('svg:last-child').getBoundingClientRect();
+    const rect = button.getBoundingClientRect();
+    return Math.abs(arrow.y + arrow.height / 2 - rect.y - rect.height / 2) < 1;
+  }));
+  const lastTrigger = page.locator('.photo-card .picker-trigger').last();
+  await lastTrigger.evaluate((button) => button.scrollIntoView({ block: 'end' }));
+  await lastTrigger.hover();
+  const popup = page.locator('.picker-reveal.showing');
+  await popup.waitFor({ timeout: 3000 });
+  await popup.evaluate((el) => Promise.all(el.getAnimations().map((animation) => animation.finished)));
+  const buttonBox = await lastTrigger.boundingBox();
+  const menuBox = await popup.boundingBox();
+  assert(menuBox.y >= buttonBox.y + buttonBox.height && menuBox.y + menuBox.height <= 800);
+  await page.keyboard.press('Escape');
+  await page.locator('.picker-reveal').waitFor({ state: 'detached', timeout: 3000 });
+  await trigger.hover();
   await page.locator('.group-title').first().waitFor({ timeout: 3000 });
   assert.deepEqual(await page.locator('.group-title').allTextContents(), ['小一班', '小二班']);
+  assert.deepEqual(await page.locator('.picker-options .option-name').allTextContents(), [
+    '小雨', '李明', '陈晨', '小雨', '李明', '陈晨',
+  ]);
   await page.keyboard.press('Escape');
   await page.getByText('班级管理', { exact: true }).click();
-  await page.getByText('添加孩子', { exact: true }).click();
+  await page.setViewportSize({ width: 520, height: 800 });
+  const classList = page.getByRole('navigation', { name: '班级列表' });
+  await classList.getByText('小二班').click({ timeout: 3000 });
+  await page.getByRole('heading', { name: '小二班' }).waitFor({ timeout: 3000 });
+  assert(await classList.locator('[aria-current="true"] .class-nav-count').isVisible());
+  await page.getByRole('button', { name: /关联相册/ }).click();
+  assert(await page.locator('.related-album-row').isVisible());
+  await page.getByRole('button', { name: /学生名单/ }).click();
+  assert.deepEqual(await page.locator('.kid-name').allTextContents(), ['陈晨', '李明', '小雨']);
+  await page.getByRole('button', { name: '编辑 陈晨' }).click();
+  assert.equal(await page.getByLabel('显示名', { exact: true }).inputValue(), '陈晨');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: '删除 陈晨' }).click();
+  assert.match(await page.getByRole('alertdialog').innerText(), /陈晨/);
+  await page.getByRole('alertdialog').getByText('取消').click();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.getByText('添加学生', { exact: true }).click();
   await page.locator('textarea').fill('甲 乙,丙；丁\n戊、己\t庚|辛，小雨');
   assert.equal(await page.locator('.names input').count(), 9);
   assert(await page.getByText('确认添加').isDisabled());
@@ -84,8 +137,10 @@ try {
   await page.getByLabel('新建相册').click();
   await page.getByLabel('全选小一班').check();
   await page.getByPlaceholder('例如 春季运动会').fill('春游');
-  assert(await page.getByText('创建相册', { exact: true }).isEnabled());
-  await page.keyboard.press('Escape');
+  assert.equal(await page.getByText(/创建后选择照片文件夹/).count(), 0);
+  await page.getByText('创建相册', { exact: true }).click();
+  await page.getByText('这里暂时没有照片').waitFor({ timeout: 4000 });
+  assert.equal(await page.locator('.photo-card').count(), 0);
   await page.getByText('系统设置', { exact: true }).click();
   await page.getByText('全部重置').click();
   await page.getByText('重置所选数据').click();

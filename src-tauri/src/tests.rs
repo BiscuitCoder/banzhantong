@@ -108,7 +108,14 @@ fn multi_class_lifecycle() -> Result<()> {
     fs::rename(&dest, &source)?;
     let record = lib.export(album, &tmp)?;
     assert_eq!(record["copies"], 2);
+    let export_id = record["id"].as_str().unwrap().to_owned();
+    let exports_before = lib.handle("GET", "exports", &Value::Null)?;
+    assert_eq!(exports_before.as_array().unwrap().len(), 1);
+    lib.handle("DELETE", &format!("exports/{export_id}"), &Value::Null)?;
+    let exports_after = lib.handle("GET", "exports", &Value::Null)?;
+    assert_eq!(exports_after.as_array().unwrap().len(), 0);
     let dir = Path::new(record["path"].as_str().unwrap());
+    assert!(dir.exists());
     for class in ["小一班", "小二班"] {
         assert!(dir.join(class).join("小雨").exists())
     }

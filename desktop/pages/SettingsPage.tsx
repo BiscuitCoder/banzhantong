@@ -13,7 +13,7 @@ import { api } from '../../app/shared';
 import { useWorkspace } from '../../app/workspace';
 
 const options = {
-  classes: '班级及孩子名单（保留相册名单）',
+  classes: '班级及学生名单（保留相册名单）',
   albums: '全部相册、标注及处理版',
   tags: '照片标注及无人状态',
   exports: '导出记录',

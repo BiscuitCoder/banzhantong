@@ -293,7 +293,7 @@ function AlbumPage() {
         <div>
           <p className="eyebrow">我们的班级 · PHOTO COLLECTION</p>
           <h1>{album?.name || '班级里的小小瞬间'}</h1>
-          <p>认出每一张笑脸，把回忆送到每个孩子手中。</p>
+          <p>认出每一张笑脸，把回忆送到每位学生手中。</p>
         </div>
         <button
           className="primary-button"
@@ -420,7 +420,7 @@ function AlbumPage() {
         <EmptyState
           icon="folder"
           title="从一个班级相册开始"
-          description="导入本机照片，然后为每个瞬间标记孩子。"
+          description="导入本机照片，然后为每个瞬间标记学生。"
           action={
             <Link className="primary-button" href="/import">
               导入相册

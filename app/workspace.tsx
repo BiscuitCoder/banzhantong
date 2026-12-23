@@ -90,7 +90,7 @@ export default function WorkspaceLayout({ children: content }: { children: React
       <Link className="brand" href="/" aria-label="拾光首页"><span className="brand-symbol"><span/><span/><span/><span/></span><span>拾光<small>班级相册</small></span></Link>
       <div className="sidebar-section">工作台</div>
       <Link className={`nav-button ${pathname === '/' ? 'current' : ''}`} href={'/' + query}><Icon name="grid"/>相册工作台</Link>
-      <Link className={`nav-button ${pathname === '/roster' ? 'current' : ''}`} href={'/roster' + query}><Icon name="people"/>孩子名单<span>{children.filter(c => c.active).length}</span></Link>
+      <Link className={`nav-button ${pathname === '/roster' ? 'current' : ''}`} href={'/roster' + query}><Icon name="people"/>学生名单<span>{children.filter(c => c.active).length}</span></Link>
       <Link className={`nav-button ${pathname === '/exports' ? 'current' : ''}`} href={'/exports' + query}><Icon name="folder"/>导出记录</Link>
       {!desktop && <Link className={`nav-button ${pathname === '/tools' ? 'current' : ''}`} href={'/tools' + query}><Icon name="expand"/>图片工具</Link>}
       <div className="sidebar-section album-label">我的相册<Link className="icon-button" aria-label="导入新相册" href={'/import' + query}><Icon name="plus" size={16}/></Link></div>
@@ -102,7 +102,7 @@ export default function WorkspaceLayout({ children: content }: { children: React
         <div className="processing-heading"><span>当前相册进度</span><strong>{processingPercent}%</strong></div>
         <div className="processing-counts"><span>总照片 <b>{stats?.totalPhotos ?? '—'}</b> 张</span><span>已处理 <b>{stats ? processedPhotos : '—'}</b> 张</span></div>
         <progress className="processing-bar" aria-label="照片处理进度" value={processedPhotos} max={stats?.totalPhotos || 1}/>
-        <small>绑定姓名或标记无人即为已处理</small>
+        <small>标注学生姓名后即为已处理</small>
       </section>
     </aside>
     <main>

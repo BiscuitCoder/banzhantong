@@ -18,7 +18,7 @@ export async function api<T>(url: string, body?: unknown, method = 'POST'): Prom
   return result;
 }
 
-export function Icon({ name, size = 18 }: { name: 'back' | 'panel' | 'down' | 'grid' | 'people' | 'plus' | 'check' | 'search' | 'trash' | 'expand' | 'folder' | 'close' | 'mail' | 'rotate' | 'settings'; size?: number }) {
+export function Icon({ name, size = 18 }: { name: 'back' | 'panel' | 'down' | 'grid' | 'people' | 'plus' | 'check' | 'search' | 'edit' | 'trash' | 'expand' | 'folder' | 'close' | 'mail' | 'rotate' | 'settings'; size?: number }) {
   const paths = {
     back: <path d="M20 12H4m7-7-7 7 7 7"/>,
     down: <path d="m6 9 6 6 6-6"/>,
@@ -27,6 +27,7 @@ export function Icon({ name, size = 18 }: { name: 'back' | 'panel' | 'down' | 'g
     people: <><circle cx="9" cy="8" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3M16 5a3 3 0 0 1 0 6m2 4a5 5 0 0 1 3 5"/></>,
     plus: <path d="M12 5v14M5 12h14"/>, check: <path d="m5 12 4 4L19 6"/>,
     search: <><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></>,
+    edit: <path d="m15 5 4 4M4 20l4.5-1L21 6.5a2.12 2.12 0 0 0 0-3l-.5-.5a2.12 2.12 0 0 0-3 0L5 15.5 4 20Z"/>,
     trash: <><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></>,
     expand: <><path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5"/></>,
     folder: <path d="M3 7V4h6l3 3h9v13H3Z"/>, close: <path d="m6 6 12 12M18 6 6 18"/>,
