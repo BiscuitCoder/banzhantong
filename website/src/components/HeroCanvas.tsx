@@ -10,25 +10,6 @@ function FolderIcon({ size = 15 }: { size?: number }) {
   );
 }
 
-const EXPORT_TREE = [
-  {
-    group: '摄影组',
-    students: [
-      { name: '林*雨', count: '4 张' },
-      { name: '陈*轩', count: '3 张' },
-      { name: '周*琪', count: '3 张' },
-    ],
-  },
-  {
-    group: '策划组',
-    students: [
-      { name: '张*然', count: '4 张' },
-      { name: '刘*远', count: '3 张' },
-      { name: '王*宇', count: '3 张' },
-    ],
-  },
-];
-
 export function HeroCanvas() {
   const [zoomOpen, setZoomOpen] = useState(false);
 
@@ -81,6 +62,7 @@ export function HeroCanvas() {
         className="export-connector-arrow"
         aria-hidden="true"
         viewBox="0 0 60 264"
+        preserveAspectRatio="none"
         fill="none"
       >
         <defs>
@@ -107,42 +89,41 @@ export function HeroCanvas() {
       </svg>
 
       {/* Floating exported folder directory card */}
-      <div className="export-preview-wrap" aria-label="导出后的文件夹目录预览">
+      <div className="export-preview-wrap" aria-label="按活动和姓名归档示例">
         <div className="export-float-card">
           <div className="export-float-head">
             <span className="export-folder-root-icon">
               <FolderIcon size={15} />
             </span>
-            <strong className="export-root-name">2026 春季运动会_归档</strong>
+            <strong className="export-root-name">归档</strong>
           </div>
 
-          <div className="export-tree">
-            {EXPORT_TREE.map((section) => (
-              <div key={section.group} className="export-group">
-                <div className="export-group-row">
-                  <span className="folder-icon-sm">
-                    <FolderIcon size={13} />
-                  </span>
-                  <span>{section.group}</span>
-                </div>
-                <ul className="export-student-list">
-                  {section.students.map((student) => (
-                    <li key={student.name}>
-                      <span className="tree-branch" aria-hidden="true" />
-                      <span className="folder-icon-xs">
-                        <FolderIcon size={12} />
-                      </span>
-                      <span className="student-folder-name">{student.name}</span>
-                      <span className="student-folder-count">{student.count}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+          <ul className="export-tree">
+            <li>
+              <span><FolderIcon />2026 春季运动会</span>
+              <ul>
+                <li>
+                  <span><FolderIcon size={14} />陈*轩</span>
+                  <ul className="archive-photos">
+                    {['0321', '0327', '0345'].map(id => (
+                      <li key={id}>
+                        <span><i aria-hidden="true" />IMG_{id}.jpg</span>
+                      </li>
+                    ))}
+                  </ul>
+                </li>
+                {['林*雨', '周*琪'].map(name => (
+                  <li key={name}><span><FolderIcon size={14} />{name}</span></li>
+                ))}
+              </ul>
+            </li>
+            {['樱花季春游', '公司团建'].map(album => (
+              <li key={album}><span><FolderIcon />{album}</span></li>
             ))}
-          </div>
+          </ul>
 
           <div className="export-float-foot">
-            合照自动复制到对应成员目录
+            合照会放进每位已标记成员的文件夹
           </div>
         </div>
       </div>
