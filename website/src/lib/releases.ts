@@ -65,7 +65,7 @@ export const FAQ_ITEMS = [
   },
   {
     q: '支持哪些电脑系统？如何安装？',
-    a: '目前支持 macOS 11.0 及以上（分别提供 Apple Silicon M 系列与 Intel 版本 DMG 安装包）以及 Windows 10 / 11 64 位（NSIS 安装包）。Mac 用户打开 DMG 后拖入「应用程序」即可使用。',
+    a: '目前支持 macOS 11.0 及以上（分别提供 Apple Silicon M 系列与 Intel 版本 DMG 安装包）以及 Windows 10 / 11 64 位（NSIS 安装包）。Mac 用户打开 DMG 后拖入「应用程序」，再双击启动。当前版本未经 Apple 公证，首次打开可能需要按下载区的说明手动放行。',
   },
   {
     q: '以后有新版本怎么更新？',
