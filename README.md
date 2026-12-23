@@ -20,7 +20,8 @@
 ## 界面预览
 
 <p align="center">
-  <img src="website/public/desktop-preview.png" alt="班照通桌面端主界面预览" width="100%" />
+  <img width="1432" height="1140" alt="image" src="https://github.com/user-attachments/assets/709d9919-e74d-42a0-ac31-e5ae23a01934" />
+
 </p>
 
 ---
