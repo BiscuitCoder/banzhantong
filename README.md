@@ -1,97 +1,140 @@
-# 班照通
+<p align="center">
+  <img src="desktop/icon.svg" width="84" height="84" alt="班照通图标" />
+</p>
 
-## 桌面版 2.0
+<h1 align="center">班照通</h1>
 
-Mac 打开对应芯片的 DMG，把「班照通」拖到应用程序。Windows x64 使用 NSIS 安装包。测试包未经发布签名或 Apple 公证。
+<p align="center">
+  专为学校老师打造的班级活动照片整理归类开源桌面工具。<br />
+  拍完几百张班级活动照，点一下学生名字，一键按学生分好文件夹。
+</p>
 
-1. 在「班级管理」新建班级，单独添加孩子或粘贴多行姓名。支持空白、制表符、换行、顿号、中英文逗号和分号、竖线。重名时编辑显示名称或移除误录项。
-2. 点击「我的相册」旁的加号，填写名称并选择各班参加活动的孩子。可以先建空相册，之后分批添加照片或文件夹。相册保存当时的姓名与班级。修改班级名单不改变旧相册。
-3. 在照片上按姓名或拼音搜索，也可以先选孩子再逐张标注。联班活动统一标注。同一文件用于多个相册时，标注独立。
-4. 需要处理豆包水印时，从「常用工具」选择相册，检查预览后勾选替换。处理版保留标注，垃圾箱可恢复原图引用。请先检查修复区域，复杂背景可能出现修补痕迹。
-5. 点击「导出相册」并选择保存位置。导出成功后自动打开本次归档文件夹，按班级和孩子查找照片。也可以从「导出记录」再次打开。
+<p align="center">
+  <a href="https://bzt.kkobj.xyz"><strong>访问官网</strong></a> ·
+  <a href="https://github.com/BiscuitCoder/banzhantong/releases"><strong>下载安装包</strong></a> ·
+  <a href="mailto:uunemail@qq.com"><strong>反馈邮箱</strong></a>
+</p>
 
-### 文件与备份
+---
 
-支持 JPEG、PNG、WebP，单张最多 50 MB。打开文件夹时读取原目录和子目录的文件列表，列表和放大预览按需直接读取照片，由系统 WebView 解码。原图不会复制到图库。新增或移除文件后点击「刷新」。标注跟随相册内的原文件路径，导出前请保留原图的位置和文件名，也不要用不同照片覆盖同一路径。
+## 界面预览
 
-退出应用后备份以下目录，以及外部源照片和导出文件。旧版拾光图库与 Web 数据独立，不自动迁移。
+<p align="center">
+  <img src="website/public/desktop-preview.png" alt="班照通桌面端主界面预览" width="100%" />
+</p>
 
-- macOS 使用 `~/Library/Application Support/com.biscuitcoder.banzhaotong/`
-- Windows 使用 `%LOCALAPPDATA%\com.biscuitcoder.banzhaotong\`
+---
 
-数据重置支持多选。二次确认需等待 5 秒。单独清空班级名单仍会保留各相册里的姓名与标注。全部重置不会清理外部原图、独立归档或旧版本数据。
+## 解决什么问题
 
-### 桌面开发
+每次运动会、春游、课堂活动结束，老师往往要面对几百张混在一起的照片：
 
-开发机器需安装 Node.js 22.19+、Rust stable 和对应平台的 Tauri 2 编译环境。使用 npm 安装依赖。
+- **手动挑图太耗时**：要在文件夹里反复翻看、拖拽、重命名，一张张发给家长；
+- **合照分发容易漏**：一张合照里有 3～5 个学生，需要分别复制到每位学生的文件夹里；
+- **隐私安全有顾虑**：孩子照片不适合上传到不明网盘或第三方云端工具处理；
+- **角标水印碍观感**：部分导出的照片带有角标水印，需要逐张处理且担心弄丢原图。
 
-```bash
-npm ci
-npm run desktop:dev
-npm run desktop:ui
-npm run test:desktop  # Chrome，模拟桌面 IPC
-cargo test --manifest-path src-tauri/Cargo.toml --release
-# macOS
-npm run desktop:build -- --bundles dmg
-# 在 Apple Silicon 上构建 Intel 版
-rustup target add x86_64-apple-darwin
-npm run desktop:build -- --target x86_64-apple-darwin --bundles dmg
-# Windows x64
-npm run desktop:build -- --bundles nsis
-```
+## 如何解决
 
-产物位于 `src-tauri/target/[可选目标架构]/release/bundle/`。GitHub Actions 的 Desktop installers 工作流可手动运行或由 `desktop-v*` 标签触发，仅保存构建产物。
+班照通采用 **纯本地离线架构**（Tauri v2 + Rust + SQLite），从源头把「挑图 → 标注 → 归档 → 发家长」变成一条顺手的工作流：
 
-## Web 版（原拾光项目，仍使用复制模式）
+| 痛点 | 班照通的做法 |
+| --- | --- |
+| 隐私与体积 | 直接读取本地文件夹原路径建立索引，**不上传云端、不复制冗余原图**，保护学生隐私并节省磁盘空间 |
+| 选人标注慢 | 提前录入班级名单，支持**中文、全拼、首字母**混搜及键盘快捷导航；悬停「+ 添加学生」即可点选，合照可同时标记多位学生 |
+| 归档易出错 | 点击「导出相册」自动按**班级 / 学生**生成独立文件夹，合照自动复制到每位被标注学生的目录中，并生成 `归档清单.json` |
+| 水印不好修 | 内置本地去水印预览工具，**确认修复效果满意后再勾选替换**，保留全部标注关系，垃圾箱可随时恢复原图 |
+| 升级太麻烦 | 内置签名验证的在线自动更新，优先从官网 `https://bzt.kkobj.xyz/latest.json` 拉取，备用 GitHub Releases，设置内一键重启升级 |
 
-本机运行的 Next.js 人工标注工具。照片、SQLite 数据库和标注都保存在本机。
+---
 
-```bash
-npm install
-npm run import
-npm run dev
-```
+## 下载与安装
 
-访问 http://127.0.0.1:43187；开发模式默认监听 `0.0.0.0:43187`，同一局域网可直接访问 `http://本机局域网IP:43187`。所有 IPv4 网卡均开放，开发服务无登录验证，仅在可信网络使用。仅本机开发可运行 `ALBUM_HOST=127.0.0.1 npm run dev`。默认导入上一级目录的 `qzone-2026-10-31`；也可以在页面中填写任意本机相册目录。
+前往官网 **[https://bzt.kkobj.xyz](https://bzt.kkobj.xyz)**（自动把适配当前电脑的版本放在首位），或前往 [GitHub Releases](https://github.com/BiscuitCoder/banzhantong/releases) 获取全部历史版本：
 
-```bash
-npm run import -- /完整路径/照片目录 "相册名称"
-npm run build
-npm start
-```
+- **macOS (Apple Silicon / Intel)**：下载对应芯片的 `.dmg`，打开后将「班照通」拖入「应用程序」。
+- **Windows 10 / 11 (x64)**：下载 `.exe` 安装包，按向导完成安装。
 
-局域网使用上面的生产启动命令。默认同时提供本机入口和 `192.168.31.x` 网段入口，手机连接同一 Wi-Fi 后打开终端打印的局域网地址。IP 变化后重启服务。仅在可信网络使用，HTTP 不加密。同网段设备无需密码即可查看、修改和删除相册照片。目录导入、邮件发送请使用本机地址。设置 `ALBUM_HOST=127.0.0.1 npm start` 可关闭共享。不要同时启动两个服务。Node.js 最低 22.19（使用内置 `node:sqlite`，此版本会输出实验性功能提示）。
+> 注：测试包如遇系统未公证提示，macOS 可在「系统设置 → 隐私与安全性」中点击「仍要打开」。
 
-## 使用
+## 四步上手
 
-- PC 宽屏每行五张照片，加粗主题色外框表示已标记。照片可放大，按 Esc 缩小；图片工具按钮悬停时显示。旋转仅在当前页面临时生效，刷新后复原，不保存到数据库。
-- 悬停“添加孩子”展开悬浮的三列紧凑名单，不挤压卡片，自动聚焦搜索框。姓名默认按拼音字母排序，最多显示三个汉字宽；面板最大宽度 238px、名单最大高度 240px，过长时可在内部滚动。展开、收起有动画。
-- 归档成功仅显示约 4.5 秒的 Toast，完成状态不常驻占用页面。
-- Tab 栏最右侧的“上传照片”支持多选 JPEG、PNG、WebP（单张不超过 50MB），保存到当前本机相册，自动命名为“日期_照片ID.扩展名”，重复内容不重复添加。显示逐张进度、去重数量和失败文件。
-- 也可以先选一个孩子再连续点照片。修改自动保存，失败时点击卡片内“重试保存”。
-- 照片整页展示，不分页；缩略图使用浏览器原生懒加载和异步解码，滚动接近时才加载图片。
-- 姓名支持中文、拼音、首字母和混合输入，名单中的别名可补充多音字读音。默认名单来自截图，生僻字请核对；手写姓名用“待确认姓名”占位。
-- 顶部统计按整个当前相册计算，不受筛选影响；不包含垃圾箱。照片绑定关系跨相册复用，丢弃状态仅作用于当前相册。
-- 顶部学生数量为 0 时置灰，有绑定照片后亮起。侧栏通过顶部按钮整体收起或展开。
-- 搜索名单和顶部学生按拼音排序；卡片里的姓名按实际选择顺序显示，取消后重新选择会排到末尾，刷新后保持。
-- 姓名面板在鼠标移出后保持展开；悬停另一个“添加孩子”时切换，点击外部区域或按 Esc 关闭。选中姓名后清空搜索并重新聚焦，可连续选择。
-- “无人”表示已检查，没有名单中的孩子；只有没有绑定的照片才能设置。
-- 丢弃后可在垃圾箱恢复，不删除原图或姓名绑定。
-- 垃圾箱卡片可“彻底删除”，需再次确认；从当前相册永久移除，没有其他相册引用时同时删除图库原图、缩略图和姓名绑定。导入来源文件与已有归档保留，重新导入源文件仍可重新加入图库。
-- “生成姓名归档”按当时绑定快照复制原图；只导出启用孩子和非垃圾箱照片。每次生成独立文件夹，合照可复制到多人目录。
+1. **导入班级名单**：在「班级管理」新建班级，支持空格、制表符、换行、顿号、中英文逗号/分号、竖线批量粘贴，重名时可编辑显示名或移除误录项。
+2. **创建活动相册**：点击「我的相册」旁的 `+`，选择参加活动的班级与学生（可先建空相册，后续分批添加照片或文件夹）。修改班级名单不会影响历史相册快照。
+3. **快速标注照片**：悬停照片卡片上的「+ 添加学生」，按姓名或拼音搜索点选；也支持方向键选图、`Enter` 打开名单、`Space` 放大预览、`R` 临时旋转。同一原图用于多个相册时标注相互独立。
+4. **一键导出归档**：点击右上角「导出相册」并选择保存位置，完成后自动打开本次归档文件夹，也可在「导出记录」中随时再次打开。
 
 ## 数据与备份
 
-`data/album.sqlite` 保存名单、相册、绑定、垃圾箱状态和归档进度；`data/originals` 是按 SHA-256 命名的原图，`data/thumbnails` 是可重新生成的缩略图。原始导入文件保留。重复导入同一目录只补充新照片，不清空已有标注。目录内的图片按内容去重。
+支持 JPEG、PNG、WebP（单张最大 50 MB）。标注跟随相册内的原文件路径，导出前请保留原图位置与文件名。
 
-`exports/` 保存独立姓名归档及 `归档清单.json`。原图、数据库、归档不进入 Git。备份时先停止服务，复制整个 `data` 目录；如需保留历史归档，再复制 `exports`。移动项目后可直接启动，应用内原图不依赖旧来源目录。
+退出应用后，可备份以下本地目录及外部原图与导出归档：
 
-测试可用 `CLASS_ALBUM_DATA` 和 `CLASS_ALBUM_EXPORTS` 指定隔离的数据目录。
+- **macOS**：`~/Library/Application Support/com.biscuitcoder.banzhaotong/`
+- **Windows**：`%LOCALAPPDATA%\com.biscuitcoder.banzhaotong\`
 
-```bash
-npm run typecheck
-npm test
-npm run test:e2e
+系统设置支持按范围多选重置（二次确认需等待 5 秒），不会删除外部原图和已导出的独立归档。
+
+---
+
+## 项目结构
+
+```text
+.
+├── desktop/              # Tauri 桌面端前端界面（React + Vite + SCSS）
+├── src-tauri/            # Tauri v2 + Rust 后端（SQLite 图库、文件协议、去水印、导出与更新）
+├── website/              # 官方下载与更新托管站点（Next.js 静态导出，部署于 bzt.kkobj.xyz）
+├── scripts/release.mjs   # 本地发版工作流脚本（同步版本号、拉取产物、重写 latest.json）
+├── release-meta.json     # 版本号、下载清单与更新日志唯一数据源
+├── app/ & lib/           # 原 Web 版拾光项目（Next.js，保留兼容）
+└── tests/                # 桌面端与服务测试
 ```
 
-接口位于 `/api/albums`、`/api/children`、`/api/albums/:id/photos`、`/api/albums/:id/stats`、`/api/albums/:id/export`、`/api/exports/:id` 和 `/api/images/:sha256`。图片通过 ID 读取，`?size=original` 返回原图。
+## 本地开发
+
+开发机需安装 **Node.js 22.19+**、**Rust stable** 及对应平台的 Tauri 2 构建环境。
+
+```bash
+# 安装依赖
+npm ci
+
+# 桌面端开发与测试
+npm run desktop:dev
+npm run desktop:ui
+npm run test:desktop
+cargo test --manifest-path src-tauri/Cargo.toml --release
+
+# 构建桌面端安装包
+npm run desktop:build -- --bundles dmg                       # macOS 当前架构
+npm run desktop:build -- --target x86_64-apple-darwin --bundles dmg
+npm run desktop:build -- --bundles nsis                      # Windows x64
+
+# 官网开发与静态构建（website/）
+npm run website:dev
+npm run website:build
+
+# 发版工作流
+npm run release:prepare -- 2.0.2
+npm run release:sync -- 2.0.2
+```
+
+GitHub Actions 的 `Desktop installers` 工作流支持手动运行，或在推送 `desktop-v*` 标签时自动构建多平台安装包并生成签名更新清单 `latest.json`。
+
+### 原 Web 版（拾光项目，复制模式）
+
+```bash
+npm run import -- /完整路径/照片目录 "相册名称"
+npm run dev      # 默认监听 0.0.0.0:43187；仅本机可设 ALBUM_HOST=127.0.0.1
+npm run build && npm start
+npm run typecheck && npm test && npm run test:e2e
+```
+
+---
+
+## 联系与开源共建
+
+项目已开源，欢迎提交 Issue、分享使用场景或发起 Pull Request：
+
+- **官网**：[https://bzt.kkobj.xyz](https://bzt.kkobj.xyz)
+- **GitHub**：[https://github.com/BiscuitCoder/banzhantong](https://github.com/BiscuitCoder/banzhantong)
+- **反馈邮箱**：[uunemail@qq.com](mailto:uunemail@qq.com)

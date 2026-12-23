@@ -9,6 +9,7 @@ export type { Update };
 export const WEBSITE_URL = 'https://bzt.kkobj.xyz';
 export const GITHUB_URL = 'https://github.com/BiscuitCoder/banzhantong';
 export const RELEASES_URL = 'https://github.com/BiscuitCoder/banzhantong/releases';
+export const SUPPORT_EMAIL = 'uunemail@qq.com';
 
 export async function openExternalUrl(url: string): Promise<void> {
   try {

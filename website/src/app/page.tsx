@@ -1,99 +1,79 @@
 import Link from 'next/link';
-import { DownloadSection } from '@/components/DownloadSection';
+import { ChangelogButton, ChangelogProvider } from '@/components/ChangelogModal';
 import { HeroCanvas } from '@/components/HeroCanvas';
-import { ArrowRightIcon, GithubIcon } from '@/components/Icons';
+import { HeroDownloads } from '@/components/HeroDownloads';
+import { GithubIcon } from '@/components/Icons';
 import { JsonLd } from '@/components/JsonLd';
 import { SiteHeader } from '@/components/SiteHeader';
-import { CHANGELOG_LABELS, FAQ_ITEMS, RELEASE_META } from '@/lib/releases';
+import { FAQ_ITEMS, RELEASE_META } from '@/lib/releases';
 
 const FEATURES = [
   {
     index: '01',
-    title: '纯本地离线高速图库',
-    desc: '打开本地照片文件夹直接索引原路径，不复制冗余文件、不上传任何云端服务器，充分保护学生与家长的隐私安全。',
+    title: '照片只存自己电脑，更安全',
+    desc: '不用把孩子的照片传到网上，打开电脑文件夹就能直接整理，既省时间又保护学生隐私。',
   },
   {
     index: '02',
-    title: '拼音首字母秒级标注',
-    desc: '输入中文、全拼或首字母即可快速筛选学生，支持键盘方向键切换照片与连续批量标注，联班活动也轻松应对。',
+    title: '点几下就把学生标记好',
+    desc: '提前导入一次班级名单，以后每张照片输入姓名或首字母就能选人，合照可以同时标记好几个孩子。',
   },
   {
     index: '03',
-    title: '内置 AI 去水印预览替换',
-    desc: '针对常见角标水印提供本地预览修复，确认效果满意后再勾选替换，同时保留全部标注关系并支持随时恢复原图。',
+    title: '一键导出，一人一个文件夹',
+    desc: '点「导出相册」，软件自动按班级和学生建好文件夹，合照会分别放到每个被标记孩子的文件夹里，发家长超省心。',
   },
   {
     index: '04',
-    title: '按班级与学生一键归档',
-    desc: '导出时自动按班级和学生生成独立文件夹，合照自动复制到每位被标注学生的目录中，并附带完整归档清单。',
+    title: '自带角标去水印和在线更新',
+    desc: '常用工具里顺手把角标水印处理干净，满意再替换；以后出新版本，在软件设置里点一下就能自动升级。',
   },
 ];
 
 export default function HomePage() {
-  const recentLogs = RELEASE_META.changelog.slice(0, 2);
-
   return (
-    <>
+    <ChangelogProvider>
       <JsonLd />
       <SiteHeader />
 
       <main>
-        {/* Hero */}
+        {/* Hero: Clear plain-language pitch + Foolproof OS-detected downloads + Real desktop screenshot */}
         <section className="hero">
           <div className="container hero-grid">
             <div className="hero-copy">
               <div className="status-pill">
                 <span className="status-dot" aria-hidden="true" />
-                <span>
-                  v{RELEASE_META.version} 正式版 · 免费开源筹备中
-                </span>
+                <span>班照通 v{RELEASE_META.version} · 免费桌面版</span>
               </div>
 
               <h1 className="hero-title">
-                <span className="hero-title-muted">专为老师打造的</span>
+                <span className="hero-title-muted">拍完几百张班级活动照，</span>
                 <span className="hero-title-main">
                   <span className="guide-v" aria-hidden="true" />
                   <span className="guide-h" aria-hidden="true" />
-                  班级照片整理工具
+                  一键按学生分好文件夹
                 </span>
               </h1>
 
               <p className="hero-desc">
-                打开本地文件夹，用拼音秒速标注学生姓名，合照自动归档到每位学生的专属文件夹。零云端上传、零繁琐配置，让每次活动后的发图工作轻松收尾。
+                这是一个专为学校老师打造的班级活动图片整理归类小工具。选好照片点一下学生名字，合照自动分给对应的每个孩子，整理完直接导出发家长。
               </p>
 
-              <div className="hero-cta-row">
-                <a href="#download" className="btn btn-dark">
-                  免费下载桌面版
-                </a>
-                <Link href="/changelog" className="btn btn-light">
-                  查看更新日志
-                </Link>
-              </div>
-
-              <div className="trust-block">
-                <div className="trust-label">CORE GUARANTEES</div>
-                <div className="trust-items">
-                  <span>纯本地存储</span>
-                  <span>macOS &amp; Windows</span>
-                  <span>签名自动更新</span>
-                  <span>持续开源维护</span>
-                </div>
-              </div>
+              <HeroDownloads />
             </div>
 
             <HeroCanvas />
           </div>
         </section>
 
-        {/* Features */}
+        {/* Simple 4-step value */}
         <section id="features" className="section">
           <div className="container">
             <div className="section-head">
-              <div className="eyebrow">核心功能</div>
-              <h2 className="section-title">为真实班级场景而设计</h2>
+              <div className="eyebrow">怎么用</div>
+              <h2 className="section-title">简单几步，搞定发图</h2>
               <p className="section-desc">
-                从导入学生名单、快速筛选标注到导出分发，每一步都围绕高频操作做了极简打磨。
+                没有复杂设置，不用注册登录，打开电脑里的照片文件夹就能开始。
               </p>
             </div>
 
@@ -109,49 +89,33 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* Downloads */}
-        <DownloadSection />
-
-        {/* Changelog Preview */}
-        <section id="changelog" className="section">
+        {/* Compact install & update guide */}
+        <section id="guide" className="section">
           <div className="container">
-            <div className="section-head-row">
-              <div className="section-head">
-                <div className="eyebrow">更新日志</div>
-                <h2 className="section-title">最近版本动态</h2>
-                <p className="section-desc">
-                  每次发版均同步更新至官网与桌面端应用内更新弹窗。
-                </p>
-              </div>
-              <Link href="/changelog" className="btn btn-light btn-sm">
-                <span>查看全部记录</span>
-                <ArrowRightIcon size={15} />
-              </Link>
+            <div className="section-head">
+              <div className="eyebrow">安装说明</div>
+              <h2 className="section-title">下载后怎么安装和更新</h2>
             </div>
 
-            <div className="changelog-grid">
-              {recentLogs.map((entry, idx) => (
-                <article key={entry.version} className="changelog-card">
-                  <div className="changelog-head">
-                    <div className="changelog-version-wrap">
-                      <strong className="changelog-version">v{entry.version}</strong>
-                      {idx === 0 && <span className="latest-pill">最新</span>}
-                    </div>
-                    <span className="changelog-date">{entry.date}</span>
-                  </div>
-                  <p className="changelog-summary">{entry.summary}</p>
-                  <ul className="changelog-items">
-                    {entry.items.map((item, i) => (
-                      <li key={i}>
-                        <span className={`tag-badge tag-${item.type}`}>
-                          {CHANGELOG_LABELS[item.type]}
-                        </span>
-                        <span>{item.text}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </article>
-              ))}
+            <div className="install-tips">
+              <div className="tip-card">
+                <strong>Mac 电脑怎么选版本？</strong>
+                <p>
+                  点左上角苹果图标 →「关于本机」，看到 Apple M1/M2/M3/M4 选 <strong>Apple Silicon</strong>；看到 Intel 处理器选 <strong>Intel</strong>。打开下载的 <code>.dmg</code> 拖进「应用程序」即可。
+                </p>
+              </div>
+              <div className="tip-card">
+                <strong>Windows 电脑怎么安装？</strong>
+                <p>
+                  下载 <strong>Windows (64位)</strong> 安装包，双击按提示下一步就能装好。数据保存在你自己的电脑上，升级或重装都不会丢照片和标注。
+                </p>
+              </div>
+              <div className="tip-card">
+                <strong>以后有新版本怎么升级？</strong>
+                <p>
+                  打开软件左下角「系统设置 → 检查更新」，有新版本时直接点下载并重启即可完成升级，不用重新跑来网站找安装包。
+                </p>
+              </div>
             </div>
           </div>
         </section>
@@ -161,17 +125,17 @@ export default function HomePage() {
           <div className="container">
             <div className="section-head">
               <div className="eyebrow">开源与反馈</div>
-              <h2 className="section-title">欢迎随时交流与提出建议</h2>
+              <h2 className="section-title">有问题随时找我反馈</h2>
               <p className="section-desc">
-                班照通正在持续打磨与筹备开源，你的每一条真实使用反馈都会帮助它变得更好用。
+                如果安装、使用中遇到任何问题，或者有觉得顺手的新点子，欢迎发邮件或到 GitHub 告诉我。
               </p>
             </div>
 
             <div className="contact-grid">
               <article className="contact-card">
-                <h3>GitHub 开源仓库</h3>
+                <h3>GitHub 仓库与历史版本</h3>
                 <p>
-                  我们后续会将完整代码开源维护，欢迎关注仓库动态、点亮 Star，或者在 Issues 中提交 bug 反馈与新功能想法。
+                  项目后续会逐步开源维护，所有安装包和版本记录也会同步保留在 GitHub Releases，欢迎关注或提交问题反馈。
                 </p>
                 <div className="contact-actions">
                   <a
@@ -181,34 +145,26 @@ export default function HomePage() {
                     className="btn btn-dark btn-sm"
                   >
                     <GithubIcon size={16} />
-                    <span>访问 GitHub 仓库</span>
+                    <span>访问 GitHub</span>
                   </a>
-                  <a
-                    href={RELEASE_META.releasesUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="btn btn-light btn-sm"
-                  >
-                    查看 Releases
-                  </a>
+                  <ChangelogButton className="btn btn-light btn-sm">
+                    查看更新日志
+                  </ChangelogButton>
                 </div>
               </article>
 
-              <article className="contact-card wechat-card">
-                <div className="wechat-qr-box">
-                  <img
-                    src="/wechat-qr.jpg"
-                    alt="班照通作者微信二维码（Keylen）"
-                    width={144}
-                    height={192}
-                  />
-                </div>
-                <div className="wechat-info">
-                  <h3>添加作者微信</h3>
-                  <p>
-                    如果你在使用中遇到安装、更新或标注问题，或有希望支持的新场景，欢迎微信扫码直接联系我反馈。
-                  </p>
-                  <p className="changelog-date">作者：Keylen</p>
+              <article className="contact-card">
+                <h3>联系邮箱</h3>
+                <p>
+                  遇到安装报错、标注异常，或者有希望新增的小功能，欢迎直接发邮件交流，附上版本号和系统类型能更快帮你定位。
+                </p>
+                <div className="contact-actions">
+                  <a
+                    href={`mailto:${RELEASE_META.supportEmail}`}
+                    className="btn btn-dark btn-sm"
+                  >
+                    <span>发送邮件 · {RELEASE_META.supportEmail}</span>
+                  </a>
                 </div>
               </article>
             </div>
@@ -220,7 +176,7 @@ export default function HomePage() {
           <div className="container">
             <div className="section-head">
               <div className="eyebrow">常见问题</div>
-              <h2 className="section-title">使用前你可能关心的问题</h2>
+              <h2 className="section-title">你可能想问的几个问题</h2>
             </div>
 
             <div className="faq-list">
@@ -238,12 +194,13 @@ export default function HomePage() {
       <footer className="site-footer">
         <div className="container footer-inner">
           <div>
-            © {new Date().getFullYear()} 班照通 (bzt.kkobj.xyz) · 当前版本 v{RELEASE_META.version}
+            © {new Date().getFullYear()} 班照通 (bzt.kkobj.xyz) · v{RELEASE_META.version}
           </div>
           <div className="footer-links">
-            <Link href="/#features">功能特性</Link>
-            <Link href="/#download">下载安装</Link>
-            <Link href="/changelog">更新日志</Link>
+            <Link href="/#features">功能介绍</Link>
+            <Link href="/#download">立即下载</Link>
+            <ChangelogButton className="footer-link-btn">更新日志</ChangelogButton>
+            <a href={`mailto:${RELEASE_META.supportEmail}`}>{RELEASE_META.supportEmail}</a>
             <a href="/latest.json">更新清单</a>
             <a
               href={RELEASE_META.githubUrl}
@@ -255,6 +212,6 @@ export default function HomePage() {
           </div>
         </div>
       </footer>
-    </>
+    </ChangelogProvider>
   );
 }

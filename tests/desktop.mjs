@@ -62,6 +62,7 @@ try {
   });
   await page.goto('http://desktop.test/');
   await page.waitForSelector('.photo-card', { timeout: 5000 });
+  assert.equal(await page.locator('.topbar .back').count(), 0, '无历史记录时不应显示返回按钮');
   const card = page.locator('.photo-card').first();
   assert.equal(await card.locator('.no-tags').innerText(), '未标记');
   assert.equal(await card.locator('.photo-meta').count(), 0);
@@ -112,6 +113,7 @@ try {
   ]);
   await page.keyboard.press('Escape');
   await page.getByText('班级管理', { exact: true }).click();
+  await page.locator('.topbar .back').waitFor({ timeout: 3000 });
   await page.setViewportSize({ width: 520, height: 800 });
   const classList = page.getByRole('navigation', { name: '班级列表' });
   await classList.getByText('小二班').click({ timeout: 3000 });
@@ -155,13 +157,16 @@ try {
   assert.match(await page.locator('.version-badge').innerText(), /^v\d+\.\d+\.\d+/);
   assert(await page.getByRole('button', { name: /bzt\.kkobj\.xyz/ }).isVisible());
   assert(await page.getByRole('button', { name: /GitHub 开源仓库/ }).isVisible());
+  assert(await page.getByText('uunemail@qq.com').isVisible());
   const qrLoaded = await page.locator('img.wechat-qr-img').evaluate((img) => img.complete && img.naturalWidth > 0);
   assert(qrLoaded, '微信二维码图片未成功加载');
   await page.setViewportSize({ width: 520, height: 800 });
   const settingsOverflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   assert(settingsOverflow <= 1, `窄窗口设置页存在横向溢出: ${settingsOverflow}px`);
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.getByRole('button', { name: '退出应用' }).click();
+  const exitBtn = page.getByRole('button', { name: '退出应用' });
+  assert(await exitBtn.evaluate((el) => el.classList.contains('destructive')), '退出应用按钮应为红色样式');
+  await exitBtn.click();
   await page.getByRole('alertdialog').getByText('取消').click();
   await page.getByText('全部重置').click();
   await page.getByText('重置所选数据').click();

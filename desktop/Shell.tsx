@@ -22,8 +22,10 @@ export function Shell() {
   const location = useLocation();
   const navigate = useNavigate();
 
+  const canGoBack = (window.history.state?.idx ?? 0) > 0;
+
   const back = useCallback(() => {
-    if (window.history.state?.idx > 0) navigate(-1);
+    if ((window.history.state?.idx ?? 0) > 0) navigate(-1);
     else navigate('/', { replace: true });
   }, [navigate]);
 
@@ -100,14 +102,14 @@ export function Shell() {
         ((event.metaKey && event.key === '[') || (event.altKey && event.key === 'ArrowLeft')) &&
         !typing
       ) {
-        if (!window.history.state?.idx && location.pathname === '/') return;
+        if (!canGoBack) return;
         event.preventDefault();
         back();
       }
     }
     window.addEventListener('keydown', handleShortcut);
     return () => window.removeEventListener('keydown', handleShortcut);
-  }, [back, location.pathname]);
+  }, [back, canGoBack]);
 
   const fallback = <LoadingState variant="page" />;
 
@@ -122,17 +124,18 @@ export function Shell() {
         onToggleCollapse={() => setCollapsed((v) => !v)}
       />
       <main>
-        <header className="topbar">
-          <button
-            className="text-button back"
-            title="返回（⌘[）"
-            disabled={!window.history.state?.idx && location.pathname === '/'}
-            onClick={back}
-          >
-            <Icon name="back" size={16} />
-            <span>返回</span>
-          </button>
-        </header>
+        {canGoBack && (
+          <header className="topbar">
+            <button
+              className="text-button back"
+              title="返回（⌘[）"
+              onClick={back}
+            >
+              <Icon name="back" size={16} />
+              <span>返回</span>
+            </button>
+          </header>
+        )}
         {error && <FeedbackDialog title="操作失败" message={error} onClose={() => setError('')} />}
         {!loading && (
           <Suspense fallback={fallback}>

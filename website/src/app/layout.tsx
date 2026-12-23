@@ -11,21 +11,20 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL(RELEASE_META.siteUrl),
   title: {
-    default: '班照通 — 专为老师打造的本地班级照片整理与标注工具',
+    default: '班照通 — 班级活动照片整理归类小工具',
     template: '%s | 班照通',
   },
   description:
-    '班照通是一款专为幼儿园与中小学老师打造的免费桌面软件。纯本地离线存储保护学生隐私，支持拼音首字母秒级标注、合照多人归档、一键去水印及签名在线自动更新，支持 macOS 与 Windows。',
+    '专为学校老师打造的班级活动照片整理归类小工具。选好照片点一下学生名字，合照自动分给对应的每个孩子，一键导出按学生分好的文件夹。纯本地运行，支持 macOS 与 Windows。',
   keywords: [
     '班照通',
     '班级照片整理',
     '学生照片归档',
     '幼儿园照片分类',
-    '照片标注工具',
-    '拼音搜索照片',
-    '照片去水印',
-    '本地相册管理',
-    '教师效率工具',
+    '活动照片整理工具',
+    '班级合照分发',
+    '老师实用工具',
+    '本地相册整理',
   ],
   authors: [{ name: 'Keylen (BiscuitCoder)', url: RELEASE_META.githubUrl }],
   creator: 'BiscuitCoder',
@@ -38,24 +37,24 @@ export const metadata: Metadata = {
     locale: 'zh_CN',
     url: RELEASE_META.siteUrl,
     siteName: '班照通',
-    title: '班照通 — 专为老师打造的本地班级照片整理与标注工具',
+    title: '班照通 — 拍完几百张班级活动照，一键按学生分好文件夹',
     description:
-      '纯本地高速图库管理、拼音首字母快速标注、合照自动按学生归档、内置去水印与在线更新。免费支持 macOS 与 Windows。',
+      '专为学校老师打造的班级活动照片整理归类小工具。纯本地运行保护隐私，免费支持 macOS 与 Windows。',
     images: [
       {
-        url: '/icon.svg',
-        width: 512,
-        height: 512,
-        alt: '班照通应用图标',
+        url: '/desktop-preview.png',
+        width: 2560,
+        height: 1680,
+        alt: '班照通桌面端主界面预览',
       },
     ],
   },
   twitter: {
-    card: 'summary',
-    title: '班照通 — 本地班级照片整理与标注工具',
+    card: 'summary_large_image',
+    title: '班照通 — 班级活动照片整理归类小工具',
     description:
-      '纯本地离线保护学生隐私，拼音秒选学生、一键按学生导出归档文件夹，免费支持 macOS & Windows。',
-    images: ['/icon.svg'],
+      '拍完几百张班级活动照，点一下学生名字，一键按学生分好文件夹。支持 macOS & Windows。',
+    images: ['/desktop-preview.png'],
   },
   robots: {
     index: true,

@@ -31,6 +31,7 @@ export interface ReleaseMeta {
   siteUrl: string;
   githubUrl: string;
   releasesUrl: string;
+  supportEmail: string;
   downloads: DownloadEntry[];
   changelog: ChangelogEntry[];
 }

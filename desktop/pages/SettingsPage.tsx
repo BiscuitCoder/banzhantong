@@ -14,9 +14,19 @@ import {
   openExternalUrl,
   RELEASES_URL,
   restartApp,
+  SUPPORT_EMAIL,
   WEBSITE_URL,
   type Update,
 } from '../updater';
+
+function MailIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <path d="m3 7 9 6 9-6" />
+    </svg>
+  );
+}
 
 function GithubIcon() {
   return (
@@ -239,21 +249,6 @@ export default function SettingsPage({
           <button className="quiet-button" onClick={() => setChangelogOpen(true)}>
             更新日志
           </button>
-          <button
-            className="text-button"
-            disabled={busy || updateStatus === 'downloading'}
-            onClick={async () => {
-              if (await ask({
-                title: '退出班照通？',
-                message: '退出会中断正在进行的任务。想保留当前进度，可以点击窗口关闭按钮最小化。',
-                action: '退出应用',
-              })) {
-                await exit(0).catch((error) => setError(String(error)));
-              }
-            }}
-          >
-            退出应用
-          </button>
           {updateStatus === 'available' && (
             <button
               className="text-button"
@@ -366,7 +361,7 @@ export default function SettingsPage({
         <div className="settings-intro">
           <h2>反馈与交流</h2>
           <p className="muted-copy">
-            欢迎使用班照通！项目后续将持续开源维护，如果你在使用中有任何意见、功能建议或遇到问题，欢迎扫码添加作者微信直接反馈，也可以在 GitHub 提交 Issue。
+            欢迎使用班照通！项目后续将持续开源维护，如果你在使用中有任何意见、功能建议或遇到问题，欢迎扫码添加作者微信、发送邮件，或在 GitHub 提交 Issue。
           </p>
         </div>
         <div className="feedback-body">
@@ -380,6 +375,24 @@ export default function SettingsPage({
             <span className="wechat-qr-caption">微信扫码添加作者（点击放大）</span>
           </button>
           <div className="feedback-side">
+            <div className="feedback-email-row">
+              <MailIcon />
+              <span className="feedback-email-text">{SUPPORT_EMAIL}</span>
+              <button
+                type="button"
+                className="text-button feedback-copy-btn"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(SUPPORT_EMAIL);
+                    notify(`已复制邮箱 ${SUPPORT_EMAIL}`);
+                  } catch {
+                    notify(`联系邮箱：${SUPPORT_EMAIL}`);
+                  }
+                }}
+              >
+                复制
+              </button>
+            </div>
             <div className="feedback-actions-group">
               <button
                 type="button"
@@ -437,6 +450,31 @@ export default function SettingsPage({
             onClick={() => reset('prepare')}
           >
             重置所选数据
+          </button>
+        </div>
+      </section>
+
+      <section className="panel settings-panel exit-panel">
+        <div className="exit-row">
+          <div className="exit-copy">
+            <h2>退出应用</h2>
+            <p className="muted-copy">关闭并完全退出班照通。如需保留当前进度，点击窗口关闭按钮可最小化到后台。</p>
+          </div>
+          <button
+            type="button"
+            className="primary-button destructive exit-button"
+            disabled={busy || updateStatus === 'downloading'}
+            onClick={async () => {
+              if (await ask({
+                title: '退出班照通？',
+                message: '退出会中断正在进行的任务。想保留当前进度，可以点击窗口关闭按钮最小化。',
+                action: '退出应用',
+              })) {
+                await exit(0).catch((error) => setError(String(error)));
+              }
+            }}
+          >
+            退出应用
           </button>
         </div>
       </section>

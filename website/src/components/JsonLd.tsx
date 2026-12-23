@@ -11,10 +11,10 @@ export function JsonLd() {
     softwareVersion: RELEASE_META.version,
     datePublished: RELEASE_META.releasedAt,
     description:
-      '专为幼儿园与中小学老师打造的本地班级照片整理、拼音快速标注、AI去水印与按学生自动归档桌面工具。',
+      '专为学校老师打造的班级活动照片整理归类工具。选好照片点一下学生名字，合照自动分给对应的每个孩子，直接按学生导出文件夹。',
     url: RELEASE_META.siteUrl,
     downloadUrl: `${RELEASE_META.siteUrl}/#download`,
-    softwareHelp: `${RELEASE_META.siteUrl}/changelog`,
+    softwareHelp: RELEASE_META.siteUrl,
     isAccessibleForFree: true,
     offers: {
       '@type': 'Offer',
