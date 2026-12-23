@@ -200,6 +200,61 @@ fn safe(name: &str) -> String {
         s.into()
     }
 }
+pub fn remove_export_files(record: &Value) -> Result<()> {
+    let dir = Path::new(record["path"].as_str().context("缺少导出路径")?);
+    if !dir.try_exists()? {
+        return Ok(());
+    }
+    let expected = format!(
+        "{}-{}",
+        safe(record["name"].as_str().unwrap_or_default()),
+        record["id"].as_str().unwrap_or_default()
+    );
+    ensure!(
+        dir.file_name() == Some(expected.as_ref()) && !dir.is_symlink(),
+        "导出目录已变更"
+    );
+    let listing = dir.join("归档清单.json");
+    let bytes = fs::read(&listing).context("无法读取归档清单，请手动检查导出目录")?;
+    ensure!(
+        record["manifest"] == digest(&bytes),
+        "归档清单已更改，无法安全删除"
+    );
+    let root = dir.canonicalize()?;
+    let mut files = vec![];
+    let mut folders = HashSet::from([dir.to_owned()]);
+    // Validate every copy before deleting any files. Never recursively remove user additions.
+    for entry in serde_json::from_slice::<Vec<Value>>(&bytes)? {
+        let file = dir.join(entry["path"].as_str().context("归档路径无效")?);
+        if !file.try_exists()? {
+            continue;
+        }
+        ensure!(
+            file.canonicalize()? == root.join(file.strip_prefix(dir)?)
+                && entry["digest"] == digest(&read(&file)?),
+            "导出文件已更改，请手动检查：{}",
+            file.display()
+        );
+        folders.extend(
+            file.ancestors()
+                .skip(1)
+                .take_while(|p| *p != dir)
+                .map(Path::to_owned),
+        );
+        files.push(file);
+    }
+    for file in files {
+        fs::remove_file(file)?;
+    }
+    fs::remove_file(listing)?;
+    let mut folders: Vec<_> = folders.into_iter().collect();
+    folders.sort_by_key(|p| std::cmp::Reverse(p.components().count()));
+    for folder in folders {
+        let _ = fs::remove_dir(folder);
+    }
+    Ok(())
+}
+
 impl Library {
     pub fn prune(&self) -> Result<()> {
         let mut stmt = self.db.prepare("SELECT 1 FROM photos WHERE processed=?")?;

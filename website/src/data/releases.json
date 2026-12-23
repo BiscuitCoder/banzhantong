@@ -1,5 +1,5 @@
 {
-  "version": "2.0.4",
+  "version": "2.0.5",
   "releasedAt": "2026-12-23",
   "siteUrl": "https://f.kkobj.xyz",
   "githubUrl": "https://github.com/BiscuitCoder/zhaopianfenfen",
@@ -38,6 +38,17 @@
     }
   ],
   "changelog": [
+    {
+      "version": "2.0.5",
+      "date": "2026-12-23",
+      "summary": "删除导出记录时，可同时删除本次导出的文件。",
+      "items": [
+        {
+          "type": "feat",
+          "text": "默认保留导出文件，勾选后删除本次导出的副本和归档清单，保留相册原图。"
+        }
+      ]
+    },
     {
       "version": "2.0.4",
       "date": "2026-12-23",

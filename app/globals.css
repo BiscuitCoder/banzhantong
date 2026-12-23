@@ -1607,6 +1607,8 @@ h1,.brand>span:last-child,.import-illustration>span{
 .feedback-actions button{min-width:80px;padding:9px 16px;border-radius:8px;font-size:14px}
 .feedback-actions button:first-child:not(.primary-button){background:transparent;border:1px solid #ced9d1}
 .feedback-actions button:first-child:not(.primary-button):hover{background:var(--soft)}
+.delete-export-files{display:flex;align-items:center;gap:8px;margin-top:16px;color:var(--danger);cursor:pointer}
+.delete-export-files input{width:16px;height:16px;margin:0;accent-color:var(--danger)}
 .feedback-dialog.danger h2{color:var(--danger)}
 .feedback-dialog.danger .primary-button{background:var(--danger);border-color:var(--danger)}
 .feedback-dialog.danger .primary-button:hover{background:#873328}

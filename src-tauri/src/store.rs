@@ -309,6 +309,11 @@ impl Library {
                 .spawn()?;
             }
             ("DELETE", ["exports", id]) => {
+                if b["deleteFiles"] == true {
+                    let value: String =
+                        db.query_row("SELECT value FROM exports WHERE id=?", [id], |r| r.get(0))?;
+                    crate::files::remove_export_files(&serde_json::from_str(&value)?)?;
+                }
                 db.execute("DELETE FROM exports WHERE id=?", [id])?;
             }
             ("POST", ["reset", op]) => return self.reset_data(op, b),

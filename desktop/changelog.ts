@@ -21,6 +21,14 @@ export const CHANGELOG_LABELS: Record<ChangelogItemType, string> = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '2.0.5',
+    date: '2026-12-23',
+    summary: '删除导出记录时，可同时删除本次导出的文件。',
+    items: [
+      { type: 'feat', text: '默认保留导出文件，勾选后删除本次导出的副本和归档清单，保留相册原图。' },
+    ],
+  },
+  {
     version: '2.0.4',
     date: '2026-12-23',
     summary: '班照通正式更名为「照片分分」，全面泛化分组与成员管理，启用全新图标、官网与独立仓库。',

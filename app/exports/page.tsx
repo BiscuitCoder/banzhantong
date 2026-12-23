@@ -49,12 +49,19 @@ export default function ExportHistory() {
   }
 
   async function removeRecord(row: ExportRecord, name: string) {
+    let deleteFiles = false;
     if (
       !(await ask({
         title: '删除导出记录？',
         action: '确认删除',
         danger: true,
-        message: `仅从记录列表中移除「${name}」，已导出的文件夹会保留。`,
+        message: <>
+          将移除「{name}」的这条导出记录，保留相册原图。
+          <label className="delete-export-files">
+            <input type="checkbox" onChange={event => { deleteFiles = event.currentTarget.checked; }}/>
+            同时永久删除本次导出的文件
+          </label>
+        </>,
       }))
     ) {
       return;
@@ -62,7 +69,7 @@ export default function ExportHistory() {
     setBusy(true);
     setError('');
     try {
-      await api(`exports/${row.id}`, {}, 'DELETE');
+      await api(`exports/${row.id}`, { deleteFiles }, 'DELETE');
       setRevision((n) => n + 1);
     } catch (e) {
       setError((e as Error).message);

@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 
-type Feedback = { title: string; message: string; danger?: boolean };
+type Feedback = { title: string; message: React.ReactNode; danger?: boolean };
 type Confirmation = Feedback & { action: string };
 
 export function FeedbackDialog({ title, message, danger, action, onClose }: Feedback & {
