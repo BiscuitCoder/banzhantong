@@ -4,3 +4,18 @@
 @use "styles/cards";
 @use "styles/pages";
 @use "styles/modals";
+
+body {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+input,
+textarea,
+[contenteditable="true"],
+.feedback-email-text,
+.feedback-dialog > p,
+.update-card.is-error > strong {
+  -webkit-user-select: text;
+  user-select: text;
+}

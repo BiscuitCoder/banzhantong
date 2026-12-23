@@ -65,6 +65,7 @@ try {
   assert.equal(await page.locator('.topbar .back').count(), 0, '无历史记录时不应显示返回按钮');
   const card = page.locator('.photo-card').first();
   assert.equal(await card.locator('.no-tags').innerText(), '未标记');
+  assert.equal(await card.locator('.no-tags').evaluate(el => getComputedStyle(el).userSelect), 'none');
   assert.equal(await card.locator('.photo-meta').count(), 0);
   await card.locator('.photo-surface').click();
   assert.deepEqual(await card.locator('.photo-meta span').allTextContents(), ['运动会合照.jpg', 'ID 0']);
@@ -131,6 +132,7 @@ try {
   await page.getByRole('alertdialog').getByText('取消').click();
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.getByText('添加学生', { exact: true }).click();
+  assert.equal(await page.locator('textarea').evaluate(el => getComputedStyle(el).userSelect), 'text');
   await page.locator('textarea').fill('甲 乙,丙；丁\n戊、己\t庚|辛，小雨');
   assert.equal(await page.locator('.names input').count(), 9);
   assert(await page.getByText('确认添加').isDisabled());
