@@ -132,8 +132,9 @@ function cmdPrepare(version) {
   console.log(`  git add package.json src-tauri/tauri.conf.json src-tauri/Cargo.toml release-meta.json desktop/changelog.ts website/src/data/releases.json`);
   console.log(`  git commit -m "release: v${version}"`);
   console.log(`  git tag desktop-v${version}`);
-  console.log(`  git push origin main --tags`);
-  console.log('\n等待 GitHub Actions 完成构建并发布 Release 后，再运行：');
+  console.log(`  git push origin master --tags`);
+  console.log('\n推送标签后，GitHub Actions 会自动打包签名、发布 Release，并自动同步产物到 website/public/ 推送至 master，触发 Cloudflare Workers 部署。');
+  console.log('如需在本地手动同步产物，也可在 Release 完成后运行：');
   console.log(`  npm run release:sync -- ${version}`);
 }
 
@@ -201,12 +202,62 @@ function collectLocalBundles(stagingDir) {
   }
 }
 
+function matchUpdaterPlatformKey(filename) {
+  const lower = filename.toLowerCase();
+  if (lower.endsWith('.app.tar.gz')) {
+    if (lower.includes('aarch64') || lower.includes('arm64')) {
+      return 'darwin-aarch64';
+    }
+    if (lower.includes('x64') || lower.includes('x86_64')) {
+      return 'darwin-x86_64';
+    }
+  }
+  if ((lower.endsWith('.exe') && lower.includes('setup')) || lower.endsWith('.nsis.zip')) {
+    return 'windows-x86_64';
+  }
+  return '';
+}
+
+function synthesizeLatestJson(stagingDir, version, meta, siteUrl) {
+  const changelogEntry = Array.isArray(meta.changelog)
+    ? meta.changelog.find((e) => e.version === version)
+    : undefined;
+  const notes = changelogEntry?.summary || `班照通 v${version}`;
+  const platforms = {};
+
+  for (const file of fs.readdirSync(stagingDir)) {
+    const key = matchUpdaterPlatformKey(file);
+    if (!key) continue;
+    const sigPath = path.join(stagingDir, `${file}.sig`);
+    if (!fs.existsSync(sigPath)) continue;
+    if (!fs.existsSync(path.join(UPDATES_DIR, file))) continue;
+    const signature = fs.readFileSync(sigPath, 'utf8').trim();
+    if (!signature) continue;
+    platforms[key] = {
+      signature,
+      url: `${siteUrl}/updates/${file}`,
+    };
+  }
+
+  if (Object.keys(platforms).length === 0) {
+    throw new Error(`未在 Release 产物中找到任何带 .sig 签名的更新包，无法生成 latest.json。`);
+  }
+
+  return {
+    version,
+    notes,
+    pub_date: new Date().toISOString(),
+    platforms,
+  };
+}
+
 function cmdSync(args) {
   const version = args.find((a) => !a.startsWith('--'));
   const localBuild = args.includes('--local-build');
+  const noBuild = args.includes('--no-build');
 
   if (!version || !SEMVER_RE.test(version)) {
-    throw new Error('请提供合法的版本号，例如: npm run release:sync -- 2.0.2 [--local-build]');
+    throw new Error('请提供合法的版本号，例如: npm run release:sync -- 2.0.2 [--local-build] [--no-build]');
   }
 
   const meta = readJson(META_PATH);
@@ -229,9 +280,6 @@ function cmdSync(args) {
 
     const files = fs.readdirSync(stagingDir);
     const latestFile = path.join(stagingDir, 'latest.json');
-    if (!fs.existsSync(latestFile)) {
-      throw new Error(`Release ${tag} 中未找到 latest.json，请确认 GitHub Actions 是否启用 includeUpdaterJson。`);
-    }
 
     cleanDirExceptGitkeep(DOWNLOADS_DIR);
     cleanDirExceptGitkeep(UPDATES_DIR);
@@ -253,18 +301,24 @@ function cmdSync(args) {
       }
     }
 
-    // Rewrite latest.json URLs to point to official site while preserving original signatures verbatim.
-    const latest = readJson(latestFile);
-    if (latest.platforms && typeof latest.platforms === 'object') {
-      for (const [key, info] of Object.entries(latest.platforms)) {
-        if (!info || typeof info !== 'object' || !info.url) continue;
-        const urlPathname = new URL(info.url).pathname;
-        const fileName = decodeURIComponent(path.basename(urlPathname));
-        if (!fs.existsSync(path.join(UPDATES_DIR, fileName))) {
-          throw new Error(`latest.json 平台 ${key} 引用的更新包 ${fileName} 不在下载产物中`);
+    let latest;
+    if (fs.existsSync(latestFile)) {
+      // Rewrite latest.json URLs to point to official site while preserving original signatures verbatim.
+      latest = readJson(latestFile);
+      if (latest.platforms && typeof latest.platforms === 'object') {
+        for (const [key, info] of Object.entries(latest.platforms)) {
+          if (!info || typeof info !== 'object' || !info.url) continue;
+          const urlPathname = new URL(info.url).pathname;
+          const fileName = decodeURIComponent(path.basename(urlPathname));
+          if (!fs.existsSync(path.join(UPDATES_DIR, fileName))) {
+            throw new Error(`latest.json 平台 ${key} 引用的更新包 ${fileName} 不在下载产物中`);
+          }
+          info.url = `${siteUrl}/updates/${fileName}`;
         }
-        info.url = `${siteUrl}/updates/${fileName}`;
       }
+    } else {
+      console.log(`Release ${tag} 中未找到 latest.json，正在根据更新包与 .sig 签名文件自动生成...`);
+      latest = synthesizeLatestJson(stagingDir, version, meta, siteUrl);
     }
     writeJson(LATEST_JSON_PATH, latest);
 
@@ -284,14 +338,16 @@ function cmdSync(args) {
     writeJson(META_PATH, meta);
     syncData();
 
-    console.log('\n正在验证官网静态构建...');
-    execFileSync('npm', ['--prefix', 'website', 'run', 'build'], { cwd: ROOT, stdio: 'inherit' });
+    if (!noBuild) {
+      console.log('\n正在验证官网静态构建...');
+      execFileSync('pnpm', ['--dir', 'website', 'run', 'build'], { cwd: ROOT, stdio: 'inherit' });
+    }
 
     console.log(`\n同步完成！v${version} 的安装包与签名更新包已写入 website/public/：`);
     console.log(`  - 清单文件: website/public/latest.json -> ${siteUrl}/latest.json`);
     console.log(`  - 更新包目录: website/public/updates/`);
     console.log(`  - 安装包目录: website/public/downloads/`);
-    console.log('\n请检查改动后提交并推送，Cloudflare Pages 将自动部署官网与更新源。');
+    console.log('\n请检查改动后提交并推送，Cloudflare Workers 将自动部署官网与更新源。');
   } finally {
     fs.rmSync(stagingDir, { recursive: true, force: true });
   }
@@ -301,10 +357,10 @@ function printHelp() {
   console.log(`班照通本地发版脚本 (scripts/release.mjs)
 
 用法：
-  node scripts/release.mjs prepare <version>             同步版本号与更新日志到桌面端与官网
-  node scripts/release.mjs sync <version> [--local-build] 从 GitHub Release 拉取产物写入 website/public/ 并重写 latest.json
-  node scripts/release.mjs sync-data                     仅根据 release-meta.json 重新生成 desktop/changelog.ts 与 website/src/data/releases.json
-  node scripts/release.mjs --help                        显示帮助信息
+  node scripts/release.mjs prepare <version>                        同步版本号与更新日志到桌面端与官网
+  node scripts/release.mjs sync <version> [--local-build] [--no-build] 从 GitHub Release 拉取产物写入 website/public/ 并重写 latest.json
+  node scripts/release.mjs sync-data                                仅根据 release-meta.json 重新生成 desktop/changelog.ts 与 website/src/data/releases.json
+  node scripts/release.mjs --help                                   显示帮助信息
 `);
 }
 

@@ -11,30 +11,30 @@
       "label": "macOS (Apple Silicon)",
       "arch": "M1 / M2 / M3 / M4",
       "requirement": "macOS 11.0 及以上",
-      "filename": "",
-      "sitePath": "",
-      "sizeBytes": 0,
-      "githubUrl": "https://github.com/BiscuitCoder/banzhantong/releases/latest"
+      "filename": "_2.0.1_aarch64.dmg",
+      "sitePath": "/downloads/_2.0.1_aarch64.dmg",
+      "sizeBytes": 5779735,
+      "githubUrl": "https://github.com/BiscuitCoder/banzhantong/releases/download/desktop-v2.0.1/_2.0.1_aarch64.dmg"
     },
     {
       "id": "macos-x64",
       "label": "macOS (Intel)",
       "arch": "x86_64",
       "requirement": "macOS 11.0 及以上",
-      "filename": "",
-      "sitePath": "",
-      "sizeBytes": 0,
-      "githubUrl": "https://github.com/BiscuitCoder/banzhantong/releases/latest"
+      "filename": "_2.0.1_x64.dmg",
+      "sitePath": "/downloads/_2.0.1_x64.dmg",
+      "sizeBytes": 5928244,
+      "githubUrl": "https://github.com/BiscuitCoder/banzhantong/releases/download/desktop-v2.0.1/_2.0.1_x64.dmg"
     },
     {
       "id": "windows-x64",
       "label": "Windows (64-bit)",
       "arch": "x64 安装包 (.exe)",
       "requirement": "Windows 10 / 11",
-      "filename": "",
-      "sitePath": "",
-      "sizeBytes": 0,
-      "githubUrl": "https://github.com/BiscuitCoder/banzhantong/releases/latest"
+      "filename": "_2.0.1_x64-setup.exe",
+      "sitePath": "/downloads/_2.0.1_x64-setup.exe",
+      "sizeBytes": 3809680,
+      "githubUrl": "https://github.com/BiscuitCoder/banzhantong/releases/download/desktop-v2.0.1/_2.0.1_x64-setup.exe"
     }
   ],
   "changelog": [
