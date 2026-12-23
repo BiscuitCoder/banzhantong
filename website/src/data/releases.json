@@ -13,7 +13,7 @@
       "requirement": "macOS 11.0 及以上",
       "filename": "ZhaoPianFenFen-2.0.6-macOS-AppleSilicon.dmg",
       "sitePath": "/downloads/ZhaoPianFenFen-2.0.6-macOS-AppleSilicon.dmg",
-      "sizeBytes": 5627510,
+      "sizeBytes": 5554092,
       "githubUrl": "https://github.com/BiscuitCoder/zhaopianfenfen/releases/download/desktop-v2.0.6/ZhaoPianFenFen-2.0.6-darwin-aarch64.dmg"
     },
     {
@@ -23,7 +23,7 @@
       "requirement": "macOS 11.0 及以上",
       "filename": "ZhaoPianFenFen-2.0.6-macOS-Intel.dmg",
       "sitePath": "/downloads/ZhaoPianFenFen-2.0.6-macOS-Intel.dmg",
-      "sizeBytes": 5774059,
+      "sizeBytes": 5874924,
       "githubUrl": "https://github.com/BiscuitCoder/zhaopianfenfen/releases/download/desktop-v2.0.6/ZhaoPianFenFen-2.0.6-darwin-x64.dmg"
     },
     {
