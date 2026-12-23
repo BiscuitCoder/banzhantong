@@ -1,19 +1,19 @@
 {
-  "version": "2.0.2",
-  "notes": "接入官网高速更新源，优化系统设置与新建相册体验。",
-  "pub_date": "2026-12-23T13:19:31.107Z",
+  "version": "2.0.4",
+  "notes": "班照通正式更名为「照片分分」，全面泛化分组与成员管理，启用全新图标、官网与独立仓库。",
+  "pub_date": "2026-12-23T14:47:47.058Z",
   "platforms": {
-    "windows-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSQ1RTUlhZS2k4dDIwQmx1bU9HQTcxTGFmVjNOY0ErQ1JWUEk1NkZNVkR6TTlmb1QxUkQ0R0tKNHVTSXlJc2F6ZzBQYk9lT2VodGY2UTdwWFhMMGtrSmRudlR2QWNiN0FZPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MDMxNzgzCWZpbGU654+t54Wn6YCaXzIuMC4yX3g2NC1zZXR1cC5leGUJdmVyc2lvbjoyLjAuMgpKbG5TclZLRzNqUTJvVXpXVkJxeFI0ZU1vdURkVi8ydXkvSUw2TVE1aXJIbmVreDFDUHVGaXJRTnc0a1M4bm8wOS9DK1pDcWUxa2JDUmlMM09DU2dEQT09Cg==",
-      "url": "https://f.kkobj.xyz/updates/_2.0.2_x64-setup.exe"
-    },
     "darwin-aarch64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSQ1RTUlhZS2k4dDZFcUF6bWlTN3hQUEQxUDM4dHdiNVZMM1VtYWlOV3BnalNIc284VVNVNStGMnpub1B5Mlc5UDNJdktreVlZcUtyQWdabE9UN2NwZ09mem9WQ2FaMGdVPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MDMxNzAxCWZpbGU654+t54Wn6YCaLmFwcC50YXIuZ3oJdmVyc2lvbjoyLjAuMgpENmg2SEgyeUtBVFZ1TytrVW5La2srWmkyWWwzaEJrYmEvb1FzS1RlaVZ5L24zbVFEdkpjQjhzaHBIUjUvSEdBNmZpbUtpL3ZwMW10Rnk4ODRpVGlCZz09Cg==",
-      "url": "https://f.kkobj.xyz/updates/_aarch64.app.tar.gz"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSQ1RTUlhZS2k4dDBCcW5iNm5hVk1zbmRUbnFOTlV6Z2hsMXJXTDY1VG0rUWFRSDNpUjFtcmV0L3VVNGo0eWtJYmZ4dzU0NUJXb3BnMld5ekJ3b1NMajdmMkdKdW50VkFzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MDM3MjYzCWZpbGU6Wmhhb1BpYW5GZW5GZW4tMi4wLjQtZGFyd2luLWFhcmNoNjQuYXBwLnRhci5negl2ZXJzaW9uOjIuMC40CnhUNVpNSmQ5REhqU3FkUVpHVW9hMXkrUFovQlplRGE3WldyZUJIRW9BTWZEM3Q4QmpicXJVMmZpemtYeWxDYlMxbmtBVzM1Q2p5L1JkYTJMUXVpckRnPT0K",
+      "url": "https://f.kkobj.xyz/updates/ZhaoPianFenFen-2.0.4-darwin-aarch64.app.tar.gz"
     },
     "darwin-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSQ1RTUlhZS2k4dHlDQUZIaUp1VHQ4bnJlQXBqbExJTmpRNitlUVBid3pDMlh6MzE3L09KczlsQ2xEaXlyNmIxamFIS2ZaVDkrVENVekdWNUlySWRvQlJ5OFNFdHNSMmdvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MDMxODk5CWZpbGU654+t54Wn6YCaLmFwcC50YXIuZ3oJdmVyc2lvbjoyLjAuMgpUcVJXTGhCMHV0Q1gyUnlqZExzVS8vaFNRdzIyZVhCZThvVERxMVgvL01RZzJyR00rby9zUjlPQWFjWkNoQmNQcDJkaXdYNzZHV0sycmtNY0lSOTFBQT09Cg==",
-      "url": "https://f.kkobj.xyz/updates/_x64.app.tar.gz"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSQ1RTUlhZS2k4dDhUem5ZSzlFK0l3U2FHMmlOcXhUS0FHdDZ0WlpPdEROaEdJZG5vSWFvbkFNUUtQT2YvMGZuUmhhcmRCTkUzYXlHREk3M3djbnlLVjh3WExrdlJmRkFNPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MDM3MjY0CWZpbGU6Wmhhb1BpYW5GZW5GZW4tMi4wLjQtZGFyd2luLXg2NC5hcHAudGFyLmd6CXZlcnNpb246Mi4wLjQKVlMvbTllYnRrTDVaTUk2U2dxQ0psSzNvK05qSDRDV1U3MktweU0wNnowL0J1RnY0U3c3djdpVlFXQkxTVks5S0R0dFB0REVZM2drcTdPM21WNURvQVE9PQo=",
+      "url": "https://f.kkobj.xyz/updates/ZhaoPianFenFen-2.0.4-darwin-x64.app.tar.gz"
+    },
+    "windows-x86_64": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSQ1RTUlhZS2k4dCtEUnJQRm52Y1lyczI5ZGtnT0lnNW9zQ2c5enRaRmVWRVc5WnFvbTc1bnY3cWdDWXpPWmZhOEM1dTdhUmJVQjhtK25MZ1BtalErcnJEcHRiR0pWbUFvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MDM3MTU2CWZpbGU654Wn54mH5YiG5YiGXzIuMC40X3g2NC1zZXR1cC5leGUJdmVyc2lvbjoyLjAuNAp0WTNZdkM0aE5kMkYxWDM0NXhVcWpETTBZTWozWG5ybFZ5MnFTazBxckVRdVNwTGY2VXF3dDhRYzZWTEM4VmdhRThuQ3p3ZFhuVlowVHdTc1pKWlREZz09Cg==",
+      "url": "https://f.kkobj.xyz/updates/ZhaoPianFenFen-2.0.4-windows-x64-setup.exe"
     }
   }
 }
