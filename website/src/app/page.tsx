@@ -20,8 +20,8 @@ const FEATURES = [
   },
   {
     index: '03',
-    title: '一键导出，一人一个文件夹',
-    desc: '点「导出相册」，软件自动按班级和学生建好文件夹，合照会分别放到每个被标记孩子的文件夹里，发家长超省心。',
+    title: '按姓名导出，一人一个文件夹',
+    desc: '点「导出相册」并选择保存位置，软件自动按班级和姓名建好文件夹，合照会分别放到每个被标记孩子的文件夹里，发家长超省心。',
   },
   {
     index: '04',
@@ -51,12 +51,12 @@ export default function HomePage() {
                 <span className="hero-title-main">
                   <span className="guide-v" aria-hidden="true" />
                   <span className="guide-h" aria-hidden="true" />
-                  一键按学生分好文件夹
+                  快速按姓名整理照片
                 </span>
               </h1>
 
               <p className="hero-desc">
-                这是一个专为学校老师打造的班级活动图片整理归类小工具。选好照片点一下学生名字，合照自动分给对应的每个孩子，整理完直接导出发家长。
+                标记照片中的学生，导出时每人一个文件夹。合照会放进每位已标记学生的文件夹里，方便老师发给家长。
               </p>
 
               <HeroDownloads />

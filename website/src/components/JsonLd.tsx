@@ -11,7 +11,7 @@ export function JsonLd() {
     softwareVersion: RELEASE_META.version,
     datePublished: RELEASE_META.releasedAt,
     description:
-      '专为学校老师打造的班级活动照片整理归类工具。选好照片点一下学生名字，合照自动分给对应的每个孩子，直接按学生导出文件夹。',
+      '专为学校老师打造的班级活动照片整理归类工具。选好照片点一下学生名字，合照自动分给对应的每个孩子，直接按姓名导出文件夹。',
     url: RELEASE_META.siteUrl,
     downloadUrl: `${RELEASE_META.siteUrl}/#download`,
     softwareHelp: RELEASE_META.siteUrl,

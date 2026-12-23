@@ -66,7 +66,7 @@ export function HeroCanvas() {
         >
           <img
             src="/desktop-preview.png"
-            alt="班照通桌面端主界面截图：班级活动照片整理与按学生快速标注归档"
+            alt="班照通桌面端主界面截图：班级活动照片整理与按姓名快速标注归档"
             width={1280}
             height={840}
             className="desktop-screenshot-img"

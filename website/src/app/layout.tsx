@@ -15,7 +15,7 @@ export const metadata: Metadata = {
     template: '%s | 班照通',
   },
   description:
-    '专为学校老师打造的班级活动照片整理归类小工具。选好照片点一下学生名字，合照自动分给对应的每个孩子，一键导出按学生分好的文件夹。纯本地运行，支持 macOS 与 Windows。',
+    '专为学校老师打造的班级活动照片整理归类小工具。标记照片中的学生，导出时自动按姓名建好文件夹，合照也会分别放入。纯本地运行，支持 macOS 与 Windows。',
   keywords: [
     '班照通',
     '班级照片整理',
@@ -37,7 +37,7 @@ export const metadata: Metadata = {
     locale: 'zh_CN',
     url: RELEASE_META.siteUrl,
     siteName: '班照通',
-    title: '班照通 — 拍完几百张班级活动照，一键按学生分好文件夹',
+    title: '班照通 — 拍完几百张班级活动照，快速按姓名整理照片',
     description:
       '专为学校老师打造的班级活动照片整理归类小工具。纯本地运行保护隐私，免费支持 macOS 与 Windows。',
     images: [
@@ -53,7 +53,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: '班照通 — 班级活动照片整理归类小工具',
     description:
-      '拍完几百张班级活动照，点一下学生名字，一键按学生分好文件夹。支持 macOS & Windows。',
+      '拍完几百张班级活动照，标记好学生，导出时自动按姓名分好文件夹。支持 macOS & Windows。',
     images: ['/desktop-preview.png'],
   },
   robots: {
