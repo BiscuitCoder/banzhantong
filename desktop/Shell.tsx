@@ -6,7 +6,8 @@ import { LoadingState } from '../app/components/LoadingState';
 import { api, Icon } from '../app/shared';
 import { useWorkspace } from '../app/workspace';
 import { Sidebar } from './components/Sidebar';
-import { checkAppUpdate } from './updater';
+import { UpdatePromptModal } from './components/UpdatePromptModal';
+import { checkAppUpdate, type Update } from './updater';
 
 const ClassesPage = lazy(() => import('./pages/ClassesPage'));
 const Exports = lazy(() => import('../app/exports/page'));
@@ -19,6 +20,7 @@ export function Shell() {
   const { albums, albumId, stats, loading, error, setError, loadCatalog } = useWorkspace();
   const [collapsed, setCollapsed] = useState(window.innerWidth < 900);
   const [hasUpdate, setHasUpdate] = useState(false);
+  const [pendingUpdate, setPendingUpdate] = useState<Update | null>(null);
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -70,7 +72,10 @@ export function Shell() {
     let cancelled = false;
     checkAppUpdate()
       .then((update) => {
-        if (!cancelled && update) setHasUpdate(true);
+        if (!cancelled && update) {
+          setHasUpdate(true);
+          setPendingUpdate(update);
+        }
       })
       .catch(() => {
         // Silent background check; ignore offline or mocked IPC errors.
@@ -155,6 +160,9 @@ export function Shell() {
           </Suspense>
         )}
       </main>
+      {pendingUpdate && (
+        <UpdatePromptModal update={pendingUpdate} onDismiss={() => setPendingUpdate(null)} />
+      )}
     </div>
   );
 }

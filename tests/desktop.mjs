@@ -97,16 +97,35 @@ try {
   }));
   const lastTrigger = page.locator('.photo-card .picker-trigger').last();
   await lastTrigger.evaluate((button) => button.scrollIntoView({ block: 'end' }));
+  const scrollBefore = await page.evaluate(() => scrollY);
   await lastTrigger.hover();
   const popup = page.locator('.picker-reveal.showing');
   await popup.waitFor({ timeout: 3000 });
   await popup.evaluate((el) => Promise.all(el.getAnimations().map((animation) => animation.finished)));
   const buttonBox = await lastTrigger.boundingBox();
   const menuBox = await popup.boundingBox();
-  assert(menuBox.y >= buttonBox.y + buttonBox.height && menuBox.y + menuBox.height <= 800);
+  assert.equal(await page.evaluate(() => scrollY), scrollBefore);
+  assert(Math.abs(menuBox.y + menuBox.height + 6 - buttonBox.y) < 1);
+  assert(menuBox.x >= 8 && menuBox.x + menuBox.width <= 1792);
+  assert(await popup.evaluate(el => el.matches(':popover-open') &&
+    el.contains(document.elementFromPoint(el.getBoundingClientRect().x + 20, el.getBoundingClientRect().y + 20))));
+  assert.equal(await lastTrigger.evaluate(
+    el => el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))), false);
+  assert(await popup.locator('input').evaluate(el =>
+    el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))));
+  await lastTrigger.evaluate(el => { el.style.transform = 'translate(-30px, -20px)'; });
+  await page.waitForFunction(() => {
+    const button = document.querySelector('.picker-trigger[aria-expanded="true"]').getBoundingClientRect();
+    const menu = document.querySelector('.picker-reveal').getBoundingClientRect();
+    return Math.abs(button.top - menu.bottom - 6) < 1;
+  }, null, { timeout: 2000 });
   await page.keyboard.press('Escape');
   await page.locator('.picker-reveal').waitFor({ state: 'detached', timeout: 3000 });
   await trigger.hover();
+  const nextTrigger = page.locator('.photo-card .picker-trigger').nth(1);
+  await nextTrigger.hover();
+  assert.equal(await popup.count(), 1);
+  assert.equal(await nextTrigger.getAttribute('aria-expanded'), 'true');
   await page.locator('.group-title').first().waitFor({ timeout: 3000 });
   assert.deepEqual(await page.locator('.group-title').allTextContents(), ['小一班', '小二班']);
   assert.deepEqual(await page.locator('.picker-options .option-name').allTextContents(), [

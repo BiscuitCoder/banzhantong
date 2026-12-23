@@ -14,16 +14,16 @@ const EXPORT_TREE = [
   {
     group: '大一班',
     students: [
-      { name: '林小雨', count: '3 张' },
-      { name: '陈明轩', count: '2 张' },
-      { name: '周安琪', count: '2 张' },
+      { name: '林*雨', count: '3 张' },
+      { name: '陈*轩', count: '2 张' },
+      { name: '周*琪', count: '2 张' },
     ],
   },
   {
     group: '大二班',
     students: [
-      { name: '张悦然', count: '2 张' },
-      { name: '刘思远', count: '2 张' },
+      { name: '张*然', count: '2 张' },
+      { name: '刘*远', count: '2 张' },
     ],
   },
 ];

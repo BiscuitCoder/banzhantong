@@ -23,7 +23,6 @@ export function ChildPicker({
   disabled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
   const [query, setQuery] = useState('');
   const [cursor, setCursor] = useState(0);
   const root = useRef<HTMLDivElement>(null);
@@ -32,11 +31,11 @@ export function ChildPicker({
   const listId = useId();
 
   const activeChildren = useMemo(
-    () => (mounted ? children.filter((c) => c.active) : EMPTY_OPTIONS),
-    [children, mounted],
+    () => (open ? children.filter((c) => c.active) : EMPTY_OPTIONS),
+    [children, open],
   );
   const options = useMemo(() => {
-    if (!mounted) return EMPTY_OPTIONS;
+    if (!open) return EMPTY_OPTIONS;
     const matched = searchChildren(activeChildren, query);
     if (!query.trim()) matched.reverse();
     if (desktop) {
@@ -47,54 +46,48 @@ export function ChildPicker({
       });
     }
     return matched;
-  }, [mounted, activeChildren, query]);
+  }, [open, activeChildren, query]);
 
   useLayoutEffect(() => {
     if (!open || !root.current || !panel.current) return;
-    const trigger = root.current;
+    const trigger = root.current.querySelector('button')!;
     const menu = panel.current;
-    // Make room below the trigger once, without fighting subsequent manual scrolling.
-    menu.style.maxHeight = '';
-    const available = window.innerHeight - trigger.getBoundingClientRect().bottom - 14;
-    const needed = Math.min(menu.offsetHeight, window.innerHeight - trigger.offsetHeight - 22);
-    if (available < needed) window.scrollBy(0, needed - available);
+    menu.showPopover?.();
+    const naturalHeight = menu.offsetHeight;
     let frame = 0;
+    let previous: DOMRect | undefined;
+    let previousWidth = 0;
+    let previousHeight = 0;
 
+    // Grid reflow can move a button without resizing it or firing a scroll event.
     function align() {
-      frame = 0;
       const anchor = trigger.getBoundingClientRect();
-      const right = document.documentElement.clientWidth - 8;
-      const bottom = window.innerHeight - 8;
-      if (anchor.bottom <= 0 || anchor.top >= window.innerHeight) {
+      const { clientWidth: width, clientHeight: height } = document.documentElement;
+      if (anchor.bottom <= 0 || anchor.top >= height || anchor.right <= 0 || anchor.left >= width) {
         setOpen(false);
         return;
       }
-      const top = anchor.bottom + 6;
-      const x = Math.max(8, Math.min(anchor.left, right - menu.offsetWidth)) + 'px';
-      const y = top + 'px';
-      menu.style.maxHeight = Math.max(0, bottom - top) + 'px';
-      if (menu.style.left !== x) menu.style.left = x;
-      if (menu.style.top !== y) menu.style.top = y;
-    }
-
-    function scheduleAlign() {
-      if (!frame) frame = requestAnimationFrame(align);
+      frame = requestAnimationFrame(align);
+      if (previous?.left === anchor.left && previous.top === anchor.top && previous.bottom === anchor.bottom &&
+          previousWidth === width && previousHeight === height) return;
+      previous = anchor;
+      previousWidth = width;
+      previousHeight = height;
+      const below = height - anchor.bottom - 14;
+      const above = anchor.top - 14;
+      const up = below < naturalHeight && above > below;
+      const left = Math.max(8, Math.min(anchor.left, width - menu.offsetWidth - 8));
+      Object.assign(menu.style, {
+        left: left + 'px',
+        top: up ? 'auto' : anchor.bottom + 6 + 'px',
+        bottom: up ? height - anchor.top + 6 + 'px' : 'auto',
+        maxHeight: Math.max(0, up ? above : below) + 'px',
+      });
     }
 
     align();
     input.current?.focus({ preventScroll: true });
-
-    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(scheduleAlign) : null;
-    observer?.observe(trigger);
-    window.addEventListener('scroll', scheduleAlign, { passive: true, capture: true });
-    window.addEventListener('resize', scheduleAlign, { passive: true });
-
-    return () => {
-      if (frame) cancelAnimationFrame(frame);
-      observer?.disconnect();
-      window.removeEventListener('scroll', scheduleAlign, { capture: true });
-      window.removeEventListener('resize', scheduleAlign);
-    };
+    return () => cancelAnimationFrame(frame);
   }, [open]);
 
   useEffect(() => {
@@ -118,7 +111,6 @@ export function ChildPicker({
     window.dispatchEvent(new CustomEvent('class-album:picker-open', { detail: listId }));
     setQuery('');
     setCursor(0);
-    setMounted(true);
     setOpen(true);
   }
 
@@ -135,15 +127,12 @@ export function ChildPicker({
   const display = single && selected[0] ? children.find((c) => c.id === selected[0])?.name : label;
 
   return (
-    <div
-      className="child-picker"
-      ref={root}
-      onPointerMove={(event) => {
-        if (event.pointerType !== 'touch') showPicker();
-      }}
-    >
+    <div className="child-picker" ref={root}>
       <button
         className={`picker-trigger ${single && selected.length ? 'chosen' : ''}`}
+        onPointerMove={(event) => {
+          if (event.pointerType !== 'touch') showPicker();
+        }}
         aria-expanded={open}
         disabled={disabled}
         onClick={() => {
@@ -155,15 +144,11 @@ export function ChildPicker({
         {display}
         <Icon name="down" size={14} />
       </button>
-      {mounted && (
+      {open && (
         <div
           ref={panel}
-          className={`picker-reveal ${open ? 'showing' : 'hiding'}`}
-          inert={!open}
-          aria-hidden={!open}
-          onAnimationEnd={(event) => {
-            if (event.target === event.currentTarget && !open) setMounted(false);
-          }}
+          popover="manual"
+          className="picker-reveal showing"
         >
           <div className="picker-menu">
             <div className="picker-search">

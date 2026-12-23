@@ -21,6 +21,16 @@ export const CHANGELOG_LABELS: Record<ChangelogItemType, string> = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '2.0.3',
+    date: '2026-12-23',
+    summary: '新增启动更新弹窗，禁用非输入区右键菜单，并加固学生选择弹窗防漂移。',
+    items: [
+      { type: 'feat', text: '启动检测到新版本时自动弹出更新提示框，支持在应用内一键下载并重启升级。' },
+      { type: 'fix', text: '禁用桌面端非输入区域的默认浏览器右键菜单，提升原生桌面应用体验。' },
+      { type: 'fix', text: '加固学生选择弹窗的 Top-Layer 定位与防漂移逻辑，避免列表重排或滚动时错位。' },
+    ],
+  },
+  {
     version: '2.0.2',
     date: '2026-12-23',
     summary: '接入官网高速更新源，优化系统设置与新建相册体验。',
