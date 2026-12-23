@@ -418,6 +418,24 @@ function resolveLocalSigningEnv() {
   return null;
 }
 
+function verifyMacDmg(dmg, appName, arch, identity) {
+  const mount = fs.mkdtempSync(path.join(os.tmpdir(), 'zpf-check-'));
+  try {
+    execFileSync('hdiutil', ['attach', '-readonly', '-nobrowse', '-mountpoint', mount, dmg]);
+    try {
+      const app = path.join(mount, appName);
+      const cpu = arch === 'aarch64' ? 'arm64' : 'x86_64';
+      execFileSync('codesign', ['--verify', '--strict', '--deep', '--verbose', app], { stdio: 'inherit' });
+      execFileSync('lipo', [path.join(app, 'Contents/MacOS/class-album'), '-verify_arch', cpu]);
+      if (identity !== '-') execFileSync('syspolicy_check', ['distribution', app], { stdio: 'inherit' });
+    } finally {
+      execFileSync('hdiutil', ['detach', mount]);
+    }
+  } finally {
+    if (fs.existsSync(mount)) fs.rmdirSync(mount);
+  }
+}
+
 function cmdMacosUpload(args) {
   const version = args.find((a) => !a.startsWith('--'));
   const skipUpload = args.includes('--skip-upload');
@@ -432,6 +450,9 @@ function cmdMacosUpload(args) {
     throw new Error('无法在 src-tauri/tauri.conf.json 中读取 productName');
   }
 
+  if (tauriConf.version !== version) throw new Error('请先执行 release:prepare 同步版本号');
+  const identity = process.env.APPLE_SIGNING_IDENTITY || '-';
+  if (identity === '-') console.warn('使用临时签名，下载后需在 macOS 中手动放行。');
   const signing = resolveLocalSigningEnv();
   if (signing) {
     console.log(`检测到本地签名密钥: ${signing.source}（将在本地直接签名 .app.tar.gz）`);
@@ -460,7 +481,7 @@ function cmdMacosUpload(args) {
           '--bundles',
           'dmg,app',
           '--config',
-          JSON.stringify({ bundle: { createUpdaterArtifacts: false } }),
+          JSON.stringify({ bundle: { createUpdaterArtifacts: false, macOS: { signingIdentity: identity } } }),
         ],
         { cwd: ROOT, stdio: 'inherit' },
       );
@@ -470,8 +491,7 @@ function cmdMacosUpload(args) {
         throw new Error(`未找到 DMG 输出目录: ${dmgDir}`);
       }
       const dmgFiles = fs.readdirSync(dmgDir).filter((f) => f.toLowerCase().endsWith('.dmg'));
-      const versionMatchedDmgs = dmgFiles.filter((f) => f.includes(`_${version}_`));
-      const candidateDmgs = versionMatchedDmgs.length > 0 ? versionMatchedDmgs : dmgFiles;
+      const candidateDmgs = dmgFiles.filter((f) => f.includes(`_${version}_`));
       if (candidateDmgs.length === 0) {
         throw new Error(`在 ${dmgDir} 中未找到 .dmg 文件`);
       }
@@ -484,6 +504,7 @@ function cmdMacosUpload(args) {
 
       const macosBundleDir = path.join(ROOT, 'src-tauri', 'target', target, 'release', 'bundle', 'macos');
       const appBundleName = `${productName}.app`;
+      verifyMacDmg(dmgDest, appBundleName, arch, identity);
       const appBundlePath = path.join(macosBundleDir, appBundleName);
       if (!fs.existsSync(appBundlePath)) {
         throw new Error(`未找到应用包: ${appBundlePath}`);
