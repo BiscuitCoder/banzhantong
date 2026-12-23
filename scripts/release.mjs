@@ -12,6 +12,7 @@ const META_PATH = path.join(ROOT, 'release-meta.json');
 const PKG_PATH = path.join(ROOT, 'package.json');
 const TAURI_CONF_PATH = path.join(ROOT, 'src-tauri', 'tauri.conf.json');
 const CARGO_TOML_PATH = path.join(ROOT, 'src-tauri', 'Cargo.toml');
+const CARGO_LOCK_PATH = path.join(ROOT, 'src-tauri', 'Cargo.lock');
 const DESKTOP_CHANGELOG_PATH = path.join(ROOT, 'desktop', 'changelog.ts');
 const WEBSITE_DATA_PATH = path.join(ROOT, 'website', 'src', 'data', 'releases.json');
 const WEBSITE_PUBLIC = path.join(ROOT, 'website', 'public');
@@ -93,6 +94,19 @@ function updateCargoVersion(version) {
   fs.writeFileSync(CARGO_TOML_PATH, updated, 'utf8');
 }
 
+function updateCargoLockVersion(version) {
+  if (!fs.existsSync(CARGO_LOCK_PATH)) return;
+  const content = fs.readFileSync(CARGO_LOCK_PATH, 'utf8');
+  const pattern = /(\[\[package\]\]\r?\nname = "class-album"\r?\nversion = )"[^"]+"/;
+  if (!pattern.test(content)) {
+    throw new Error('无法在 src-tauri/Cargo.lock 中定位 class-album package version 字段');
+  }
+  const updated = content.replace(pattern, `$1"${version}"`);
+  if (updated !== content) {
+    fs.writeFileSync(CARGO_LOCK_PATH, updated, 'utf8');
+  }
+}
+
 function todayIso() {
   const now = new Date();
   const y = now.getFullYear();
@@ -126,10 +140,11 @@ function cmdPrepare(version) {
   writeJson(TAURI_CONF_PATH, tauriConf);
 
   updateCargoVersion(version);
+  updateCargoLockVersion(version);
   syncData();
 
   console.log('\n版本号已全部同步完成！下一步执行：');
-  console.log(`  git add package.json src-tauri/tauri.conf.json src-tauri/Cargo.toml release-meta.json desktop/changelog.ts website/src/data/releases.json`);
+  console.log(`  git add package.json src-tauri/tauri.conf.json src-tauri/Cargo.toml src-tauri/Cargo.lock release-meta.json desktop/changelog.ts website/src/data/releases.json`);
   console.log(`  git commit -m "release: v${version}"`);
   console.log(`  git tag desktop-v${version}`);
   console.log(`  git push origin master --tags`);

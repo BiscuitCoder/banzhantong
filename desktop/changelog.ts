@@ -21,6 +21,16 @@ export const CHANGELOG_LABELS: Record<ChangelogItemType, string> = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '2.0.2',
+    date: '2026-12-23',
+    summary: '接入官网高速更新源，优化系统设置与新建相册体验。',
+    items: [
+      { type: 'feat', text: '在线自动更新优先通过官网 bzt.kkobj.xyz 拉取，提升国内更新与下载速度。' },
+      { type: 'feat', text: '系统设置新增联系与反馈入口，优化设置页与桌面端导航布局。' },
+      { type: 'perf', text: '新建相册支持默认名称，减少重复输入步骤。' },
+    ],
+  },
+  {
     version: '2.0.1',
     date: '2026-12-23',
     summary: '优化班级管理、照片标注和导出记录。',
