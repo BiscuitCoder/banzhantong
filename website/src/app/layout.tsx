@@ -11,24 +11,24 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL(RELEASE_META.siteUrl),
   title: {
-    default: '班照通 — 班级活动照片整理归类小工具',
-    template: '%s | 班照通',
+    default: '照片分分 — 活动照片整理归类小工具',
+    template: '%s | 照片分分',
   },
   description:
-    '专为学校老师打造的班级活动照片整理归类小工具。标记照片中的学生，导出时自动按姓名建好文件夹，合照也会分别放入。纯本地运行，支持 macOS 与 Windows。',
+    '照片分分，人人有份。为学校活动、公司团建和婚礼整理照片。在本地标记人物，按姓名导出，合照每人一份。支持 macOS 和 Windows。',
   keywords: [
-    '班照通',
-    '班级照片整理',
-    '学生照片归档',
+    '照片分分',
+    '照片整理',
+    '按姓名归档',
     '幼儿园照片分类',
     '活动照片整理工具',
-    '班级合照分发',
-    '老师实用工具',
+    '婚礼合照分发',
+    '公司活动照片',
     '本地相册整理',
   ],
   authors: [{ name: 'Keylen (BiscuitCoder)', url: RELEASE_META.githubUrl }],
   creator: 'BiscuitCoder',
-  publisher: '班照通',
+  publisher: '照片分分',
   alternates: {
     canonical: '/',
   },
@@ -36,24 +36,24 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'zh_CN',
     url: RELEASE_META.siteUrl,
-    siteName: '班照通',
-    title: '班照通 — 拍完几百张班级活动照，快速按姓名整理照片',
+    siteName: '照片分分',
+    title: '照片分分 — 按姓名整理活动照片',
     description:
-      '专为学校老师打造的班级活动照片整理归类小工具。纯本地运行保护隐私，免费支持 macOS 与 Windows。',
+      '照片分分，人人有份。为学校活动、公司团建和婚礼整理照片。在本地标记人物，按姓名导出，合照每人一份。支持 macOS 和 Windows。',
     images: [
       {
         url: '/desktop-preview.png',
         width: 2560,
         height: 1680,
-        alt: '班照通桌面端主界面预览',
+        alt: '照片分分桌面端主界面预览',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: '班照通 — 班级活动照片整理归类小工具',
+    title: '照片分分 — 活动照片整理归类小工具',
     description:
-      '拍完几百张班级活动照，标记好学生，导出时自动按姓名分好文件夹。支持 macOS & Windows。',
+      '在本地标记照片中的人物，导出时自动按姓名分好文件夹。支持 macOS & Windows。',
     images: ['/desktop-preview.png'],
   },
   robots: {

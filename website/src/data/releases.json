@@ -1,7 +1,7 @@
 {
-  "version": "2.0.3",
+  "version": "2.0.4",
   "releasedAt": "2026-12-23",
-  "siteUrl": "https://bzt.kkobj.xyz",
+  "siteUrl": "https://f.kkobj.xyz",
   "githubUrl": "https://github.com/BiscuitCoder/banzhantong",
   "releasesUrl": "https://github.com/BiscuitCoder/banzhantong/releases",
   "supportEmail": "uunemail@qq.com",
@@ -11,8 +11,8 @@
       "label": "macOS (Apple Silicon)",
       "arch": "M1 / M2 / M3 / M4",
       "requirement": "macOS 11.0 及以上",
-      "filename": "班照通-2.0.2-macOS-AppleSilicon.dmg",
-      "sitePath": "/downloads/BanZhaoTong-2.0.2-macOS-AppleSilicon.dmg",
+      "filename": "ZhaoPianFenFen-2.0.2-macOS-AppleSilicon.dmg",
+      "sitePath": "/downloads/ZhaoPianFenFen-2.0.2-macOS-AppleSilicon.dmg",
       "sizeBytes": 5902222,
       "githubUrl": "https://github.com/BiscuitCoder/banzhantong/releases/download/desktop-v2.0.2/_2.0.2_aarch64.dmg"
     },
@@ -21,8 +21,8 @@
       "label": "macOS (Intel)",
       "arch": "x86_64",
       "requirement": "macOS 11.0 及以上",
-      "filename": "班照通-2.0.2-macOS-Intel.dmg",
-      "sitePath": "/downloads/BanZhaoTong-2.0.2-macOS-Intel.dmg",
+      "filename": "ZhaoPianFenFen-2.0.2-macOS-Intel.dmg",
+      "sitePath": "/downloads/ZhaoPianFenFen-2.0.2-macOS-Intel.dmg",
       "sizeBytes": 6047334,
       "githubUrl": "https://github.com/BiscuitCoder/banzhantong/releases/download/desktop-v2.0.2/_2.0.2_x64.dmg"
     },
@@ -31,13 +31,32 @@
       "label": "Windows (64-bit)",
       "arch": "x64 安装包 (.exe)",
       "requirement": "Windows 10 / 11",
-      "filename": "班照通-2.0.2-Windows-x64-Setup.exe",
-      "sitePath": "/downloads/BanZhaoTong-2.0.2-Windows-x64-Setup.exe",
+      "filename": "ZhaoPianFenFen-2.0.2-Windows-x64-Setup.exe",
+      "sitePath": "/downloads/ZhaoPianFenFen-2.0.2-Windows-x64-Setup.exe",
       "sizeBytes": 3917874,
       "githubUrl": "https://github.com/BiscuitCoder/banzhantong/releases/download/desktop-v2.0.2/_2.0.2_x64-setup.exe"
     }
   ],
   "changelog": [
+    {
+      "version": "2.0.4",
+      "date": "2026-12-23",
+      "summary": "班照通更名为「照片分分」，启用新图标和官网，原有相册与标注保留。",
+      "items": [
+        {
+          "type": "feat",
+          "text": "班级管理更名为人员管理，按分组和成员整理学校活动、公司团建、婚礼等场景的照片。原有操作流程不变。"
+        },
+        {
+          "type": "feat",
+          "text": "官网迁至 f.kkobj.xyz，安装包统一使用 ZhaoPianFenFen 拼音文件名。"
+        },
+        {
+          "type": "fix",
+          "text": "更新检查改用新官网，保留 GitHub Releases 备用更新源。"
+        }
+      ]
+    },
     {
       "version": "2.0.3",
       "date": "2026-12-23",
@@ -64,7 +83,7 @@
       "items": [
         {
           "type": "feat",
-          "text": "在线自动更新优先通过官网 bzt.kkobj.xyz 拉取，提升国内更新与下载速度。"
+          "text": "在线自动更新优先通过官网拉取，提升国内更新与下载速度。"
         },
         {
           "type": "feat",

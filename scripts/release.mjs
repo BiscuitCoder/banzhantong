@@ -192,29 +192,13 @@ function matchPlatformId(filename) {
   return '';
 }
 
-function formatInstallerNames(platformId, version, fallbackFile) {
-  if (platformId === 'macos-arm64') {
-    return {
-      storedFilename: `BanZhaoTong-${version}-macOS-AppleSilicon.dmg`,
-      downloadFilename: `班照通-${version}-macOS-AppleSilicon.dmg`,
-    };
-  }
-  if (platformId === 'macos-x64') {
-    return {
-      storedFilename: `BanZhaoTong-${version}-macOS-Intel.dmg`,
-      downloadFilename: `班照通-${version}-macOS-Intel.dmg`,
-    };
-  }
-  if (platformId === 'windows-x64') {
-    return {
-      storedFilename: `BanZhaoTong-${version}-Windows-x64-Setup.exe`,
-      downloadFilename: `班照通-${version}-Windows-x64-Setup.exe`,
-    };
-  }
-  return {
-    storedFilename: fallbackFile,
-    downloadFilename: fallbackFile,
-  };
+function formatInstallerName(platformId, version, fallbackFile) {
+  const suffix = {
+    'macos-arm64': 'macOS-AppleSilicon.dmg',
+    'macos-x64': 'macOS-Intel.dmg',
+    'windows-x64': 'Windows-x64-Setup.exe',
+  }[platformId];
+  return suffix ? `ZhaoPianFenFen-${version}-${suffix}` : fallbackFile;
 }
 
 function collectLocalBundles(stagingDir) {
@@ -262,7 +246,7 @@ function synthesizeLatestJson(stagingDir, version, meta, siteUrl) {
   const changelogEntry = Array.isArray(meta.changelog)
     ? meta.changelog.find((e) => e.version === version)
     : undefined;
-  const notes = changelogEntry?.summary || `班照通 v${version}`;
+  const notes = changelogEntry?.summary || `照片分分 v${version}`;
   const platforms = {};
 
   for (const file of fs.readdirSync(stagingDir)) {
@@ -331,14 +315,13 @@ function cmdSync(args) {
 
       if (isInstallerFile(file)) {
         const pid = matchPlatformId(file);
-        const { storedFilename, downloadFilename } = formatInstallerNames(pid, version, file);
-        const dest = path.join(DOWNLOADS_DIR, storedFilename);
+        const filename = formatInstallerName(pid, version, file);
+        const dest = path.join(DOWNLOADS_DIR, filename);
         fs.copyFileSync(src, dest);
         const size = fs.statSync(dest).size;
         if (pid) {
           copiedInstallers.set(pid, {
-            storedFilename,
-            downloadFilename,
+            filename,
             rawFilename: file,
             size,
           });
@@ -376,8 +359,8 @@ function cmdSync(args) {
       for (const item of meta.downloads) {
         const matched = copiedInstallers.get(item.id);
         if (matched) {
-          item.filename = matched.downloadFilename;
-          item.sitePath = `/downloads/${matched.storedFilename}`;
+          item.filename = matched.filename;
+          item.sitePath = `/downloads/${matched.filename}`;
           item.sizeBytes = matched.size;
           item.githubUrl = `${meta.releasesUrl}/download/${tag}/${matched.rawFilename}`;
         }
@@ -402,7 +385,7 @@ function cmdSync(args) {
 }
 
 function printHelp() {
-  console.log(`班照通本地发版脚本 (scripts/release.mjs)
+  console.log(`照片分分本地发版脚本 (scripts/release.mjs)
 
 用法：
   node scripts/release.mjs prepare <version>                        同步版本号与更新日志到桌面端与官网

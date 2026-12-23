@@ -1,6 +1,6 @@
 {
-  "productName": "班照通",
-  "version": "2.0.3",
+  "productName": "照片分分",
+  "version": "2.0.4",
   "identifier": "com.biscuitcoder.banzhaotong",
   "build": {
     "frontendDist": "../desktop/dist",
@@ -12,7 +12,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "班照通",
+        "title": "照片分分",
         "width": 1280,
         "height": 840,
         "minWidth": 520,
@@ -44,7 +44,7 @@
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEI3QkNBODYwNTcyNDRENDIKUldSQ1RTUlhZS2k4dDFONmxaOWo2WVNack5LSWo4TWF1RFB2cWVMVjJCQkdUbFdlSWw2S3pOVVoK",
       "endpoints": [
-        "https://bzt.kkobj.xyz/latest.json",
+        "https://f.kkobj.xyz/latest.json",
         "https://github.com/BiscuitCoder/banzhantong/releases/latest/download/latest.json"
       ]
     }

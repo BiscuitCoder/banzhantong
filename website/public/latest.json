@@ -5,15 +5,15 @@
   "platforms": {
     "windows-x86_64": {
       "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSQ1RTUlhZS2k4dDIwQmx1bU9HQTcxTGFmVjNOY0ErQ1JWUEk1NkZNVkR6TTlmb1QxUkQ0R0tKNHVTSXlJc2F6ZzBQYk9lT2VodGY2UTdwWFhMMGtrSmRudlR2QWNiN0FZPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MDMxNzgzCWZpbGU654+t54Wn6YCaXzIuMC4yX3g2NC1zZXR1cC5leGUJdmVyc2lvbjoyLjAuMgpKbG5TclZLRzNqUTJvVXpXVkJxeFI0ZU1vdURkVi8ydXkvSUw2TVE1aXJIbmVreDFDUHVGaXJRTnc0a1M4bm8wOS9DK1pDcWUxa2JDUmlMM09DU2dEQT09Cg==",
-      "url": "https://bzt.kkobj.xyz/updates/_2.0.2_x64-setup.exe"
+      "url": "https://f.kkobj.xyz/updates/_2.0.2_x64-setup.exe"
     },
     "darwin-aarch64": {
       "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSQ1RTUlhZS2k4dDZFcUF6bWlTN3hQUEQxUDM4dHdiNVZMM1VtYWlOV3BnalNIc284VVNVNStGMnpub1B5Mlc5UDNJdktreVlZcUtyQWdabE9UN2NwZ09mem9WQ2FaMGdVPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MDMxNzAxCWZpbGU654+t54Wn6YCaLmFwcC50YXIuZ3oJdmVyc2lvbjoyLjAuMgpENmg2SEgyeUtBVFZ1TytrVW5La2srWmkyWWwzaEJrYmEvb1FzS1RlaVZ5L24zbVFEdkpjQjhzaHBIUjUvSEdBNmZpbUtpL3ZwMW10Rnk4ODRpVGlCZz09Cg==",
-      "url": "https://bzt.kkobj.xyz/updates/_aarch64.app.tar.gz"
+      "url": "https://f.kkobj.xyz/updates/_aarch64.app.tar.gz"
     },
     "darwin-x86_64": {
       "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSQ1RTUlhZS2k4dHlDQUZIaUp1VHQ4bnJlQXBqbExJTmpRNitlUVBid3pDMlh6MzE3L09KczlsQ2xEaXlyNmIxamFIS2ZaVDkrVENVekdWNUlySWRvQlJ5OFNFdHNSMmdvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MDMxODk5CWZpbGU654+t54Wn6YCaLmFwcC50YXIuZ3oJdmVyc2lvbjoyLjAuMgpUcVJXTGhCMHV0Q1gyUnlqZExzVS8vaFNRdzIyZVhCZThvVERxMVgvL01RZzJyR00rby9zUjlPQWFjWkNoQmNQcDJkaXdYNzZHV0sycmtNY0lSOTFBQT09Cg==",
-      "url": "https://bzt.kkobj.xyz/updates/_x64.app.tar.gz"
+      "url": "https://f.kkobj.xyz/updates/_x64.app.tar.gz"
     }
   }
 }

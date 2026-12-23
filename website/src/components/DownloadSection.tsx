@@ -101,7 +101,7 @@ export function DownloadSection() {
           <div className="tip-card">
             <strong>macOS 安装提示</strong>
             <p>
-              打开对应芯片的 <code>.dmg</code> 文件，将「班照通」拖入「应用程序」文件夹。如遇未公证提示，可在「系统设置 → 隐私与安全性」中点击「仍要打开」。
+              打开对应芯片的 <code>.dmg</code> 文件，将「照片分分」拖入「应用程序」文件夹。如遇未公证提示，可在「系统设置 → 隐私与安全性」中点击「仍要打开」。
             </p>
           </div>
           <div className="tip-card">

@@ -50,7 +50,7 @@ import { api } from '../../app/shared';
 import { useWorkspace } from '../../app/workspace';
 
 const options = {
-  classes: '班级及学生名单（保留相册名单）',
+  classes: '分组及成员名单（保留相册名单）',
   albums: '全部相册、标注及处理版',
   tags: '照片标注及无人状态',
   exports: '导出记录',
@@ -213,7 +213,7 @@ export default function SettingsPage({
         <div className="about-header">
           <div className="about-title">
             <h2>关于与更新</h2>
-            <p className="muted-copy">班照通桌面版通过官方更新源（bzt.kkobj.xyz）与 GitHub Releases 备用源提供签名验证的在线更新。</p>
+            <p className="muted-copy">照片分分桌面版通过官方更新源（f.kkobj.xyz）与 GitHub Releases 备用源提供签名验证的在线更新。</p>
           </div>
           <span className="version-badge" aria-label="当前版本">
             v{version || '…'}
@@ -344,7 +344,7 @@ export default function SettingsPage({
             onClick={() => openExternalUrl(WEBSITE_URL)}
           >
             <GlobeIcon />
-            <span>访问官网 (bzt.kkobj.xyz)</span>
+            <span>访问官网 (f.kkobj.xyz)</span>
           </button>
           <button
             type="button"
@@ -361,7 +361,7 @@ export default function SettingsPage({
         <div className="settings-intro">
           <h2>反馈与交流</h2>
           <p className="muted-copy">
-            欢迎使用班照通！项目后续将持续开源维护，如果你在使用中有任何意见、功能建议或遇到问题，欢迎扫码添加作者微信、发送邮件，或在 GitHub 提交 Issue。
+            欢迎使用照片分分！项目后续将持续开源维护，如果你在使用中有任何意见、功能建议或遇到问题，欢迎扫码添加作者微信、发送邮件，或在 GitHub 提交 Issue。
           </p>
         </div>
         <div className="feedback-body">
@@ -458,7 +458,7 @@ export default function SettingsPage({
         <div className="exit-row">
           <div className="exit-copy">
             <h2>退出应用</h2>
-            <p className="muted-copy">关闭并完全退出班照通。如需保留当前进度，点击窗口关闭按钮可最小化到后台。</p>
+            <p className="muted-copy">关闭并完全退出照片分分。如需保留当前进度，点击窗口关闭按钮可最小化到后台。</p>
           </div>
           <button
             type="button"
@@ -466,7 +466,7 @@ export default function SettingsPage({
             disabled={busy || updateStatus === 'downloading'}
             onClick={async () => {
               if (await ask({
-                title: '退出班照通？',
+                title: '退出照片分分？',
                 message: '退出会中断正在进行的任务。想保留当前进度，可以点击窗口关闭按钮最小化。',
                 action: '退出应用',
               })) {

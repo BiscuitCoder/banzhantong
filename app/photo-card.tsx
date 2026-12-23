@@ -223,7 +223,7 @@ export const PhotoCard = memo(function PhotoCard({
           className="photo-surface"
           aria-label={
             selectedChild
-              ? `${isSelected ? '取消' : '添加'}当前学生：${photo.name}`
+              ? `${isSelected ? '取消' : '添加'}当前成员：${photo.name}`
               : `展开照片：${photo.name}`
           }
           onClick={() => (selectedChild && !photo.trashed ? toggleChild(selectedChild) : setExpanded(!expanded))}

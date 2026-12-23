@@ -21,6 +21,16 @@ export const CHANGELOG_LABELS: Record<ChangelogItemType, string> = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '2.0.4',
+    date: '2026-12-23',
+    summary: '班照通更名为「照片分分」，启用新图标和官网，原有相册与标注保留。',
+    items: [
+      { type: 'feat', text: '班级管理更名为人员管理，按分组和成员整理学校活动、公司团建、婚礼等场景的照片。原有操作流程不变。' },
+      { type: 'feat', text: '官网迁至 f.kkobj.xyz，安装包统一使用 ZhaoPianFenFen 拼音文件名。' },
+      { type: 'fix', text: '更新检查改用新官网，保留 GitHub Releases 备用更新源。' },
+    ],
+  },
+  {
     version: '2.0.3',
     date: '2026-12-23',
     summary: '新增启动更新弹窗，禁用非输入区右键菜单，并加固学生选择弹窗防漂移。',
@@ -35,7 +45,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-23',
     summary: '接入官网高速更新源，优化系统设置与新建相册体验。',
     items: [
-      { type: 'feat', text: '在线自动更新优先通过官网 bzt.kkobj.xyz 拉取，提升国内更新与下载速度。' },
+      { type: 'feat', text: '在线自动更新优先通过官网拉取，提升国内更新与下载速度。' },
       { type: 'feat', text: '系统设置新增联系与反馈入口，优化设置页与桌面端导航布局。' },
       { type: 'perf', text: '新建相册支持默认名称，减少重复输入步骤。' },
     ],

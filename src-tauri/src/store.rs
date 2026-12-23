@@ -153,8 +153,8 @@ impl Library {
         Ok(Value::Null)
     }
     fn save_album(&mut self, existing: Option<&str>, b: &Value) -> Result<Value> {
-        let ids = b["ids"].as_array().context("请选择学生")?;
-        ensure!(!ids.is_empty(), "至少选择一名学生");
+        let ids = b["ids"].as_array().context("请选择成员")?;
+        ensure!(!ids.is_empty(), "至少选择一名成员");
         let name = field(b, "name")?;
         let tx = self.db.transaction()?;
         let id: String = if let Some(id) = existing {
@@ -204,8 +204,8 @@ impl Library {
                   g ON g.id=c.class_id WHERE c.id=?2",
                     [&id, kid],
                 )
-                .context("相册内存在同班同名，请先修改显示名")?;
-            ensure!(n == 1, "班级名单已变化，请刷新");
+                .context("相册内存在同组同名，请先修改显示名")?;
+            ensure!(n == 1, "分组名单已变化，请刷新");
         }
         tx.commit()?;
         Ok(json!({"albumId":id}))
@@ -223,14 +223,14 @@ impl Library {
                         [field(b, "name")?],
                         |r| r.get::<_, String>(0)
                     )
-                    .context("班级名称已存在")?))
+                    .context("分组名称已存在")?))
             }
             ("PATCH", ["classes", id]) => {
                 db.execute(
                     "UPDATE classes SET name=? WHERE id=?",
                     [field(b, "name")?, id],
                 )
-                .context("班级名称已存在")?;
+                .context("分组名称已存在")?;
             }
             ("DELETE", ["classes", id]) => {
                 db.execute("DELETE FROM classes WHERE id=?", [id])?;
@@ -247,7 +247,7 @@ impl Library {
                             kid["aliases"].as_str().unwrap_or(""),
                         ],
                     )
-                    .context("同班显示名称重复，请手动区分")?;
+                    .context("同组显示名称重复，请手动区分")?;
                 }
                 tx.commit()?;
             }
@@ -256,7 +256,7 @@ impl Library {
                     "UPDATE children SET name=?,aliases=? WHERE id=?",
                     [field(b, "name")?, b["aliases"].as_str().unwrap_or(""), id],
                 )
-                .context("同班显示名重复")?;
+                .context("同组显示名重复")?;
             }
             ("DELETE", ["kids", id]) => {
                 db.execute("DELETE FROM children WHERE id=?", [id])?;

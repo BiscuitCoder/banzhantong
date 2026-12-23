@@ -28,14 +28,14 @@ export function AlbumStats({
     <section className="statistics" aria-label="当前相册统计">
       <div className="stats-heading">
         <div className="stat-main">
-          <span>学生总数</span>
+          <span>成员总数</span>
           <strong>
             {stats?.totalChildren ?? '—'}
             <small>人</small>
           </strong>
         </div>
         <div className="stat-main coverage">
-          <span>已标注学生</span>
+          <span>已标注成员</span>
           <strong>
             {stats?.coveredChildren ?? '—'}
             <small>/ {stats?.totalChildren ?? '—'} 人</small>
@@ -94,7 +94,7 @@ export function AlbumStats({
         ))}
       </div>
       {stats && stats.totalChildren === 0 && (
-        <p className="muted">还没有启用的学生，请先添加名单。</p>
+        <p className="muted">还没有启用的成员，请先添加名单。</p>
       )}
     </section>
   );

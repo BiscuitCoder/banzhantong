@@ -1,3 +1,4 @@
+import { version } from '../../public/latest.json';
 import rawReleases from '@/data/releases.json';
 
 export type ChangelogItemType = 'feat' | 'fix' | 'perf';
@@ -42,7 +43,15 @@ export const CHANGELOG_LABELS: Record<ChangelogItemType, string> = {
   perf: '优化',
 };
 
-export const RELEASE_META = rawReleases as ReleaseMeta;
+// A desktop version may be prepared before all installers are published.
+const publishedIndex = rawReleases.changelog.findIndex(entry => entry.version === version);
+const changelog = rawReleases.changelog.slice(Math.max(0, publishedIndex));
+export const RELEASE_META = {
+  ...rawReleases,
+  version,
+  releasedAt: changelog[0]?.date ?? rawReleases.releasedAt,
+  changelog,
+} as ReleaseMeta;
 
 export function formatFileSize(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) return '';
@@ -51,8 +60,8 @@ export function formatFileSize(bytes: number): string {
 
 export const FAQ_ITEMS = [
   {
-    q: '班照通会上传我的班级照片到服务器吗？',
-    a: '不会。班照通是纯本地运行的桌面软件，打开文件夹时只读取本地路径索引，原图不会上传到任何云端服务器，也没有账号体系，充分保护学生隐私。',
+    q: '照片分分会上传我的照片到服务器吗？',
+    a: '不会。照片分分是纯本地运行的桌面软件，打开文件夹时只读取本地路径索引，原图不会上传到任何云端服务器，也没有账号体系，充分保护个人隐私。',
   },
   {
     q: '支持哪些电脑系统？如何安装？',
@@ -60,10 +69,10 @@ export const FAQ_ITEMS = [
   },
   {
     q: '以后有新版本怎么更新？',
-    a: '软件内置签名验证的在线自动更新，优先从官网 bzt.kkobj.xyz 高速拉取，并保留 GitHub Releases 作为备用源。打开「系统设置 → 检查更新」即可下载并一键重启升级，所有相册和标注数据会完整保留。',
+    a: '软件内置签名验证的在线自动更新，优先从官网 f.kkobj.xyz 高速拉取，并保留 GitHub Releases 作为备用源。打开「系统设置 → 检查更新」即可下载并一键重启升级，所有相册和标注数据会完整保留。',
   },
   {
-    q: '同一张合照可以同时标注多个学生吗？导出会怎样归档？',
-    a: '完全可以。每张照片支持添加任意多个学生标签（按姓名、拼音或首字母快速搜索）。点击「导出相册」时，会自动按班级和姓名生成独立文件夹，合照会同时复制到每位被标注学生的目录中。',
+    q: '同一张合照可以同时标注多个成员吗？导出会怎样归档？',
+    a: '完全可以。每张照片支持添加任意多个成员标签（按姓名、拼音或首字母快速搜索）。点击「导出相册」时，会自动按分组和姓名生成独立文件夹，合照会同时复制到每位被标注成员的目录中。',
   },
 ];

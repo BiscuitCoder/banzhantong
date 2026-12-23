@@ -12,7 +12,7 @@ export function ChildPicker({
   selected,
   onToggle,
   single = false,
-  label = '添加学生',
+  label = '添加成员',
   disabled = false,
 }: {
   children: Child[];
@@ -156,7 +156,7 @@ export function ChildPicker({
               <input
                 ref={input}
                 role="combobox"
-                aria-label="搜索学生姓名"
+                aria-label="搜索成员姓名"
                 aria-autocomplete="list"
                 aria-expanded={open}
                 aria-controls={listId}
@@ -189,7 +189,7 @@ export function ChildPicker({
                 }}
               />
             </div>
-            <div className="picker-options" id={listId} role="listbox" aria-multiselectable={!single} aria-label="学生名单">
+            <div className="picker-options" id={listId} role="listbox" aria-multiselectable={!single} aria-label="成员名单">
               {options.map((child, i) => (
                 <Fragment key={child.id}>
                   {child.group && child.group !== options[i - 1]?.group && (

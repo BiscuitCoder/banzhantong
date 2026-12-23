@@ -12,18 +12,19 @@ function FolderIcon({ size = 15 }: { size?: number }) {
 
 const EXPORT_TREE = [
   {
-    group: '大一班',
+    group: '摄影组',
     students: [
-      { name: '林*雨', count: '3 张' },
-      { name: '陈*轩', count: '2 张' },
-      { name: '周*琪', count: '2 张' },
+      { name: '林*雨', count: '4 张' },
+      { name: '陈*轩', count: '3 张' },
+      { name: '周*琪', count: '3 张' },
     ],
   },
   {
-    group: '大二班',
+    group: '策划组',
     students: [
-      { name: '张*然', count: '2 张' },
-      { name: '刘*远', count: '2 张' },
+      { name: '张*然', count: '4 张' },
+      { name: '刘*远', count: '3 张' },
+      { name: '王*宇', count: '3 张' },
     ],
   },
 ];
@@ -54,7 +55,7 @@ export function HeroCanvas() {
             <span className="dot-yellow" />
             <span className="dot-green" />
           </div>
-          <span className="window-title">班照通</span>
+          <span className="window-title">照片分分</span>
           <span className="window-spacer" />
         </div>
 
@@ -62,11 +63,11 @@ export function HeroCanvas() {
           type="button"
           className="screenshot-trigger"
           onClick={() => setZoomOpen(true)}
-          aria-label="放大查看班照通桌面端主界面截图"
+          aria-label="放大查看照片分分桌面端主界面截图"
         >
           <img
             src="/desktop-preview.png"
-            alt="班照通桌面端主界面截图：班级活动照片整理与按姓名快速标注归档"
+            alt="照片分分桌面端主界面截图：活动照片整理与按姓名快速标注归档"
             width={1280}
             height={840}
             className="desktop-screenshot-img"
@@ -141,7 +142,7 @@ export function HeroCanvas() {
           </div>
 
           <div className="export-float-foot">
-            合照自动复制到对应学生目录
+            合照自动复制到对应成员目录
           </div>
         </div>
       </div>
@@ -156,7 +157,7 @@ export function HeroCanvas() {
             className="lightbox-dialog"
             role="dialog"
             aria-modal="true"
-            aria-label="班照通桌面端主界面高清预览"
+            aria-label="照片分分桌面端主界面高清预览"
             onClick={(e) => e.stopPropagation()}
           >
             <button
@@ -169,7 +170,7 @@ export function HeroCanvas() {
             </button>
             <img
               src="/desktop-preview.png"
-              alt="班照通桌面端主界面高清大图"
+              alt="照片分分桌面端主界面高清大图"
               className="lightbox-img"
             />
           </div>

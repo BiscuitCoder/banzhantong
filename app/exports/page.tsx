@@ -37,7 +37,7 @@ export default function ExportHistory() {
     const count = row.copies - row.missing;
     if (!(await ask({
       title: '发送照片归档？', action: '确认发送',
-      message: `将「${name}」中所有学生的 ${count} 份照片发送至 ${to}。\n${desktop ? '归档较大时会分多封发送。' : '共 '+row.parts+' 封邮件。'}${row.missing ? '缺失的 ' + row.missing + ' 份不会发送。' : ''}${row.delivery ? '本次将从第 1 包开始发送。' : ''}`,
+      message: `将「${name}」中所有成员的 ${count} 份照片发送至 ${to}。\n${desktop ? '归档较大时会分多封发送。' : '共 '+row.parts+' 封邮件。'}${row.missing ? '缺失的 ' + row.missing + ' 份不会发送。' : ''}${row.delivery ? '本次将从第 1 包开始发送。' : ''}`,
     }))) return;
     setBusy(true);
     setError('');
@@ -92,7 +92,7 @@ export default function ExportHistory() {
         <span>相册名称</span><span>导出时间 ↓</span><span>照片数量</span><span>文件大小</span><span>操作</span>
       </div>}
       {rows?.map(row => {
-        const name = row.name || albums.find(a => a.id === row.albumId)?.name || '班级相册';
+        const name = row.name || albums.find(a => a.id === row.albumId)?.name || '活动相册';
         const delivery = desktop ? undefined : row.delivery;
         const sending = delivery?.status === 'sending';
         const expanded = selected === row.id;

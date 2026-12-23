@@ -82,8 +82,8 @@ export function prepareMail(id: string, to: string, expectedMissing: number) {
         const title = groups.length === 1 ? name : name + '_第' + (index + 1) + '包_共' + groups.length + '包';
         const content = Buffer.from(zipSync(files, { level: 1 }));
         issue = '邮件提交失败，请检查网络、发件授权和邮箱限额。';
-        await smtp.sendMail({ from: { name: '拾光班级相册', address: user }, to, subject: title,
-          text: title + '\n照片已按姓名整理，每个压缩包均可单独解压。请妥善保管班级照片。',
+        await smtp.sendMail({ from: { name: '照片分分', address: user }, to, subject: title,
+          text: title + '\n照片已按姓名整理，每个压缩包均可单独解压。请妥善保管照片。',
           attachments: [{ filename: title + '.zip', content }] });
         delivery.sent++;
       }

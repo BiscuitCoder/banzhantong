@@ -134,7 +134,7 @@ export function WorkspaceToolbar({
               className={mode === 'child' ? 'active' : ''}
               onClick={() => onModeChange('child')}
             >
-              按学生连续标注
+              按成员连续标注
             </button>
           </div>
         )}
@@ -144,11 +144,11 @@ export function WorkspaceToolbar({
               children={children}
               selected={selectedChild ? [selectedChild] : []}
               single
-              label="选择一名学生"
+              label="选择一名成员"
               onToggle={onSelectChild}
             />
             <span className="toolbar-tip">
-              {selectedChild ? '点照片添加，再点取消' : '选好学生，再连续点照片'}
+              {selectedChild ? '点照片添加，再点取消' : '选好成员，再连续点照片'}
             </span>
           </>
         ) : (

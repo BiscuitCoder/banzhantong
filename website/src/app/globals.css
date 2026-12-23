@@ -241,9 +241,9 @@ code {
 
 .hero-title-muted {
   display: block;
-  color: var(--ink-muted);
-  font-weight: 600;
-  font-size: 0.78em;
+  color: #08796e;
+  font-weight: 700;
+  font-size: 1em;
   margin-bottom: 4px;
 }
 
@@ -277,14 +277,30 @@ code {
 }
 
 .hero-desc {
-  margin: 0 0 28px;
+  margin: 0 0 16px;
   max-width: 500px;
   font-size: 16px;
   color: var(--ink-secondary);
   line-height: 1.72;
 }
 
-/* Hero Foolproof Download Block */
+.hero-scenes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  margin: 0 0 26px;
+  list-style: none;
+}
+
+.hero-scenes li {
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: #e1efeb;
+  color: #14685e;
+  font-size: 13px;
+}
+
 .hero-downloads {
   display: grid;
   gap: 12px;
@@ -1181,6 +1197,15 @@ code {
 }
 
 @media (max-width: 700px) {
+  .hero-scenes {
+    gap: 5px;
+  }
+
+  .hero-scenes li {
+    padding: 5px 7px;
+    font-size: 12px;
+  }
+
   .hero-visual {
     padding-bottom: 0;
   }

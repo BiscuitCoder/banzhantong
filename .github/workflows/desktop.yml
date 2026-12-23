@@ -40,7 +40,8 @@ jobs:
         with:
           tauriScript: npx tauri
           tagName: ${{ github.ref_name }}
-          releaseName: '班照通 ${{ github.ref_name }}'
+          assetNamePattern: 'ZhaoPianFenFen-[version]-[platform]-[arch][setup][ext]'
+          releaseName: '照片分分 ${{ github.ref_name }}'
           releaseBody: '请查看系统设置中的更新日志，或在应用内直接检查更新。'
           releaseDraft: false
           prerelease: false
@@ -90,7 +91,8 @@ jobs:
         with:
           tauriScript: npx tauri
           tagName: ${{ github.ref_name }}
-          releaseName: '班照通 ${{ github.ref_name }}'
+          assetNamePattern: 'ZhaoPianFenFen-[version]-[platform]-[arch][setup][ext]'
+          releaseName: '照片分分 ${{ github.ref_name }}'
           releaseBody: '请查看系统设置中的更新日志，或在应用内直接检查更新。'
           releaseDraft: false
           prerelease: false
@@ -106,7 +108,8 @@ jobs:
         with:
           tauriScript: npx tauri
           tagName: ${{ github.ref_name }}
-          releaseName: '班照通 ${{ github.ref_name }}'
+          assetNamePattern: 'ZhaoPianFenFen-[version]-[platform]-[arch][setup][ext]'
+          releaseName: '照片分分 ${{ github.ref_name }}'
           releaseBody: '请查看系统设置中的更新日志，或在应用内直接检查更新。'
           releaseDraft: false
           prerelease: false
@@ -133,6 +136,14 @@ jobs:
         run: |
           VERSION="${GITHUB_REF_NAME#desktop-v}"
           node scripts/release.mjs sync "$VERSION" --no-build
+      - name: Publish signed update metadata for the GitHub fallback
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          jq -e '(.platforms | has("darwin-aarch64") and has("darwin-x86_64") and has("windows-x86_64"))' website/public/latest.json
+          jq --arg base "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/" \
+            '.platforms[].url |= ($base + (split("/") | last))' website/public/latest.json > "$RUNNER_TEMP/latest.json"
+          gh release upload "$GITHUB_REF_NAME" "$RUNNER_TEMP/latest.json" --clobber
       - name: Commit and push updated website assets
         run: |
           VERSION="${GITHUB_REF_NAME#desktop-v}"

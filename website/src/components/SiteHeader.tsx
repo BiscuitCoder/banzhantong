@@ -28,9 +28,9 @@ export function SiteHeader() {
   return (
     <header className="site-header">
       <div className="container header-inner">
-        <Link href="/" className="brand-wordmark" aria-label="班照通首页">
-          <img src="/icon.svg" alt="班照通图标" width={36} height={36} className="brand-icon" />
-          <span>班照通</span>
+        <Link href="/" className="brand-wordmark" aria-label="照片分分首页">
+          <img src="/icon.svg" alt="照片分分图标" width={36} height={36} className="brand-icon" />
+          <span>照片分分</span>
         </Link>
 
         <nav className="header-nav" aria-label="主导航">

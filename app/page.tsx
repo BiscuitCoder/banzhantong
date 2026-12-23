@@ -261,16 +261,11 @@ function AlbumPage() {
       <EmptyState
         icon="folder"
         title="还没有相册"
-        description="先创建班级名单或新建一个相册来开始整理照片。"
+        description="新建一个相册，开始整理照片。"
         action={
-          <>
-            <Link className="quiet-button" href="/classes">
-              班级管理
-            </Link>
-            <Link className="primary-button" href="/import">
-              新建相册
-            </Link>
-          </>
+          <Link className="primary-button" href="/import">
+            新建相册
+          </Link>
         }
       />
     );
@@ -291,9 +286,9 @@ function AlbumPage() {
       )}
       <section className="page-heading">
         <div>
-          <p className="eyebrow">我们的班级 · PHOTO COLLECTION</p>
-          <h1>{album?.name || '班级里的小小瞬间'}</h1>
-          <p>认出每一张笑脸，把回忆送到每位学生手中。</p>
+          <p className="eyebrow">我的相册 · PHOTO COLLECTION</p>
+          <h1>{album?.name || '活动剪影'}</h1>
+          <p>认出每一张笑脸，把回忆送到每位成员手中。</p>
         </div>
         <button
           className="primary-button"
@@ -419,8 +414,8 @@ function AlbumPage() {
       {!albumId && (
         <EmptyState
           icon="folder"
-          title="从一个班级相册开始"
-          description="导入本机照片，然后为每个瞬间标记学生。"
+          title="从一个活动相册开始"
+          description="导入本机照片，然后为每个瞬间标记成员。"
           action={
             <Link className="primary-button" href="/import">
               导入相册

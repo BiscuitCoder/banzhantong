@@ -4,14 +4,14 @@ export function JsonLd() {
   const softwareApp = {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
-    name: '班照通',
-    alternateName: 'BanZhaoTong',
+    name: '照片分分',
+    alternateName: 'ZhaoPianFenFen',
     applicationCategory: 'UtilitiesApplication',
     operatingSystem: 'macOS, Windows',
     softwareVersion: RELEASE_META.version,
     datePublished: RELEASE_META.releasedAt,
     description:
-      '专为学校老师打造的班级活动照片整理归类工具。选好照片点一下学生名字，合照自动分给对应的每个孩子，直接按姓名导出文件夹。',
+      '照片分分，人人有份。为学校活动、公司团建和婚礼整理照片。在本地标记人物，按姓名导出，合照每人一份。支持 macOS 和 Windows。',
     url: RELEASE_META.siteUrl,
     downloadUrl: `${RELEASE_META.siteUrl}/#download`,
     softwareHelp: RELEASE_META.siteUrl,

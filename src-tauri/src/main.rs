@@ -156,5 +156,5 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![album])
         .run(tauri::generate_context!())
-        .expect("班照通启动失败");
+        .expect("照片分分启动失败");
 }

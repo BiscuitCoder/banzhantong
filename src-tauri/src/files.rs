@@ -437,7 +437,7 @@ impl Library {
                 let owner = folders
                     .entry(folder.to_string_lossy().to_lowercase())
                     .or_insert((class, kid));
-                ensure!(*owner == (class, kid), "目录名冲突，请区分班级或姓名");
+                ensure!(*owner == (class, kid), "目录名冲突，请区分分组或姓名");
                 fs::create_dir_all(path.join(folder))?;
                 fs::write(path.join(&relative), &data)?;
                 bytes += data.len();

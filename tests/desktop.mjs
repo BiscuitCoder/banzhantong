@@ -88,7 +88,7 @@ try {
     assert(metrics.width >= 220 && metrics.overflow <= 1 && !metrics.clipped);
   }
   assert(cols.at(-1) > cols[0]);
-  const trigger = page.getByRole('button', { name: '添加学生' }).first();
+  const trigger = page.getByRole('button', { name: '添加成员' }).first();
   assert.equal(await page.getByRole('button', { name: '无人', exact: true }).count(), 0);
   assert(await trigger.evaluate((button) => {
     const arrow = button.querySelector('svg:last-child').getBoundingClientRect();
@@ -132,16 +132,16 @@ try {
     '小雨', '李明', '陈晨', '小雨', '李明', '陈晨',
   ]);
   await page.keyboard.press('Escape');
-  await page.getByText('班级管理', { exact: true }).click();
+  await page.getByText('人员管理', { exact: true }).click();
   await page.locator('.topbar .back').waitFor({ timeout: 3000 });
   await page.setViewportSize({ width: 520, height: 800 });
-  const classList = page.getByRole('navigation', { name: '班级列表' });
+  const classList = page.getByRole('navigation', { name: '分组列表' });
   await classList.getByText('小二班').click({ timeout: 3000 });
   await page.getByRole('heading', { name: '小二班' }).waitFor({ timeout: 3000 });
   assert(await classList.locator('[aria-current="true"] .class-nav-count').isVisible());
   await page.getByRole('button', { name: /关联相册/ }).click();
   assert(await page.locator('.related-album-row').isVisible());
-  await page.getByRole('button', { name: /学生名单/ }).click();
+  await page.getByRole('button', { name: /成员名单/ }).click();
   assert.deepEqual(await page.locator('.kid-name').allTextContents(), ['陈晨', '李明', '小雨']);
   await page.getByRole('button', { name: '编辑 陈晨' }).click();
   assert.equal(await page.getByLabel('显示名', { exact: true }).inputValue(), '陈晨');
@@ -150,7 +150,7 @@ try {
   assert.match(await page.getByRole('alertdialog').innerText(), /陈晨/);
   await page.getByRole('alertdialog').getByText('取消').click();
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.getByText('添加学生', { exact: true }).click();
+  await page.getByText('添加成员', { exact: true }).click();
   assert.equal(await page.locator('textarea').evaluate(el => getComputedStyle(el).userSelect), 'text');
   await page.locator('textarea').fill('甲 乙,丙；丁\n戊、己\t庚|辛，小雨');
   assert.equal(await page.locator('.names input').count(), 9);
@@ -176,7 +176,7 @@ try {
   await page.getByText('系统设置', { exact: true }).click();
   await page.locator('.version-badge').waitFor({ timeout: 3000 });
   assert.match(await page.locator('.version-badge').innerText(), /^v\d+\.\d+\.\d+/);
-  assert(await page.getByRole('button', { name: /bzt\.kkobj\.xyz/ }).isVisible());
+  assert(await page.getByRole('button', { name: /f\.kkobj\.xyz/ }).isVisible());
   assert(await page.getByRole('button', { name: /GitHub 开源仓库/ }).isVisible());
   assert(await page.getByText('uunemail@qq.com').isVisible());
   const qrLoaded = await page.locator('img.wechat-qr-img').evaluate((img) => img.complete && img.naturalWidth > 0);

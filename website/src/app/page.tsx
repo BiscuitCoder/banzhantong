@@ -11,17 +11,17 @@ const FEATURES = [
   {
     index: '01',
     title: '照片只存自己电脑，更安全',
-    desc: '不用把孩子的照片传到网上，打开电脑文件夹就能直接整理，既省时间又保护学生隐私。',
+    desc: '在「人员管理」中创建分组、录入名单，再创建相册。照片直接从本机读取，无需上传。',
   },
   {
     index: '02',
-    title: '点几下就把学生标记好',
-    desc: '提前导入一次班级名单，以后每张照片输入姓名或首字母就能选人，合照可以同时标记好几个孩子。',
+    title: '输入姓名，标记人物',
+    desc: '用姓名、拼音或首字母搜索名单。遇到合照，可以一次标记多个人。',
   },
   {
     index: '03',
     title: '按姓名导出，一人一个文件夹',
-    desc: '点「导出相册」并选择保存位置，软件自动按班级和姓名建好文件夹，合照会分别放到每个被标记孩子的文件夹里，发家长超省心。',
+    desc: '点「导出相册」并选择保存位置，软件自动按分组和姓名建好文件夹，同一张合照会分别放进每位已标记成员的文件夹。',
   },
   {
     index: '04',
@@ -43,22 +43,27 @@ export default function HomePage() {
             <div className="hero-copy">
               <div className="status-pill">
                 <span className="status-dot" aria-hidden="true" />
-                <span>班照通 v{RELEASE_META.version} · 免费桌面版</span>
+                <span>免费开源 · v{RELEASE_META.version} · 桌面版</span>
               </div>
 
               <h1 className="hero-title">
-                <span className="hero-title-muted">拍完几百张班级活动照，</span>
+                <span className="hero-title-muted">照片分分，</span>
                 <span className="hero-title-main">
                   <span className="guide-v" aria-hidden="true" />
                   <span className="guide-h" aria-hidden="true" />
-                  快速按姓名整理照片
+                  人人有份。
                 </span>
               </h1>
 
               <p className="hero-desc">
-                标记照片中的学生，导出时每人一个文件夹。合照会放进每位已标记学生的文件夹里，方便老师发给家长。
+                在电脑上标记照片里的人，按姓名导出，一人一个文件夹。合照会放进每位已标记成员的文件夹。
               </p>
 
+              <ul className="hero-scenes" aria-label="适用场景">
+                {['学校活动', '公司团建', '婚礼现场', '旅行聚会', '体育赛事'].map(scene => (
+                  <li key={scene}>{scene}</li>
+                ))}
+              </ul>
               <HeroDownloads />
             </div>
 
@@ -73,7 +78,7 @@ export default function HomePage() {
               <div className="eyebrow">怎么用</div>
               <h2 className="section-title">简单几步，搞定发图</h2>
               <p className="section-desc">
-                没有复杂设置，不用注册登录，打开电脑里的照片文件夹就能开始。
+                从录入名单到按人导出，全程在本机完成，无需注册。
               </p>
             </div>
 
@@ -113,7 +118,7 @@ export default function HomePage() {
               <div className="tip-card">
                 <strong>以后有新版本怎么升级？</strong>
                 <p>
-                  打开软件左下角「系统设置 → 检查更新」，有新版本时直接点下载并重启即可完成升级，不用重新跑来网站找安装包。
+                  在「系统设置 → 检查更新」中下载更新并重启。旧版无法检查更新时，可从<Link href="/#download">官网下载</Link>对应的安装包。
                 </p>
               </div>
             </div>
@@ -194,7 +199,7 @@ export default function HomePage() {
       <footer className="site-footer">
         <div className="container footer-inner">
           <div>
-            © {new Date().getFullYear()} 班照通 (bzt.kkobj.xyz) · v{RELEASE_META.version}
+            © {new Date().getFullYear()} 照片分分 (f.kkobj.xyz) · v{RELEASE_META.version}
           </div>
           <div className="footer-links">
             <Link href="/#features">功能介绍</Link>

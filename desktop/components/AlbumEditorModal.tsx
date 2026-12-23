@@ -65,8 +65,8 @@ export default function AlbumEditorModal({
       if (result.affected) {
         if (
           !(await ask({
-            title: '移出已标注的学生？',
-            message: `将取消 ${result.affected} 张照片中被移出学生的标注，其他标注保留。`,
+            title: '移出已标注的成员？',
+            message: `将取消 ${result.affected} 张照片中被移出成员的标注，其他标注保留。`,
             action: '确认移出',
             danger: true,
           }))
@@ -127,12 +127,12 @@ export default function AlbumEditorModal({
             />
           </label>
           <div className="actions split">
-            <strong>参与班级 · 已选 {ids.length} 人</strong>
+            <strong>参与分组 · 已选 {ids.length} 人</strong>
             <Link className="text-button" replace to="/classes">
-              班级管理
+              人员管理
             </Link>
           </div>
-          {!groups.length && <p className="muted-copy">请先新建班级并添加学生。</p>}
+          {!groups.length && <p className="muted-copy">请先新建分组并添加成员。</p>}
           <div className="class-picker-groups">
             {groups.map((g) => {
               const count = g.kids.filter((k) => ids.includes(k.id)).length;
