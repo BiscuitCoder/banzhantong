@@ -101,7 +101,7 @@ fn multi_class_lifecycle() -> Result<()> {
     confirm_reset(&mut lib, json!(["classes"]))?;
     assert_eq!(lib.handle("GET", "classes", &Value::Null)?, json!([]));
     assert_eq!(lib.image_path(photo)?, file.canonicalize()?);
-    assert!(!lib.root.join("thumb").exists());
+    assert!(crate::files::thumb_path(&lib.root, photo, None).exists());
     let dest = tmp.join("移动后");
     fs::rename(&source, &dest)?;
     assert!(lib.export(album, &tmp).is_err());
@@ -124,6 +124,7 @@ fn multi_class_lifecycle() -> Result<()> {
     lib.handle("DELETE", &url, &json!({"confirmed":true}))?;
     confirm_reset(&mut lib, json!(["classes", "albums", "exports", "tags"]))?;
     assert_eq!(lib.handle("GET", "albums", &Value::Null)?, json!([]));
+    assert!(!crate::files::thumb_path(&lib.root, photo, None).exists());
     assert!(dir.exists());
     assert_eq!(fs::read(source.join("合照.png"))?, bytes);
     drop(lib);
@@ -132,30 +133,69 @@ fn multi_class_lifecycle() -> Result<()> {
 }
 
 #[test]
-fn thumbnail_generates_and_caches() -> Result<()> {
+fn thumbnail_generates_caches_and_prunes() -> Result<()> {
     let tmp = std::env::temp_dir().join(format!(
         "bzt-thumb-{}",
         chrono::Local::now().timestamp_nanos_opt().unwrap()
     ));
-    let root = tmp.join("app");
-    fs::create_dir_all(&root)?;
-    let file = tmp.join("large.png");
+    let source = tmp.join("album");
+    fs::create_dir_all(&source)?;
+    let png_file = source.join("large.png");
+    let bmp_file = source.join("sample.bmp");
+    let tif_file = source.join("sample.tif");
     let img = image::RgbImage::from_pixel(1600, 1200, image::Rgb([40, 120, 110]));
-    img.save(&file)?;
+    img.save(&png_file)?;
+    img.save(&bmp_file)?;
+    img.save(&tif_file)?;
 
-    let first = crate::files::thumbnail(&root, &file)?;
-    assert_eq!(image::guess_format(&first)?, image::ImageFormat::Jpeg);
-    let decoded = image::load_from_memory(&first)?;
-    assert!(decoded.width() <= 640 && decoded.height() <= 640);
-    assert_eq!(decoded.width(), 640);
-    assert_eq!(decoded.height(), 480);
+    #[cfg(target_os = "macos")]
+    {
+        let heic_file = source.join("iphone.heic");
+        let _ = std::process::Command::new("/usr/bin/sips")
+            .args(["-s", "format", "heic"])
+            .arg(&png_file)
+            .args(["--out"])
+            .arg(&heic_file)
+            .status();
+    }
 
-    let thumb_entries: Vec<_> = fs::read_dir(root.join("thumb"))?.collect::<Result<_, _>>()?;
-    assert_eq!(thumb_entries.len(), 1);
+    let mut lib = Library::open(tmp.join("app"))?;
+    let cid = lib.handle("POST", "classes", &json!({"name":"测试班"}))?;
+    let kid_url = format!("classes/{}/kids", cid.as_str().unwrap());
+    lib.handle("POST", &kid_url, &json!({"kids":[{"name":"小雨","original":"小雨"}]}))?;
+    let classes = lib.handle("GET", "classes", &Value::Null)?;
+    let kid_id = classes[0]["kids"][0]["id"].clone();
+    let a = lib.handle("POST", "albums", &json!({"name":"测试相册","ids":[kid_id]}))?;
+    let album = a["albumId"].as_str().unwrap().to_owned();
+    lib.open_sources(&album, vec![source.clone()])?;
 
-    let second = crate::files::thumbnail(&root, &file)?;
-    assert_eq!(first, second);
+    let list = lib.handle("GET", &format!("albums/{album}/photos"), &Value::Null)?;
+    let photos = list["photos"].as_array().unwrap();
+    assert!(photos.len() >= 3);
 
+    for entry in photos {
+        let photo_id = entry["id"].as_str().unwrap();
+        let cache = crate::files::thumb_path(&lib.root, photo_id, None);
+        assert!(cache.exists(), "missing thumbnail for {}", entry["name"]);
+        let cached_bytes = fs::read(&cache)?;
+        assert_eq!(image::guess_format(&cached_bytes)?, image::ImageFormat::Jpeg);
+        let decoded = image::load_from_memory(&cached_bytes)?;
+        assert_eq!(decoded.width(), 640);
+        assert_eq!(decoded.height(), 480);
+    }
+
+    let first_id = photos[0]["id"].as_str().unwrap().to_owned();
+    let first_cache = crate::files::thumb_path(&lib.root, &first_id, None);
+    let cached_bytes = fs::read(&first_cache)?;
+    let first_src = lib.image_path(&first_id)?;
+    let second = crate::files::ensure_thumbnail(&lib.root, &first_id, None, &first_src)?;
+    assert_eq!(cached_bytes, second);
+
+    // Deleting the album prunes all thumbnails automatically.
+    lib.handle("DELETE", &format!("albums/{album}"), &Value::Null)?;
+    assert!(!first_cache.exists());
+
+    drop(lib);
     fs::remove_dir_all(tmp)?;
     Ok(())
 }

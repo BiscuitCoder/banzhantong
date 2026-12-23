@@ -1,6 +1,6 @@
 import { convertFileSrc } from '@tauri-apps/api/core';
 import { FeedbackDialog, useConfirmation } from './feedback-dialog';
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import type { Child, Photo } from '@/lib/types';
 import { api, desktop, Icon } from './shared';
 import { ChildPicker } from './components/ChildPicker';
@@ -75,11 +75,9 @@ export const PhotoCard = memo(function PhotoCard({
   const { ask, confirmation } = useConfirmation();
   const [photo, setPhoto] = useState(serverPhoto);
   const photoRef = useRef(photo);
-  const imgRef = useRef<HTMLImageElement>(null);
   const [expanded, setExpanded] = useState(false);
   const [ratio, setRatio] = useState(Math.min(photo.width / photo.height, photo.height / photo.width));
   const [rotation, setRotation] = useState(0);
-  const [loaded, setLoaded] = useState(false);
   const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [error, setError] = useState('');
   const queue = useRef<Patch[]>([]);
@@ -94,16 +92,6 @@ export const PhotoCard = memo(function PhotoCard({
         'photo',
       )
     : `/api/images/${photo.id}?size=${expanded ? 'display' : 'thumbnail'}`;
-
-  useLayoutEffect(() => {
-    const img = imgRef.current;
-    if (img?.complete && img.naturalWidth > 0) {
-      setLoaded(true);
-      setImageError(false);
-    } else {
-      setLoaded(false);
-    }
-  }, [imgSrc]);
 
   const fallbackChildMap = useMemo(() => {
     if (providedChildMap) return providedChildMap;
@@ -242,8 +230,6 @@ export const PhotoCard = memo(function PhotoCard({
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            ref={imgRef}
-            className={loaded ? 'is-loaded' : 'is-loading'}
             src={imgSrc}
             alt={photo.name}
             style={{ transform: `rotate(${rotation}deg) scale(${rotation % 180 ? ratio : 1})` }}
@@ -252,14 +238,10 @@ export const PhotoCard = memo(function PhotoCard({
             loading="lazy"
             decoding="async"
             onLoad={({ currentTarget: img }) => {
-              setLoaded(true);
               setImageError(false);
               setRatio(Math.min(img.naturalWidth / img.naturalHeight, img.naturalHeight / img.naturalWidth));
             }}
-            onError={() => {
-              setLoaded(false);
-              setImageError(true);
-            }}
+            onError={() => setImageError(true)}
           />
           {imageError && <span className="image-error">图片暂时无法加载</span>}
         </button>

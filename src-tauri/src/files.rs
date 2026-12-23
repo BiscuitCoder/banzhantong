@@ -10,7 +10,7 @@ use std::{
     fs,
     io::Cursor,
     path::{Path, PathBuf},
-    time::UNIX_EPOCH,
+    thread,
 };
 use walkdir::WalkDir;
 
@@ -26,40 +26,166 @@ pub fn decode(bytes: &[u8]) -> Result<DynamicImage> {
     img.apply_orientation(orientation);
     Ok(img)
 }
+pub const MAX_IMAGE_BYTES: u64 = 100 * 1024 * 1024;
+
+pub const SUPPORTED_EXTENSIONS: &[&str] = &[
+    "jpg", "jpeg", "jpe", "jfif", "png", "webp", "gif", "bmp", "tif", "tiff", "heic", "heif",
+    "hif", "avif", "dng", "cr2", "cr3", "nef", "arw", "raf", "orf", "rw2",
+];
+
+const RAW_EXTENSIONS: &[&str] = &["dng", "cr2", "cr3", "nef", "arw", "raf", "orf", "rw2"];
+
+pub fn is_supported_extension(ext: &str) -> bool {
+    let lower = ext.to_ascii_lowercase();
+    SUPPORTED_EXTENSIONS.contains(&lower.as_str())
+}
+
+pub fn is_raw_path(path: &Path) -> bool {
+    let Some(ext) = path.extension().and_then(|e| e.to_str()) else {
+        return false;
+    };
+    let lower = ext.to_ascii_lowercase();
+    RAW_EXTENSIONS.contains(&lower.as_str())
+}
+
+pub fn mime_for_path(path: &Path, bytes: &[u8]) -> &'static str {
+    if let Ok(format) = image::guess_format(bytes) {
+        return format.to_mime_type();
+    }
+    match path
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(|e| e.to_ascii_lowercase())
+        .as_deref()
+    {
+        Some("heic") => "image/heic",
+        Some("heif" | "hif") => "image/heif",
+        Some("avif") => "image/avif",
+        Some("tif" | "tiff") => "image/tiff",
+        Some("bmp") => "image/bmp",
+        Some("gif") => "image/gif",
+        Some("webp") => "image/webp",
+        Some("png") => "image/png",
+        Some("jpg" | "jpeg" | "jpe" | "jfif") => "image/jpeg",
+        _ => "application/octet-stream",
+    }
+}
+
 pub fn read(path: &Path) -> Result<Vec<u8>> {
     ensure!(path.is_file(), "找不到源文件，请检查原目录");
-    ensure!(path.metadata()?.len() <= 50 * 1024 * 1024, "图片超过 50 MB");
+    ensure!(path.metadata()?.len() <= MAX_IMAGE_BYTES, "图片超过 100 MB");
     Ok(fs::read(path)?)
 }
-pub fn thumbnail(root: &Path, path: &Path) -> Result<Vec<u8>> {
-    ensure!(path.is_file(), "找不到源文件，请检查原目录");
-    let meta = path.metadata()?;
-    let len = meta.len();
-    ensure!(len <= 50 * 1024 * 1024, "图片超过 50 MB");
-    let mtime = meta
-        .modified()
-        .ok()
-        .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
-        .map(|d| d.as_nanos())
-        .unwrap_or(0);
-    let key = digest(format!("{}:{}:{}", path.display(), len, mtime).as_bytes());
-    let thumb_dir = root.join("thumb");
-    let cache_path = thumb_dir.join(format!("{key}.jpg"));
+pub fn thumb_path(root: &Path, id: &str, version: Option<&str>) -> PathBuf {
+    let dir = root.join("thumb");
+    match version.filter(|v| !v.is_empty() && *v != "source") {
+        Some(v) => dir.join(format!("{id}_{v}.jpg")),
+        None => dir.join(format!("{id}.jpg")),
+    }
+}
+fn display_preview_path(root: &Path, id: &str, version: Option<&str>) -> PathBuf {
+    let dir = root.join("thumb");
+    match version.filter(|v| !v.is_empty() && *v != "source") {
+        Some(v) => dir.join(format!("{id}_{v}_display.jpg")),
+        None => dir.join(format!("{id}_display.jpg")),
+    }
+}
+#[cfg(target_os = "macos")]
+fn render_with_sips(source: &Path, dest: &Path, max_edge: u32, quality: u8) -> Result<Vec<u8>> {
+    let thumb_dir = dest.parent().context("缩略图目录无效")?;
+    fs::create_dir_all(thumb_dir)?;
+    let tmp_path = thumb_dir.join(format!(
+        "sips.{}.{:?}.jpg",
+        std::process::id(),
+        thread::current().id()
+    ));
+    let status = std::process::Command::new("/usr/bin/sips")
+        .args(["-s", "format", "jpeg", "-s", "formatOptions"])
+        .arg(quality.to_string())
+        .args(["-Z"])
+        .arg(max_edge.to_string())
+        .arg(source)
+        .args(["--out"])
+        .arg(&tmp_path)
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status()
+        .context("无法调用 macOS sips 转换图片")?;
+    if !status.success() {
+        let _ = fs::remove_file(&tmp_path);
+        anyhow::bail!("sips 转换失败");
+    }
+    let bytes = fs::read(&tmp_path)?;
+    let _ = fs::rename(&tmp_path, dest);
+    Ok(bytes)
+}
+pub fn ensure_display_preview(
+    root: &Path,
+    id: &str,
+    version: Option<&str>,
+    source: &Path,
+) -> Result<Vec<u8>> {
+    let cache_path = display_preview_path(root, id, version);
     if let Ok(cached) = fs::read(&cache_path) {
         return Ok(cached);
     }
-    let raw = fs::read(path)?;
-    let img = decode(&raw)?;
-    let small = img.thumbnail(640, 640).to_rgb8();
-    let mut out = Vec::new();
-    JpegEncoder::new_with_quality(&mut out, 82).encode_image(&small)?;
-    if fs::create_dir_all(&thumb_dir).is_ok() {
-        let tmp_path = thumb_dir.join(format!("{key}.{}.tmp", std::process::id()));
-        if fs::write(&tmp_path, &out).is_ok() {
-            let _ = fs::rename(&tmp_path, &cache_path);
-        }
+    ensure!(source.is_file(), "找不到源文件，请检查原目录");
+    ensure!(source.metadata()?.len() <= MAX_IMAGE_BYTES, "图片超过 100 MB");
+    #[cfg(target_os = "macos")]
+    {
+        return render_with_sips(source, &cache_path, 2400, 88);
     }
-    Ok(out)
+    #[cfg(not(target_os = "macos"))]
+    {
+        let raw = fs::read(source)?;
+        let img = decode(&raw)?;
+        let resized = img.thumbnail(2400, 2400).to_rgb8();
+        let mut out = Vec::new();
+        JpegEncoder::new_with_quality(&mut out, 88).encode_image(&resized)?;
+        if let Some(parent) = cache_path.parent() {
+            let _ = fs::create_dir_all(parent);
+        }
+        let _ = fs::write(&cache_path, &out);
+        Ok(out)
+    }
+}
+pub fn ensure_thumbnail(
+    root: &Path,
+    id: &str,
+    version: Option<&str>,
+    source: &Path,
+) -> Result<Vec<u8>> {
+    let cache_path = thumb_path(root, id, version);
+    if let Ok(cached) = fs::read(&cache_path) {
+        return Ok(cached);
+    }
+    ensure!(source.is_file(), "找不到源文件，请检查原目录");
+    ensure!(source.metadata()?.len() <= MAX_IMAGE_BYTES, "图片超过 100 MB");
+    let raw = fs::read(source)?;
+    match decode(&raw) {
+        Ok(img) => {
+            let small = img.thumbnail(640, 640).to_rgb8();
+            let mut out = Vec::new();
+            JpegEncoder::new_with_quality(&mut out, 82).encode_image(&small)?;
+            let thumb_dir = root.join("thumb");
+            if fs::create_dir_all(&thumb_dir).is_ok() {
+                let tmp_path = thumb_dir.join(format!(
+                    "{}.{}.{:?}.tmp",
+                    id,
+                    std::process::id(),
+                    thread::current().id()
+                ));
+                if fs::write(&tmp_path, &out).is_ok() {
+                    let _ = fs::rename(&tmp_path, &cache_path);
+                }
+            }
+            Ok(out)
+        }
+        #[cfg(target_os = "macos")]
+        Err(_) => render_with_sips(source, &cache_path, 640, 82),
+        #[cfg(not(target_os = "macos"))]
+        Err(e) => Err(e),
+    }
 }
 fn safe(name: &str) -> String {
     let s = name.replace(|c: char| c.is_control() || "<>:\"/\\|?*".contains(c), "_");
@@ -81,6 +207,37 @@ impl Library {
             let e = entry?;
             if e.file_type()?.is_file() && !stmt.exists([e.file_name().to_string_lossy()])? {
                 fs::remove_file(e.path())?;
+            }
+        }
+        let thumb_dir = self.root.join("thumb");
+        if thumb_dir.is_dir() {
+            let mut has_pic = self.db.prepare("SELECT 1 FROM pictures WHERE id=?")?;
+            let mut has_version = self
+                .db
+                .prepare("SELECT 1 FROM photos WHERE id=? AND processed=?")?;
+            for entry in fs::read_dir(&thumb_dir)? {
+                let e = entry?;
+                if !e.file_type()?.is_file() {
+                    continue;
+                }
+                let name = e.file_name().to_string_lossy().to_string();
+                let Some(stem) = name.strip_suffix(".jpg") else {
+                    continue;
+                };
+                let stem = stem.strip_suffix("_display").unwrap_or(stem);
+                let (raw_id, version) = match stem.split_once('_') {
+                    Some((id, ver)) => (id, Some(ver)),
+                    None => (stem, None),
+                };
+                let id = raw_id.trim_end_matches("-original");
+                let keep = if let Some(ver) = version {
+                    has_version.exists([id, ver])?
+                } else {
+                    has_pic.exists([id])?
+                };
+                if !keep {
+                    let _ = fs::remove_file(e.path());
+                }
             }
         }
         Ok(())
@@ -121,10 +278,13 @@ impl Library {
         let mut failures = vec![];
         let before: HashSet<String> = {
             let mut stmt = tx.prepare("SELECT id FROM listing WHERE album=?")?;
-            stmt.query_map([album], |r| r.get::<_, String>(0))?
-                .collect::<rusqlite::Result<_>>()?
+            let set = stmt
+                .query_map([album], |r| r.get::<_, String>(0))?
+                .collect::<rusqlite::Result<_>>()?;
+            set
         };
         tx.execute("DELETE FROM listing WHERE album=?", [album])?;
+        let mut discovered: Vec<(String, PathBuf)> = Vec::new();
         {
             let mut roots = tx.prepare("SELECT path FROM sources WHERE album=?")?;
             let mut add = tx.prepare(
@@ -150,13 +310,11 @@ impl Library {
                     };
                     let file = e.path();
                     if !e.file_type().is_file()
-                        || !matches!(
-                            file.extension()
+                        || !is_supported_extension(
+                            &file
+                                .extension()
                                 .unwrap_or_default()
-                                .to_string_lossy()
-                                .to_lowercase()
-                                .as_str(),
-                            "jpg" | "jpeg" | "png" | "webp"
+                                .to_string_lossy(),
                         )
                     {
                         continue;
@@ -164,22 +322,46 @@ impl Library {
                     let path = file.to_str().context("路径无效")?;
                     // Stable per-album identity without reading the image.
                     let id = digest(format!("{album}\0{path}").as_bytes());
+                    let short_id = &id[..32];
                     add.execute(params![
-                        &id[..32],
+                        short_id,
                         album,
                         path,
                         e.file_name().to_string_lossy()
                     ])?;
+                    if !thumb_path(&root, short_id, None).exists() {
+                        discovered.push((short_id.to_owned(), file.to_path_buf()));
+                    }
                 }
             }
         }
         let after: HashSet<String> = {
             let mut stmt = tx.prepare("SELECT id FROM listing WHERE album=?")?;
-            stmt.query_map([album], |r| r.get::<_, String>(0))?
-                .collect::<rusqlite::Result<_>>()?
+            let set = stmt
+                .query_map([album], |r| r.get::<_, String>(0))?
+                .collect::<rusqlite::Result<_>>()?;
+            set
         };
         let changed = before != after;
         tx.commit()?;
+        // Pre-generate missing thumbnails in parallel without blocking catalog commit.
+        if !discovered.is_empty() {
+            let workers = thread::available_parallelism()
+                .map(|n| n.get().clamp(1, 8))
+                .unwrap_or(4)
+                .min(discovered.len());
+            let chunk_size = discovered.len().div_ceil(workers);
+            let root_ref = &root;
+            thread::scope(|s| {
+                for chunk in discovered.chunks(chunk_size) {
+                    s.spawn(move || {
+                        for (id, file) in chunk {
+                            let _ = ensure_thumbnail(root_ref, id, None, file);
+                        }
+                    });
+                }
+            });
+        }
         Ok(json!({"albumId":album,"failures":failures,"changed":changed}))
     }
     pub fn export(&self, album: &str, parent: &Path) -> Result<Value> {
@@ -224,8 +406,18 @@ impl Library {
         let mut folders = std::collections::HashMap::new();
         for (photo, file, class, kid) in &tasks {
             let result = (|| -> Result<()> {
-                let data = read(&self.image_path(photo)?)?;
-                let ext = image::guess_format(&data)?.extensions_str()[0];
+                let src_path = self.image_path(photo)?;
+                let data = read(&src_path)?;
+                let ext = image::guess_format(&data)
+                    .ok()
+                    .map(|f| f.extensions_str()[0].to_owned())
+                    .or_else(|| {
+                        src_path
+                            .extension()
+                            .and_then(|e| e.to_str())
+                            .map(|e| e.to_ascii_lowercase())
+                    })
+                    .unwrap_or_else(|| "jpg".to_owned());
                 let folder = PathBuf::from(safe(class)).join(safe(kid));
                 let relative = folder.join(format!(
                     "{}-{}.{}",

@@ -384,9 +384,33 @@ function AlbumPage() {
               icon={filter === 'trash' ? 'trash' : 'grid'}
               title={filter === 'trash' ? '垃圾箱是空的' : '这里暂时没有照片'}
               description={
-                desktop && !album?.count
+                desktop && !album?.count && filter !== 'trash'
                   ? '选择照片或打开文件夹，原图保留在原位置。'
                   : '可以换一个姓名或状态筛选。'
+              }
+              action={
+                desktop && filter !== 'trash' && !album?.count ? (
+                  <>
+                    <button
+                      type="button"
+                      className="primary-button"
+                      disabled={opening}
+                      onClick={() => void addPhotos('folder')}
+                    >
+                      <Icon name="folder" size={16} />
+                      {opening ? '正在读取…' : '打开文件夹'}
+                    </button>
+                    <button
+                      type="button"
+                      className="quiet-button"
+                      disabled={opening}
+                      onClick={() => void addPhotos('files')}
+                    >
+                      <Icon name="plus" size={16} />
+                      选择照片
+                    </button>
+                  </>
+                ) : undefined
               }
             />
           )}
