@@ -21,7 +21,7 @@ export const CHANGELOG_LABELS: Record<ChangelogItemType, string> = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
-    version: '2.4.0',
+    version: '2.0.4',
     date: '2026-12-23',
     summary: '班照通正式更名为「照片分分」，全面泛化分组与成员管理，启用全新图标、官网与独立仓库。',
     items: [

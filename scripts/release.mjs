@@ -437,14 +437,16 @@ function cmdMacosUpload(args) {
         throw new Error(`未找到 DMG 输出目录: ${dmgDir}`);
       }
       const dmgFiles = fs.readdirSync(dmgDir).filter((f) => f.toLowerCase().endsWith('.dmg'));
-      if (dmgFiles.length === 0) {
+      const versionMatchedDmgs = dmgFiles.filter((f) => f.includes(`_${version}_`));
+      const candidateDmgs = versionMatchedDmgs.length > 0 ? versionMatchedDmgs : dmgFiles;
+      if (candidateDmgs.length === 0) {
         throw new Error(`在 ${dmgDir} 中未找到 .dmg 文件`);
       }
-      if (dmgFiles.length > 1) {
-        throw new Error(`在 ${dmgDir} 中找到多个 .dmg 文件: ${dmgFiles.join(', ')}`);
+      if (candidateDmgs.length > 1) {
+        throw new Error(`在 ${dmgDir} 中找到多个 .dmg 文件: ${candidateDmgs.join(', ')}`);
       }
       const dmgDest = path.join(stagingDir, `ZhaoPianFenFen-${version}-darwin-${arch}.dmg`);
-      fs.copyFileSync(path.join(dmgDir, dmgFiles[0]), dmgDest);
+      fs.copyFileSync(path.join(dmgDir, candidateDmgs[0]), dmgDest);
       uploadedFiles.push(dmgDest);
 
       const macosBundleDir = path.join(ROOT, 'src-tauri', 'target', target, 'release', 'bundle', 'macos');
