@@ -274,6 +274,9 @@ impl Library {
             ("PATCH" | "DELETE", ["albums", album, "photos", id]) => {
                 return self.edit(album, id, b, method == "DELETE")
             }
+            ("POST", ["albums", _album, "photos", id, "reveal"]) => {
+                crate::files::reveal_in_folder(&self.source_path(id)?)?;
+            }
             ("POST", ["albums", album, "watermark", id]) => return self.watermark(album, id, b),
             ("GET", ["albums", id, "export"]) => {
                 let record: Option<String> = db

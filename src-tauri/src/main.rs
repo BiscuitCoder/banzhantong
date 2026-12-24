@@ -19,7 +19,8 @@ fn run(app: &tauri::AppHandle, method: &str, url: &str, b: &Value) -> Result<Val
             let dialog = rfd::FileDialog::new();
             if *action == "files" {
                 let Some(paths) = dialog
-                    .add_filter("照片", files::SUPPORTED_EXTENSIONS)
+                    .add_filter("所有支持的文件", files::SUPPORTED_EXTENSIONS)
+                    .add_filter("图片", files::IMAGE_EXTENSIONS)
                     .pick_files()
                 else {
                     return Ok(Value::Null);
@@ -107,7 +108,18 @@ fn main() {
                 // Release the catalog lock before disk I/O and image decoding.
                 if let Ok(p) = path {
                     if is_thumb {
-                        if let Ok(bytes) = files::ensure_thumbnail(&root, id, version, &p) {
+                        if files::is_svg_path(&p) {
+                            if let Ok(bytes) = files::read(&p) {
+                                responder.respond(
+                                    Response::builder()
+                                        .header("Content-Type", "image/svg+xml")
+                                        .header("Cache-Control", "public, max-age=31536000, immutable")
+                                        .body(bytes)
+                                        .unwrap(),
+                                );
+                                return;
+                            }
+                        } else if let Ok(bytes) = files::ensure_thumbnail(&root, id, version, &p) {
                             responder.respond(
                                 Response::builder()
                                     .header("Content-Type", "image/jpeg")
@@ -116,25 +128,35 @@ fn main() {
                                     .unwrap(),
                             );
                             return;
+                        } else if files::is_browser_native_image(&p) {
+                            if let Ok(bytes) = files::read(&p) {
+                                let mime = files::mime_for_path(&p, &bytes);
+                                responder.respond(
+                                    Response::builder()
+                                        .header("Content-Type", mime)
+                                        .header("Cache-Control", "public, max-age=31536000, immutable")
+                                        .body(bytes)
+                                        .unwrap(),
+                                );
+                                return;
+                            }
                         }
-                    } else if cfg!(target_os = "macos") && files::is_raw_path(&p) {
-                        if let Ok(bytes) = files::ensure_display_preview(&root, id, version, &p) {
+                    } else if files::is_browser_native_image(&p) {
+                        if let Ok(bytes) = files::read(&p) {
+                            let mime = files::mime_for_path(&p, &bytes);
                             responder.respond(
                                 Response::builder()
-                                    .header("Content-Type", "image/jpeg")
+                                    .header("Content-Type", mime)
                                     .header("Cache-Control", "public, max-age=31536000, immutable")
                                     .body(bytes)
                                     .unwrap(),
                             );
                             return;
                         }
-                    }
-                    // Fall back to original bytes if thumbnail/preview generation fails or full image requested.
-                    if let Ok(bytes) = files::read(&p) {
-                        let mime = files::mime_for_path(&p, &bytes);
+                    } else if let Ok(bytes) = files::ensure_display_preview(&root, id, version, &p) {
                         responder.respond(
                             Response::builder()
-                                .header("Content-Type", mime)
+                                .header("Content-Type", "image/jpeg")
                                 .header("Cache-Control", "public, max-age=31536000, immutable")
                                 .body(bytes)
                                 .unwrap(),

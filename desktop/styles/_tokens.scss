@@ -57,6 +57,7 @@
   --control: var(--control-h);
   --font: var(--font-system);
 
+  min-height: 100vh;
   min-height: 100dvh;
   color: var(--ink);
   background: var(--surface-canvas);

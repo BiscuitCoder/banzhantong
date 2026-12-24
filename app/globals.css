@@ -1661,3 +1661,9 @@ h1,.brand>span:last-child,.import-illustration>span{
 .select-menu [aria-selected=true] {color:#096b5d;font-weight:600;background:#e2f2ed}
 .select-menu .highlighted {background:#eff4f3}
 .select-menu [aria-selected=true].highlighted {background:#d4ebe5}
+.file-fallback{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:16px 14px;background:#eef1f5;color:#374151;text-align:center}
+.file-fallback-icon{width:48px;height:48px;border-radius:12px;display:grid;place-items:center;background:#dde3ea;color:#475569}
+.file-fallback-ext{padding:2px 7px;border-radius:999px;background:#dde3ea;color:#334155;font-size:10.5px;font-weight:700;letter-spacing:.04em}
+.file-fallback-name{max-width:100%;font-size:12px;font-weight:500;line-height:1.35;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.file-kind-badge{position:absolute;left:8px;bottom:8px;padding:2px 7px;border-radius:6px;background:rgba(15,23,42,.72);color:#fff;font-size:10.5px;font-weight:700;letter-spacing:.04em;pointer-events:none}
+.photo-filename{font-size:11.5px;line-height:1.35;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:2px}

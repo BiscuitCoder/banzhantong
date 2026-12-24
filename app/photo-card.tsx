@@ -2,8 +2,81 @@ import { convertFileSrc } from '@tauri-apps/api/core';
 import { FeedbackDialog, useConfirmation } from './feedback-dialog';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import type { Child, Photo } from '@/lib/types';
+import { getFileVisual, type FileCategory } from '@/lib/file-type';
 import { api, desktop, Icon } from './shared';
 import { ChildPicker } from './components/ChildPicker';
+
+function FileTypeIcon({ category }: { category: FileCategory }) {
+  const props = {
+    width: 28,
+    height: 28,
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: 1.7,
+    strokeLinecap: 'round' as const,
+    strokeLinejoin: 'round' as const,
+    'aria-hidden': true,
+  };
+  switch (category) {
+    case 'image':
+    case 'animated':
+      return (
+        <svg {...props}>
+          <rect x="3" y="4" width="18" height="16" rx="2.5" />
+          <circle cx="8.5" cy="9.5" r="1.5" />
+          <path d="m21 15-4.5-4.5a1.5 1.5 0 0 0-2.1 0L7 18" />
+        </svg>
+      );
+    case 'video':
+      return (
+        <svg {...props}>
+          <rect x="3" y="5" width="18" height="14" rx="2.5" />
+          <path d="m10 9.5 5 2.5-5 2.5z" fill="currentColor" stroke="none" />
+        </svg>
+      );
+    case 'audio':
+      return (
+        <svg {...props}>
+          <path d="M9 18V6l11-2v12" />
+          <circle cx="6.5" cy="18" r="2.5" />
+          <circle cx="17.5" cy="16" r="2.5" />
+        </svg>
+      );
+    case 'sheet':
+      return (
+        <svg {...props}>
+          <rect x="4" y="3" width="16" height="18" rx="2" />
+          <path d="M4 9h16M4 15h16M10 9v12" />
+        </svg>
+      );
+    case 'slide':
+      return (
+        <svg {...props}>
+          <rect x="3" y="4" width="18" height="12" rx="2" />
+          <path d="M12 16v4M8 20h8M8 10h8" />
+        </svg>
+      );
+    case 'archive':
+      return (
+        <svg {...props}>
+          <rect x="4" y="4" width="16" height="16" rx="2.5" />
+          <path d="M12 4v3M12 9v2M12 13v2M10 15h4v3h-4z" />
+        </svg>
+      );
+    case 'pdf':
+    case 'doc':
+    case 'text':
+    case 'file':
+    default:
+      return (
+        <svg {...props}>
+          <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+          <path d="M14 3v5h5M8.5 13h7M8.5 17h5" />
+        </svg>
+      );
+  }
+}
 
 export { ChildPicker };
 
@@ -86,12 +159,19 @@ export const PhotoCard = memo(function PhotoCard({
   const [pending, setPending] = useState<'restore' | 'delete' | null>(null);
   const [deleteError, setDeleteError] = useState('');
 
+  const fileVisual = useMemo(() => getFileVisual(photo.name), [photo.name]);
   const imgSrc = desktop
     ? convertFileSrc(
         photo.id + '_' + (photo.version || 'source') + (expanded ? '' : '_thumb'),
         'photo',
       )
     : `/api/images/${photo.id}?size=${expanded ? 'display' : 'thumbnail'}`;
+
+  useEffect(() => {
+    setImageError(false);
+  }, [imgSrc]);
+
+  const showFallback = !fileVisual.canPreview || imageError;
 
   const fallbackChildMap = useMemo(() => {
     if (providedChildMap) return providedChildMap;
@@ -152,6 +232,14 @@ export const PhotoCard = memo(function PhotoCard({
 
   function toggleChild(id: string) {
     mutate({ childId: id, bound: !photoRef.current.children.includes(id) });
+  }
+
+  async function revealSource() {
+    try {
+      await api(`albums/${albumId}/photos/${photo.id}/reveal`, {}, 'POST');
+    } catch (err) {
+      setDeleteError((err as Error).message);
+    }
   }
 
   async function restore() {
@@ -228,22 +316,38 @@ export const PhotoCard = memo(function PhotoCard({
           }
           onClick={() => (selectedChild && !photo.trashed ? toggleChild(selectedChild) : setExpanded(!expanded))}
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={imgSrc}
-            alt={photo.name}
-            style={{ transform: `rotate(${rotation}deg) scale(${rotation % 180 ? ratio : 1})` }}
-            width={photo.width}
-            height={photo.height}
-            loading="lazy"
-            decoding="async"
-            onLoad={({ currentTarget: img }) => {
-              setImageError(false);
-              setRatio(Math.min(img.naturalWidth / img.naturalHeight, img.naturalHeight / img.naturalWidth));
-            }}
-            onError={() => setImageError(true)}
-          />
-          {imageError && <span className="image-error">图片暂时无法加载</span>}
+          {showFallback ? (
+            <div className={`file-fallback tone-${fileVisual.tone}`}>
+              <div className="file-fallback-icon">
+                <FileTypeIcon category={fileVisual.category} />
+              </div>
+              <span className="file-fallback-ext">{fileVisual.ext}</span>
+              <span className="file-fallback-name" title={photo.name}>
+                {photo.name}
+              </span>
+            </div>
+          ) : (
+            <>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={imgSrc}
+                alt={photo.name}
+                style={{ transform: `rotate(${rotation}deg) scale(${rotation % 180 ? ratio : 1})` }}
+                width={photo.width}
+                height={photo.height}
+                loading="lazy"
+                decoding="async"
+                onLoad={({ currentTarget: img }) => {
+                  setImageError(false);
+                  setRatio(Math.min(img.naturalWidth / img.naturalHeight, img.naturalHeight / img.naturalWidth));
+                }}
+                onError={() => setImageError(true)}
+              />
+              {fileVisual.category !== 'image' && (
+                <span className={`file-kind-badge tone-${fileVisual.tone}`}>{fileVisual.ext}</span>
+              )}
+            </>
+          )}
         </button>
         {selectedChild && !photo.trashed && (
           <span className={`selection-mark ${isSelected ? 'checked' : ''}`}>
@@ -251,13 +355,15 @@ export const PhotoCard = memo(function PhotoCard({
           </span>
         )}
         <div className="photo-tools">
-          <button
-            title="顺时针旋转 90°（R）"
-            aria-label="旋转照片"
-            onClick={() => setRotation((value) => (value + 90) % 360)}
-          >
-            <Icon name="rotate" size={16} />
-          </button>
+          {!showFallback && (
+            <button
+              title="顺时针旋转 90°（R）"
+              aria-label="旋转照片"
+              onClick={() => setRotation((value) => (value + 90) % 360)}
+            >
+              <Icon name="rotate" size={16} />
+            </button>
+          )}
           <button
             title={expanded ? '收起大图（Esc）' : '展开大图（Space）'}
             aria-label={expanded ? '收起大图' : '展开大图'}
@@ -265,13 +371,26 @@ export const PhotoCard = memo(function PhotoCard({
           >
             <Icon name={expanded ? 'close' : 'expand'} size={16} />
           </button>
+          {desktop && (
+            <button
+              title="在文件夹中定位源文件"
+              aria-label={`在文件夹中定位 ${photo.name}`}
+              onClick={() => void revealSource()}
+            >
+              <Icon name="reveal" size={16} />
+            </button>
+          )}
         </div>
       </div>
       <div className="photo-info">
-        {expanded && (
+        {expanded ? (
           <div className="photo-meta">
             <span title={photo.name}>{photo.name}</span>
             <span title={photo.id}>ID {photo.id.slice(0, 7)}</span>
+          </div>
+        ) : (
+          <div className="photo-filename" title={photo.name}>
+            {photo.name}
           </div>
         )}
         <div className="photo-tags">

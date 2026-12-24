@@ -3,6 +3,7 @@
 .bzt {
   .sidebar {
     width: var(--edge);
+    height: 100vh;
     height: 100dvh;
     position: fixed;
     inset: 0 auto 0 0;
@@ -75,6 +76,33 @@
         &:hover {
           background: var(--surface-hover);
           color: var(--ink);
+        }
+      }
+
+      .sidebar-new-album {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: auto;
+        height: 26px;
+        padding: 0 9px;
+        gap: 3px;
+        border-radius: 999px;
+        background: var(--accent);
+        color: #ffffff;
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 1;
+        text-decoration: none;
+        box-shadow: 0 1px 2px rgba(15, 118, 110, 0.24);
+
+        &:hover {
+          background: var(--accent-hover);
+          color: #ffffff;
+        }
+
+        &:active {
+          background: var(--accent-active);
         }
       }
     }
@@ -204,14 +232,30 @@
     }
 
     small {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 24px;
+      height: 20px;
+      padding: 0 7px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.07);
       color: var(--muted);
-      font-size: 12px;
-      font-weight: 500;
+      font-size: 11.5px;
+      font-weight: 600;
+      line-height: 1;
       flex-shrink: 0;
-      margin: 0;
+      margin: 0 0 0 4px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    &:hover small {
+      background: rgba(15, 23, 42, 0.1);
+      color: var(--ink-secondary);
     }
 
     &.active small {
+      background: var(--accent-soft);
       color: var(--accent);
     }
   }
@@ -483,6 +527,13 @@
       .album-label .icon-button {
         width: 36px;
         height: 36px;
+      }
+
+      .album-label .sidebar-new-album {
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        border-radius: var(--radius-md);
       }
 
       .album-link svg {

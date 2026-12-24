@@ -8,8 +8,17 @@ import { sortChildren } from '@/lib/search';
 import type { Album, Child, Stats, SchoolClass } from '@/lib/types';
 import { api, desktop, Icon } from './shared';
 
+const LAST_ALBUM_KEY = 'zpf:lastAlbumId';
+
 function useCatalog() {
   const requested = useSearchParams().get('album');
+  const [lastAlbumId, setLastAlbumId] = useState<string>(() => {
+    try {
+      return window.localStorage.getItem(LAST_ALBUM_KEY) ?? '';
+    } catch {
+      return '';
+    }
+  });
   const [albums, setAlbums] = useState<Album[]>([]);
   const [children, setChildren] = useState<Child[]>([]);
   const [classes,setClasses] = useState<SchoolClass[]>([]);
@@ -17,9 +26,19 @@ function useCatalog() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [revision, setRevision] = useState(0);
-  const album = albums.find(a => a.id === requested) ?? albums[0];
+  const album = albums.find(a => a.id === requested) ?? albums.find(a => a.id === lastAlbumId) ?? albums[0];
   const albumId = album?.id ?? '';
   const refreshStats = useCallback(() => setRevision(n => n + 1), []);
+
+  useEffect(() => {
+    if (!albumId) return;
+    setLastAlbumId(albumId);
+    try {
+      window.localStorage.setItem(LAST_ALBUM_KEY, albumId);
+    } catch {
+      // Ignore storage errors (e.g. private browsing or restricted contexts).
+    }
+  }, [albumId]);
 
   const loadCatalog = useCallback(async () => {
     try {

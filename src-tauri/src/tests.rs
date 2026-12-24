@@ -231,3 +231,84 @@ fn thumbnail_generates_caches_and_prunes() -> Result<()> {
     fs::remove_dir_all(tmp)?;
     Ok(())
 }
+
+#[test]
+fn indexes_multiformat_files_skips_hidden_and_exports() -> Result<()> {
+    let tmp = std::env::temp_dir().join(format!(
+        "bzt-multi-{}",
+        chrono::Local::now().timestamp_nanos_opt().unwrap()
+    ));
+    let source = tmp.join("files");
+    fs::create_dir_all(&source)?;
+
+    // Animated GIF (1x1 minimal valid GIF)
+    let gif_bytes: &[u8] = b"GIF89a\x01\x00\x01\x00\x80\x00\x00\xff\xff\xff\x00\x00\x00!\xf9\x04\x01\x00\x00\x00\x00,\x00\x00\x00\x00\x01\x00\x01\x00\x00\x02\x02D\x01\x00;";
+    fs::write(source.join("动图.gif"), gif_bytes)?;
+    fs::write(source.join("说明.txt"), "活动说明内容")?;
+    fs::write(source.join("报告.pdf"), b"%PDF-1.4\n%invalid test pdf\n")?;
+    fs::write(source.join("方案.docx"), b"not-a-real-docx")?;
+    fs::write(source.join("素材包.zip"), b"PK\x03\x04mockzip")?;
+    fs::write(source.join("录音.mp3"), b"ID3mockmp3")?;
+    // Hidden / system files that must be skipped.
+    fs::write(source.join("._hidden.jpg"), b"appledouble")?;
+    fs::write(source.join(".DS_Store"), b"dsstore")?;
+    fs::write(source.join("Thumbs.db"), b"thumbs")?;
+
+    let mut lib = Library::open(tmp.join("app"))?;
+    let cid = lib.handle("POST", "classes", &json!({"name":"资料组"}))?;
+    let kid_url = format!("classes/{}/kids", cid.as_str().unwrap());
+    lib.handle("POST", &kid_url, &json!({"kids":[{"name":"小雨","original":"小雨"}]}))?;
+    let classes = lib.handle("GET", "classes", &Value::Null)?;
+    let kid_id = classes[0]["kids"][0]["id"].as_str().unwrap().to_owned();
+    let a = lib.handle("POST", "albums", &json!({"name":"混合资料","ids":[kid_id]}))?;
+    let album = a["albumId"].as_str().unwrap().to_owned();
+    lib.open_sources(&album, vec![source.clone()])?;
+
+    let list = lib.handle("GET", &format!("albums/{album}/photos"), &Value::Null)?;
+    let photos = list["photos"].as_array().unwrap();
+    let names: Vec<&str> = photos.iter().map(|p| p["name"].as_str().unwrap()).collect();
+    assert_eq!(photos.len(), 6, "unexpected indexed files: {names:?}");
+    for expected in ["动图.gif", "说明.txt", "报告.pdf", "方案.docx", "素材包.zip", "录音.mp3"] {
+        assert!(names.contains(&expected), "missing {expected} in {names:?}");
+    }
+    for ignored in ["._hidden.jpg", ".DS_Store", "Thumbs.db"] {
+        assert!(!names.contains(&ignored), "should ignore {ignored}");
+    }
+
+    // Corrupt docx should fail thumbnail generation and record a .none negative cache marker.
+    let docx_entry = photos.iter().find(|p| p["name"] == "方案.docx").unwrap();
+    let docx_id = docx_entry["id"].as_str().unwrap();
+    let docx_src = lib.image_path(docx_id)?;
+    let _ = crate::files::ensure_thumbnail(&lib.root, docx_id, None, &docx_src);
+    let none_marker = crate::files::nothumb_path(&lib.root, docx_id, None);
+    let docx_jpg = crate::files::thumb_path(&lib.root, docx_id, None);
+    assert!(none_marker.exists() || docx_jpg.exists());
+
+    // Tag zip and gif, then export and confirm original extensions are preserved.
+    let zip_id = photos.iter().find(|p| p["name"] == "素材包.zip").unwrap()["id"].as_str().unwrap();
+    let gif_id = photos.iter().find(|p| p["name"] == "动图.gif").unwrap()["id"].as_str().unwrap();
+    for pid in [zip_id, gif_id] {
+        lib.handle(
+            "PATCH",
+            &format!("albums/{album}/photos/{pid}"),
+            &json!({"childId": kid_id, "bound": true}),
+        )?;
+    }
+    let exported = lib.export(&album, &tmp)?;
+    assert_eq!(exported["copies"], 2);
+    let export_dir = Path::new(exported["path"].as_str().unwrap()).join("资料组").join("小雨");
+    let exported_exts: Vec<String> = fs::read_dir(&export_dir)?
+        .filter_map(|e| e.ok()?.path().extension()?.to_str().map(|s| s.to_ascii_lowercase()))
+        .collect();
+    assert!(exported_exts.contains(&"zip".to_owned()), "expected .zip in {exported_exts:?}");
+    assert!(exported_exts.contains(&"gif".to_owned()), "expected .gif in {exported_exts:?}");
+
+    // Deleting the album prunes both .jpg thumbnails and .none negative cache markers.
+    lib.handle("DELETE", &format!("albums/{album}"), &Value::Null)?;
+    assert!(!none_marker.exists());
+    assert!(!docx_jpg.exists());
+
+    drop(lib);
+    fs::remove_dir_all(tmp)?;
+    Ok(())
+}

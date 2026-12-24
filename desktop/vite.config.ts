@@ -9,5 +9,6 @@ export default defineConfig({
     'next/link': resolve('./navigation.tsx'),
     'next/navigation': resolve('./navigation.tsx'),
   } },
+  build: { target: ['es2020', 'safari14', 'chrome100'] },
   server: { host: '127.0.0.1', port: 1430, strictPort: true, fs: { allow: [resolve('../')] } },
 });

@@ -26,38 +26,100 @@ pub fn decode(bytes: &[u8]) -> Result<DynamicImage> {
     img.apply_orientation(orientation);
     Ok(img)
 }
-pub const MAX_IMAGE_BYTES: u64 = 100 * 1024 * 1024;
+pub const MAX_IMAGE_BYTES: u64 = 500 * 1024 * 1024;
+const MAX_RUST_DECODE_BYTES: u64 = 100 * 1024 * 1024;
 
-pub const SUPPORTED_EXTENSIONS: &[&str] = &[
-    "jpg", "jpeg", "jpe", "jfif", "png", "webp", "gif", "bmp", "tif", "tiff", "heic", "heif",
-    "hif", "avif", "dng", "cr2", "cr3", "nef", "arw", "raf", "orf", "rw2",
+pub const IMAGE_EXTENSIONS: &[&str] = &[
+    "jpg", "jpeg", "jpe", "jfif", "png", "apng", "webp", "gif", "bmp", "tif", "tiff", "ico",
+    "icns", "svg", "heic", "heif", "hif", "avif", "jxl", "jp2", "tga", "dds", "qoi", "psd",
+    "dng", "cr2", "cr3", "nef", "arw", "raf", "orf", "rw2", "pef", "srw", "rwl", "3fr", "iiq",
+    "x3f",
 ];
 
-const RAW_EXTENSIONS: &[&str] = &["dng", "cr2", "cr3", "nef", "arw", "raf", "orf", "rw2"];
+#[allow(dead_code)]
+pub const VIDEO_EXTENSIONS: &[&str] = &[
+    "mp4", "mov", "m4v", "avi", "mkv", "webm", "wmv", "flv", "ts", "mts", "3gp",
+];
+
+pub const AUDIO_EXTENSIONS: &[&str] = &["mp3", "wav", "m4a", "aac", "flac", "ogg", "wma"];
+
+#[allow(dead_code)]
+pub const DOCUMENT_EXTENSIONS: &[&str] = &[
+    "pdf", "doc", "docx", "rtf", "odt", "pages", "xls", "xlsx", "csv", "ods", "numbers", "ppt",
+    "pptx", "odp", "key", "txt", "md", "markdown", "json", "xml", "html", "htm", "log", "epub",
+];
+
+pub const ARCHIVE_EXTENSIONS: &[&str] = &["zip", "rar", "7z", "tar", "gz", "bz2"];
+
+pub const SUPPORTED_EXTENSIONS: &[&str] = &[
+    // Images & RAW
+    "jpg", "jpeg", "jpe", "jfif", "png", "apng", "webp", "gif", "bmp", "tif", "tiff", "ico",
+    "icns", "svg", "heic", "heif", "hif", "avif", "jxl", "jp2", "tga", "dds", "qoi", "psd",
+    "dng", "cr2", "cr3", "nef", "arw", "raf", "orf", "rw2", "pef", "srw", "rwl", "3fr", "iiq",
+    "x3f",
+    // Video
+    "mp4", "mov", "m4v", "avi", "mkv", "webm", "wmv", "flv", "ts", "mts", "3gp",
+    // Audio
+    "mp3", "wav", "m4a", "aac", "flac", "ogg", "wma",
+    // Documents
+    "pdf", "doc", "docx", "rtf", "odt", "pages", "xls", "xlsx", "csv", "ods", "numbers", "ppt",
+    "pptx", "odp", "key", "txt", "md", "markdown", "json", "xml", "html", "htm", "log", "epub",
+    // Archives
+    "zip", "rar", "7z", "tar", "gz", "bz2",
+];
+
+const BROWSER_NATIVE_IMAGE_EXTENSIONS: &[&str] = &[
+    "jpg", "jpeg", "jpe", "jfif", "png", "apng", "webp", "gif", "bmp", "ico", "svg",
+];
+
+fn extension_lower(path: &Path) -> Option<String> {
+    path.extension()
+        .and_then(|e| e.to_str())
+        .map(|e| e.to_ascii_lowercase())
+}
 
 pub fn is_supported_extension(ext: &str) -> bool {
     let lower = ext.to_ascii_lowercase();
     SUPPORTED_EXTENSIONS.contains(&lower.as_str())
 }
 
-pub fn is_raw_path(path: &Path) -> bool {
-    let Some(ext) = path.extension().and_then(|e| e.to_str()) else {
-        return false;
-    };
-    let lower = ext.to_ascii_lowercase();
-    RAW_EXTENSIONS.contains(&lower.as_str())
+pub fn is_image_path(path: &Path) -> bool {
+    extension_lower(path)
+        .map(|e| IMAGE_EXTENSIONS.contains(&e.as_str()))
+        .unwrap_or(false)
+}
+
+pub fn is_browser_native_image(path: &Path) -> bool {
+    extension_lower(path)
+        .map(|e| BROWSER_NATIVE_IMAGE_EXTENSIONS.contains(&e.as_str()))
+        .unwrap_or(false)
+}
+
+pub fn is_svg_path(path: &Path) -> bool {
+    extension_lower(path).as_deref() == Some("svg")
+}
+
+fn is_no_thumbnail_format(path: &Path) -> bool {
+    extension_lower(path)
+        .map(|e| AUDIO_EXTENSIONS.contains(&e.as_str()) || ARCHIVE_EXTENSIONS.contains(&e.as_str()))
+        .unwrap_or(false)
+}
+
+fn is_ignored_filename(name: &str) -> bool {
+    name.starts_with('.')
+        || name.eq_ignore_ascii_case("Thumbs.db")
+        || name.eq_ignore_ascii_case("desktop.ini")
+        || name == "归档清单.json"
 }
 
 pub fn mime_for_path(path: &Path, bytes: &[u8]) -> &'static str {
     if let Ok(format) = image::guess_format(bytes) {
         return format.to_mime_type();
     }
-    match path
-        .extension()
-        .and_then(|e| e.to_str())
-        .map(|e| e.to_ascii_lowercase())
-        .as_deref()
-    {
+    match extension_lower(path).as_deref() {
+        Some("svg") => "image/svg+xml",
+        Some("ico") => "image/x-icon",
+        Some("apng") => "image/apng",
         Some("heic") => "image/heic",
         Some("heif" | "hif") => "image/heif",
         Some("avif") => "image/avif",
@@ -73,8 +135,36 @@ pub fn mime_for_path(path: &Path, bytes: &[u8]) -> &'static str {
 
 pub fn read(path: &Path) -> Result<Vec<u8>> {
     ensure!(path.is_file(), "找不到源文件，请检查原目录");
-    ensure!(path.metadata()?.len() <= MAX_IMAGE_BYTES, "图片超过 100 MB");
+    ensure!(path.metadata()?.len() <= MAX_IMAGE_BYTES, "文件超过 500 MB");
     Ok(fs::read(path)?)
+}
+pub fn reveal_in_folder(path: &Path) -> Result<()> {
+    ensure!(path.is_file(), "找不到源文件，请检查原目录");
+    #[cfg(target_os = "macos")]
+    {
+        std::process::Command::new("/usr/bin/open")
+            .arg("-R")
+            .arg(path)
+            .spawn()
+            .context("无法在访达中定位源文件")?;
+    }
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        std::process::Command::new("explorer.exe")
+            .raw_arg(format!("/select,\"{}\"", path.display()))
+            .spawn()
+            .context("无法在资源管理器中定位源文件")?;
+    }
+    #[cfg(all(unix, not(target_os = "macos")))]
+    {
+        let dir = path.parent().context("找不到源文件目录")?;
+        std::process::Command::new("xdg-open")
+            .arg(dir)
+            .spawn()
+            .context("无法打开源文件目录")?;
+    }
+    Ok(())
 }
 pub fn thumb_path(root: &Path, id: &str, version: Option<&str>) -> PathBuf {
     let dir = root.join("thumb");
@@ -83,11 +173,40 @@ pub fn thumb_path(root: &Path, id: &str, version: Option<&str>) -> PathBuf {
         None => dir.join(format!("{id}.jpg")),
     }
 }
+pub fn nothumb_path(root: &Path, id: &str, version: Option<&str>) -> PathBuf {
+    let dir = root.join("thumb");
+    match version.filter(|v| !v.is_empty() && *v != "source") {
+        Some(v) => dir.join(format!("{id}_{v}.none")),
+        None => dir.join(format!("{id}.none")),
+    }
+}
 fn display_preview_path(root: &Path, id: &str, version: Option<&str>) -> PathBuf {
     let dir = root.join("thumb");
     match version.filter(|v| !v.is_empty() && *v != "source") {
         Some(v) => dir.join(format!("{id}_{v}_display.jpg")),
         None => dir.join(format!("{id}_display.jpg")),
+    }
+}
+#[cfg(target_os = "macos")]
+fn run_with_timeout(
+    cmd: &mut std::process::Command,
+    timeout: std::time::Duration,
+) -> Result<std::process::ExitStatus> {
+    let mut child = cmd
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()?;
+    let deadline = std::time::Instant::now() + timeout;
+    loop {
+        if let Some(status) = child.try_wait()? {
+            return Ok(status);
+        }
+        if std::time::Instant::now() >= deadline {
+            let _ = child.kill();
+            let _ = child.wait();
+            anyhow::bail!("外部缩略图工具超时");
+        }
+        thread::sleep(std::time::Duration::from_millis(40));
     }
 }
 #[cfg(target_os = "macos")]
@@ -99,18 +218,21 @@ fn render_with_sips(source: &Path, dest: &Path, max_edge: u32, quality: u8) -> R
         std::process::id(),
         thread::current().id()
     ));
-    let status = std::process::Command::new("/usr/bin/sips")
-        .args(["-s", "format", "jpeg", "-s", "formatOptions"])
+    let mut cmd = std::process::Command::new("/usr/bin/sips");
+    cmd.args(["-s", "format", "jpeg", "-s", "formatOptions"])
         .arg(quality.to_string())
         .args(["-Z"])
         .arg(max_edge.to_string())
         .arg(source)
         .args(["--out"])
-        .arg(&tmp_path)
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .status()
-        .context("无法调用 macOS sips 转换图片")?;
+        .arg(&tmp_path);
+    let status = match run_with_timeout(&mut cmd, std::time::Duration::from_secs(6)) {
+        Ok(status) => status,
+        Err(e) => {
+            let _ = fs::remove_file(&tmp_path);
+            return Err(e).context("无法调用 macOS sips 转换图片");
+        }
+    };
     if !status.success() {
         let _ = fs::remove_file(&tmp_path);
         anyhow::bail!("sips 转换失败");
@@ -118,6 +240,53 @@ fn render_with_sips(source: &Path, dest: &Path, max_edge: u32, quality: u8) -> R
     let bytes = fs::read(&tmp_path)?;
     let _ = fs::rename(&tmp_path, dest);
     Ok(bytes)
+}
+#[cfg(target_os = "macos")]
+fn render_with_quicklook(source: &Path, dest: &Path, max_edge: u32, quality: u8) -> Result<Vec<u8>> {
+    let thumb_dir = dest.parent().context("缩略图目录无效")?;
+    fs::create_dir_all(thumb_dir)?;
+    let tmp_dir = thumb_dir.join(format!(
+        "ql.{}.{:?}.{}",
+        std::process::id(),
+        thread::current().id(),
+        chrono::Local::now().timestamp_nanos_opt().unwrap_or_default()
+    ));
+    fs::create_dir_all(&tmp_dir)?;
+    let result = (|| -> Result<Vec<u8>> {
+        let mut cmd = std::process::Command::new("/usr/bin/qlmanage");
+        cmd.args(["-t", "-s"])
+            .arg(max_edge.to_string())
+            .args(["-o"])
+            .arg(&tmp_dir)
+            .arg(source);
+        let status = run_with_timeout(&mut cmd, std::time::Duration::from_secs(6))
+            .context("无法调用 macOS Quick Look 生成缩略图")?;
+        ensure!(status.success(), "Quick Look 转换失败");
+        let png_path = fs::read_dir(&tmp_dir)?
+            .filter_map(|e| e.ok().map(|entry| entry.path()))
+            .find(|p| {
+                p.extension()
+                    .and_then(|e| e.to_str())
+                    .map(|e| e.eq_ignore_ascii_case("png"))
+                    .unwrap_or(false)
+            })
+            .context("Quick Look 未生成缩略图")?;
+        let png_bytes = fs::read(&png_path)?;
+        let img = image::load_from_memory(&png_bytes)?.to_rgb8();
+        let mut out = Vec::new();
+        JpegEncoder::new_with_quality(&mut out, quality).encode_image(&img)?;
+        let tmp_jpg = thumb_dir.join(format!(
+            "ql.{}.{:?}.tmp",
+            std::process::id(),
+            thread::current().id()
+        ));
+        if fs::write(&tmp_jpg, &out).is_ok() {
+            let _ = fs::rename(&tmp_jpg, dest);
+        }
+        Ok(out)
+    })();
+    let _ = fs::remove_dir_all(&tmp_dir);
+    result
 }
 pub fn ensure_display_preview(
     root: &Path,
@@ -130,13 +299,21 @@ pub fn ensure_display_preview(
         return Ok(cached);
     }
     ensure!(source.is_file(), "找不到源文件，请检查原目录");
-    ensure!(source.metadata()?.len() <= MAX_IMAGE_BYTES, "图片超过 100 MB");
+    ensure!(source.metadata()?.len() <= MAX_IMAGE_BYTES, "文件超过 500 MB");
+    ensure!(!is_no_thumbnail_format(source), "该文件类型不支持预览");
     #[cfg(target_os = "macos")]
     {
-        return render_with_sips(source, &cache_path, 2400, 88);
+        if is_image_path(source) {
+            if let Ok(bytes) = render_with_sips(source, &cache_path, 2400, 88) {
+                return Ok(bytes);
+            }
+        }
+        return render_with_quicklook(source, &cache_path, 2400, 88);
     }
     #[cfg(not(target_os = "macos"))]
     {
+        ensure!(is_image_path(source), "该文件类型不支持预览");
+        ensure!(source.metadata()?.len() <= MAX_RUST_DECODE_BYTES, "图片超过 100 MB");
         let raw = fs::read(source)?;
         let img = decode(&raw)?;
         let resized = img.thumbnail(2400, 2400).to_rgb8();
@@ -159,33 +336,58 @@ pub fn ensure_thumbnail(
     if let Ok(cached) = fs::read(&cache_path) {
         return Ok(cached);
     }
-    ensure!(source.is_file(), "找不到源文件，请检查原目录");
-    ensure!(source.metadata()?.len() <= MAX_IMAGE_BYTES, "图片超过 100 MB");
-    let raw = fs::read(source)?;
-    match decode(&raw) {
-        Ok(img) => {
-            let small = img.thumbnail(640, 640).to_rgb8();
-            let mut out = Vec::new();
-            JpegEncoder::new_with_quality(&mut out, 82).encode_image(&small)?;
-            let thumb_dir = root.join("thumb");
-            if fs::create_dir_all(&thumb_dir).is_ok() {
-                let tmp_path = thumb_dir.join(format!(
-                    "{}.{}.{:?}.tmp",
-                    id,
-                    std::process::id(),
-                    thread::current().id()
-                ));
-                if fs::write(&tmp_path, &out).is_ok() {
-                    let _ = fs::rename(&tmp_path, &cache_path);
-                }
-            }
-            Ok(out)
-        }
-        #[cfg(target_os = "macos")]
-        Err(_) => render_with_sips(source, &cache_path, 640, 82),
-        #[cfg(not(target_os = "macos"))]
-        Err(e) => Err(e),
+    let none_path = nothumb_path(root, id, version);
+    if none_path.exists() {
+        anyhow::bail!("该文件暂无缩略图");
     }
+    ensure!(source.is_file(), "找不到源文件，请检查原目录");
+    let file_len = source.metadata()?.len();
+    ensure!(file_len <= MAX_IMAGE_BYTES, "文件超过 500 MB");
+    ensure!(
+        !is_no_thumbnail_format(source) && !is_svg_path(source),
+        "该文件类型无需生成栅格缩略图"
+    );
+
+    if is_image_path(source) && file_len <= MAX_RUST_DECODE_BYTES {
+        if let Ok(raw) = fs::read(source) {
+            if let Ok(img) = decode(&raw) {
+                let small = img.thumbnail(640, 640).to_rgb8();
+                let mut out = Vec::new();
+                JpegEncoder::new_with_quality(&mut out, 82).encode_image(&small)?;
+                let thumb_dir = root.join("thumb");
+                if fs::create_dir_all(&thumb_dir).is_ok() {
+                    let tmp_path = thumb_dir.join(format!(
+                        "{}.{}.{:?}.tmp",
+                        id,
+                        std::process::id(),
+                        thread::current().id()
+                    ));
+                    if fs::write(&tmp_path, &out).is_ok() {
+                        let _ = fs::rename(&tmp_path, &cache_path);
+                    }
+                }
+                return Ok(out);
+            }
+        }
+    }
+
+    #[cfg(target_os = "macos")]
+    {
+        if is_image_path(source) {
+            if let Ok(bytes) = render_with_sips(source, &cache_path, 640, 82) {
+                return Ok(bytes);
+            }
+        }
+        if let Ok(bytes) = render_with_quicklook(source, &cache_path, 640, 82) {
+            return Ok(bytes);
+        }
+    }
+
+    if let Some(parent) = none_path.parent() {
+        let _ = fs::create_dir_all(parent);
+    }
+    let _ = fs::write(&none_path, b"");
+    anyhow::bail!("无法生成缩略图")
 }
 fn safe(name: &str) -> String {
     let s = name.replace(|c: char| c.is_control() || "<>:\"/\\|?*".contains(c), "_");
@@ -266,7 +468,10 @@ impl Library {
                     continue;
                 }
                 let name = e.file_name().to_string_lossy().to_string();
-                let Some(stem) = name.strip_suffix(".jpg") else {
+                let Some(stem) = name
+                    .strip_suffix(".jpg")
+                    .or_else(|| name.strip_suffix(".none"))
+                else {
                     continue;
                 };
                 let stem = stem.strip_suffix("_display").unwrap_or(stem);
@@ -300,6 +505,13 @@ impl Library {
             }
             Ok(PathBuf::from(row.get::<_, String>(0)?))
         })?)
+    }
+    pub fn source_path(&self, key: &str) -> Result<PathBuf> {
+        let id = key.trim_end_matches("-original");
+        let mut stmt = self
+            .db
+            .prepare_cached("SELECT path FROM pictures WHERE id=?")?;
+        Ok(stmt.query_row([id], |row| Ok(PathBuf::from(row.get::<_, String>(0)?)))?)
     }
     pub fn remember(db: &rusqlite::Connection, album: &str, id: &str) -> Result<()> {
         db.execute(
@@ -354,7 +566,9 @@ impl Library {
                         }
                     };
                     let file = e.path();
+                    let file_name = e.file_name().to_string_lossy();
                     if !e.file_type().is_file()
+                        || is_ignored_filename(&file_name)
                         || !is_supported_extension(
                             &file
                                 .extension()
@@ -372,9 +586,9 @@ impl Library {
                         short_id,
                         album,
                         path,
-                        e.file_name().to_string_lossy()
+                        file_name
                     ])?;
-                    if !thumb_path(&root, short_id, None).exists() {
+                    if is_image_path(file) && !thumb_path(&root, short_id, None).exists() {
                         discovered.push((short_id.to_owned(), file.to_path_buf()));
                     }
                 }

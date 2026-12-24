@@ -68,13 +68,14 @@ export function Sidebar({
       <div className="sidebar-section album-label">
         {!collapsed && <span>我的相册</span>}
         <Link
-          className="icon-button"
+          className="icon-button sidebar-new-album"
           aria-label="新建相册"
           title="新建相册"
           state={{ background: location }}
           to="/import"
         >
-          <Icon name="plus" size={16} />
+          <Icon name="plus" size={14} />
+          {!collapsed && <span>新建</span>}
         </Link>
       </div>
 
@@ -100,7 +101,7 @@ export function Sidebar({
           >
             <Icon name="folder" size={16} />
             <span className="album-link-name">{a.name}</span>
-            <small>{a.count}</small>
+            <small className="album-link-count">{a.count}</small>
           </Link>
         ))}
       </div>

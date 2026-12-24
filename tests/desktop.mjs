@@ -22,17 +22,22 @@ try {
     }));
     const photos = Array.from({ length: 16 }, (_, i) => ({
       id: String(i),
-      name: '运动会合照.jpg',
+      name: i === 1 ? '活动方案.pdf' : i === 2 ? '素材包.zip' : '运动会合照.jpg',
       children: [],
       height: 900,
       width: 1200,
       checkedEmpty: false,
       trashed: false,
     }));
-    const albums = [{ id: 'spring', groups, name: '春季运动会', count: 16 }];
+    const albums = [
+      { id: 'spring', groups, name: '春季运动会', count: 16 },
+      { id: 'autumn', groups, name: '秋季出游', count: 8 },
+    ];
     window.__TAURI_INTERNALS__ = {
-      convertFileSrc: () =>
-        'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="60" height="40"%3E%3Crect width="60" height="40" fill="darkseagreen"/%3E%3C/svg%3E',
+      convertFileSrc: (path) =>
+        String(path).startsWith('1_')
+          ? 'data:image/invalid;base64,AAAA'
+          : 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="60" height="40"%3E%3Crect width="60" height="40" fill="darkseagreen"/%3E%3C/svg%3E',
       invoke: async (_, { url, method, body }) => {
         if (url === 'albums' && method === 'POST') {
           albums.push({ id: 'new', groups: [groups[0]], name: body.name, count: 0 });
@@ -42,6 +47,7 @@ try {
         if (url.startsWith('albums/new/photos')) return { photos: [], total: 0 };
         if (url.endsWith('/folder')) throw new Error('创建相册时不应打开文件夹');
         if (url === 'classes') return groups;
+        if (url.endsWith('/reveal')) { window.__revealed = url; return null; }
         if (url.includes('/photos')) return { photos, total: photos.length };
         if (url.endsWith('/stats'))
           return {
@@ -63,10 +69,28 @@ try {
   await page.goto('http://desktop.test/');
   await page.waitForSelector('.photo-card', { timeout: 5000 });
   assert.equal(await page.locator('.topbar .back').count(), 0, '无历史记录时不应显示返回按钮');
+  assert.equal(await page.locator('.sidebar .sidebar-new-album').innerText(), '新建');
+  assert.equal(await page.locator('.album-link .album-link-count').first().innerText(), '16');
+  await page.locator('.photo-card[data-photo-id="2"] .file-fallback').waitFor({ timeout: 3000 });
+  assert.equal(await page.locator('.photo-card[data-photo-id="2"] img').count(), 0);
+  assert.match(await page.locator('.photo-card[data-photo-id="2"] .file-fallback-name').innerText(), /素材包\.zip/);
+  await page.locator('.photo-card[data-photo-id="1"] .file-fallback').waitFor({ timeout: 3000 });
+  assert.match(await page.locator('.photo-card[data-photo-id="1"] .file-fallback-name').innerText(), /活动方案\.pdf/);
+  await page.locator('.album-link', { hasText: '秋季出游' }).click();
+  await page.waitForFunction(() => localStorage.getItem('zpf:lastAlbumId') === 'autumn');
+  await page.reload();
+  await page.waitForSelector('.photo-card', { timeout: 5000 });
+  assert(await page.locator('.album-link', { hasText: '秋季出游' }).evaluate(el => el.classList.contains('active')));
+  await page.locator('.album-link', { hasText: '春季运动会' }).click();
+  await page.waitForFunction(() => localStorage.getItem('zpf:lastAlbumId') === 'spring');
   const card = page.locator('.photo-card').first();
   assert.equal(await card.locator('.no-tags').innerText(), '未标记');
   assert.equal(await card.locator('.no-tags').evaluate(el => getComputedStyle(el).userSelect), 'none');
   assert.equal(await card.locator('.photo-meta').count(), 0);
+  assert.equal(await card.locator('.photo-filename').innerText(), '运动会合照.jpg');
+  await card.locator('.photo-frame').hover();
+  await card.getByRole('button', { name: '在文件夹中定位 运动会合照.jpg' }).click();
+  await page.waitForFunction(() => window.__revealed === 'albums/spring/photos/0/reveal');
   await card.locator('.photo-surface').click();
   assert.deepEqual(await card.locator('.photo-meta span').allTextContents(), ['运动会合照.jpg', 'ID 0']);
   await page.keyboard.press('Escape');
@@ -107,7 +131,7 @@ try {
   assert.equal(await page.evaluate(() => scrollY), scrollBefore);
   assert(Math.abs(menuBox.y + menuBox.height + 6 - buttonBox.y) < 1);
   assert(menuBox.x >= 8 && menuBox.x + menuBox.width <= 1792);
-  assert(await popup.evaluate(el => el.matches(':popover-open') &&
+  assert(await popup.evaluate(el => el.parentElement === document.body &&
     el.contains(document.elementFromPoint(el.getBoundingClientRect().x + 20, el.getBoundingClientRect().y + 20))));
   assert.equal(await lastTrigger.evaluate(
     el => el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))), false);
@@ -140,7 +164,7 @@ try {
   await page.getByRole('heading', { name: '小二班' }).waitFor({ timeout: 3000 });
   assert(await classList.locator('[aria-current="true"] .class-nav-count').isVisible());
   await page.getByRole('button', { name: /关联相册/ }).click();
-  assert(await page.locator('.related-album-row').isVisible());
+  assert(await page.locator('.related-album-row').first().isVisible());
   await page.getByRole('button', { name: /成员名单/ }).click();
   assert.deepEqual(await page.locator('.kid-name').allTextContents(), ['陈晨', '李明', '小雨']);
   await page.getByRole('button', { name: '编辑 陈晨' }).click();

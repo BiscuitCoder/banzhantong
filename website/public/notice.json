@@ -2,8 +2,22 @@
   "enabled": true,
   "items": [
     {
-      "id": "v2.0.6-release",
+      "id": "v2.0.7-release",
       "enabled": true,
+      "badge": "更新公告",
+      "tone": "update",
+      "title": "照片分分 v2.0.7 已更新",
+      "date": "2026-12-24",
+      "content": "照片分分 v2.0.7 已更新：修复 macOS Intel 添加成员弹窗兼容问题；支持动图与文档/视频/压缩包等更多文件展示（无破图）；卡片新增文件名显示与一键定位源文件；优化侧栏新建按钮、数量标签及启动自动记住上次相册。",
+      "minVersion": "2.0.0",
+      "maxVersion": "2.0.7",
+      "link": "https://f.kkobj.xyz/#changelog",
+      "linkText": "查看详情",
+      "dismissible": true
+    },
+    {
+      "id": "v2.0.6-release",
+      "enabled": false,
       "badge": "更新公告",
       "tone": "update",
       "title": "照片分分 v2.0.6 已更新",

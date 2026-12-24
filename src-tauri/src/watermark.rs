@@ -2,7 +2,7 @@ use crate::{
     files::{decode, digest, read},
     store::Library,
 };
-use anyhow::{ensure, Result};
+use anyhow::{ensure, Context, Result};
 use base64::{engine::general_purpose::STANDARD, Engine};
 use image::{codecs::jpeg::JpegEncoder, imageops, RgbImage};
 use serde_json::{json, Value};
@@ -107,7 +107,9 @@ fn repair(img: &mut RgbImage, right: bool, bottom: bool, scale: f32) -> Result<(
 impl Library {
     pub fn watermark(&self, album: &str, id: &str, b: &Value) -> Result<Value> {
         ensure!(self.db.prepare("SELECT 1 FROM pictures WHERE album=? AND id=? AND processed IS NULL AND NOT trash")?.exists([album,id])?,"已处理的照片请先恢复原图");
-        let mut img = decode(&read(&self.image_path(id)?)?)?.to_rgb8();
+        let mut img = decode(&read(&self.image_path(id)?)?)
+            .context("该文件格式不支持去水印处理")?
+            .to_rgb8();
         let corner = b["corner"].as_str().unwrap_or("br");
         let (right, bottom) = (corner.ends_with('r'), corner.starts_with('b'));
         let w = img.width() * b["width"].as_u64().unwrap_or(20).clamp(1, 45) as u32 / 100;

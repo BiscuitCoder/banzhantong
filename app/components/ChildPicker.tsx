@@ -1,6 +1,7 @@
 'use client';
 
 import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { searchChildren } from '@/lib/search';
 import type { Child } from '@/lib/types';
 import { desktop, Icon } from '../shared';
@@ -52,8 +53,7 @@ export function ChildPicker({
     if (!open || !root.current || !panel.current) return;
     const trigger = root.current.querySelector('button')!;
     const menu = panel.current;
-    menu.showPopover?.();
-    const naturalHeight = menu.offsetHeight;
+    const naturalHeight = menu.offsetHeight || 280;
     let frame = 0;
     let previous: DOMRect | undefined;
     let previousWidth = 0;
@@ -62,7 +62,8 @@ export function ChildPicker({
     // Grid reflow can move a button without resizing it or firing a scroll event.
     function align() {
       const anchor = trigger.getBoundingClientRect();
-      const { clientWidth: width, clientHeight: height } = document.documentElement;
+      const width = document.documentElement.clientWidth || window.innerWidth;
+      const height = document.documentElement.clientHeight || window.innerHeight;
       if (anchor.bottom <= 0 || anchor.top >= height || anchor.right <= 0 || anchor.left >= width) {
         setOpen(false);
         return;
@@ -93,7 +94,8 @@ export function ChildPicker({
   useEffect(() => {
     if (!open) return;
     const outside = (event: PointerEvent) => {
-      if (!root.current?.contains(event.target as Node)) setOpen(false);
+      const target = event.target as Node;
+      if (!root.current?.contains(target) && !panel.current?.contains(target)) setOpen(false);
     };
     const switchPicker = (event: Event) => {
       if ((event as CustomEvent<string>).detail !== listId) setOpen(false);
@@ -127,9 +129,10 @@ export function ChildPicker({
   const display = single && selected[0] ? children.find((c) => c.id === selected[0])?.name : label;
 
   return (
-    <div className="child-picker" ref={root}>
+    <div className={`child-picker ${open ? 'is-open' : ''}`} ref={root}>
       <button
         className={`picker-trigger ${single && selected.length ? 'chosen' : ''}`}
+        onMouseEnter={() => showPicker()}
         onPointerMove={(event) => {
           if (event.pointerType !== 'touch') showPicker();
         }}
@@ -144,10 +147,9 @@ export function ChildPicker({
         {display}
         <Icon name="down" size={14} />
       </button>
-      {open && (
+      {open && createPortal(
         <div
           ref={panel}
-          popover="manual"
           className="picker-reveal showing"
         >
           <div className="picker-menu">
@@ -215,7 +217,8 @@ export function ChildPicker({
             </div>
             <div className="picker-hint">方向键选择 · Enter 确认 · Esc 收起</div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );

@@ -21,6 +21,17 @@ export const CHANGELOG_LABELS: Record<ChangelogItemType, string> = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '2.0.7',
+    date: '2026-12-24',
+    summary: '修复 macOS Intel 添加成员弹窗与旧版系统兼容问题，支持动图及文档/视频/压缩包等更多常见文件展示，优化侧栏新建入口、相册记忆与卡片源文件定位。',
+    items: [
+      { type: 'fix', text: '修复 macOS Intel 机型添加成员悬停弹窗不显示及旧版系统 WebView 兼容问题。' },
+      { type: 'feat', text: '支持动图、更多图片格式及文档/视频/音频/压缩包等常见文件展示，自动生成缩略图或展示对应文件图标与文件名，不再显示损坏破图。' },
+      { type: 'feat', text: '相册卡片第一行常驻显示文件名，悬停右上角新增「在文件夹中定位源文件」按钮，一键打开并选中源文件。' },
+      { type: 'perf', text: '优化侧边栏「我的相册」新建按钮样式与相册数量标签显示，启动时默认记住并选中上次打开的相册。' },
+    ],
+  },
+  {
     version: '2.0.6',
     date: '2026-12-23',
     summary: '新增全局顶部通知公告栏、历史公告与启动更新红点提醒，优化删除导出记录回收站机制。',
