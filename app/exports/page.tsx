@@ -3,7 +3,7 @@
 import { FeedbackDialog, useConfirmation } from '../feedback-dialog';
 import { EmptyState } from '../components/EmptyState';
 import { LoadingState } from '../components/LoadingState';
-import { api, desktop, Icon } from '../shared';
+import { api, desktop, Icon, textInputProps } from '../shared';
 import { useWorkspace } from '../workspace';
 import { useEffect, useState } from 'react';
 import type { ExportRecord } from '@/lib/types';
@@ -99,7 +99,7 @@ export default function ExportHistory() {
         <span>相册名称</span><span>导出时间 ↓</span><span>照片数量</span><span>文件大小</span><span>操作</span>
       </div>}
       {rows?.map(row => {
-        const name = row.name || albums.find(a => a.id === row.albumId)?.name || '活动相册';
+        const name = row.folderName || row.name || albums.find(a => a.id === row.albumId)?.name || '活动相册';
         const delivery = desktop ? undefined : row.delivery;
         const sending = delivery?.status === 'sending';
         const expanded = selected === row.id;
@@ -131,7 +131,7 @@ export default function ExportHistory() {
             void send(row, name, String(new FormData(e.currentTarget).get('to')).trim());
           }}>
             <p>按姓名整理的 {row.copies - row.missing} 份照片将按大小分包发送，每个 ZIP 可单独解压。</p>
-            <input autoFocus required type="email" name="to" aria-label="收件邮箱" placeholder="请输入收件邮箱"/>
+            <input {...textInputProps} autoFocus required type="email" name="to" aria-label="收件邮箱" placeholder="请输入收件邮箱"/>
             <button className="primary-button" disabled={busy || sending}>确认发送</button>
           </form>}
         </article>;

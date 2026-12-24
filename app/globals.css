@@ -671,9 +671,6 @@ h1{
   color:#85907d
 }
 .photo-meta>span:first-child{
-  overflow:hidden;
-  text-overflow:ellipsis;
-  white-space:nowrap;
   max-width:65%
 }
 .save-state{
@@ -1587,7 +1584,7 @@ h1,.brand>span:last-child,.import-illustration>span{
 .photo-compare{width:min(1180px,96vw);max-width:96vw;padding:0;border:0;border-radius:14px;background:#16231f;color:white}
 .photo-compare::backdrop{background:#08130fcc}
 .photo-compare header,.photo-compare footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;font-size:14px}
-.photo-compare strong{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.photo-compare strong{flex:1;min-width:0}
 .photo-compare footer{justify-content:center;flex-wrap:wrap}
 .photo-compare footer div{background:#30413a;border-radius:9px;padding:3px}
 .photo-compare button{padding:8px 14px;border-radius:7px;background:transparent;color:white;white-space:nowrap}
@@ -1629,6 +1626,8 @@ h1,.brand>span:last-child,.import-illustration>span{
   font-size:14px;
   text-align:left;
 }
+.select-field[data-size="sm"] {height:28px;padding:0 9px;gap:8px;font-size:12px;border-radius:7px}
+.select-field[data-size="lg"] {height:44px;padding:0 16px;font-size:16px}
 .select-field span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .select-field svg {color:var(--muted);transition:transform .15s}
 .select-field:hover:not(:disabled) {border-color:#93aaa5}
@@ -1664,6 +1663,7 @@ h1,.brand>span:last-child,.import-illustration>span{
 .file-fallback{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:16px 14px;background:#eef1f5;color:#374151;text-align:center}
 .file-fallback-icon{width:48px;height:48px;border-radius:12px;display:grid;place-items:center;background:#dde3ea;color:#475569}
 .file-fallback-ext{padding:2px 7px;border-radius:999px;background:#dde3ea;color:#334155;font-size:10.5px;font-weight:700;letter-spacing:.04em}
-.file-fallback-name{max-width:100%;font-size:12px;font-weight:500;line-height:1.35;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.file-name{display:block;width:100%;min-width:0;overflow:hidden;white-space:pre}
+.file-fallback-name{font-size:12px;font-weight:500;line-height:1.35}
 .file-kind-badge{position:absolute;left:8px;bottom:8px;padding:2px 7px;border-radius:6px;background:rgba(15,23,42,.72);color:#fff;font-size:10.5px;font-weight:700;letter-spacing:.04em;pointer-events:none}
-.photo-filename{font-size:11.5px;line-height:1.35;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:2px}
+.photo-filename{font-size:11.5px;line-height:1.35;color:var(--muted);margin-bottom:2px}

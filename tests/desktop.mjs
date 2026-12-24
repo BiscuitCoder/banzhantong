@@ -1,8 +1,8 @@
 // Run after desktop:ui. Only the IPC boundary is simulated.
-import { chromium } from '@playwright/test';
+import { chromium, webkit } from '@playwright/test';
 import { strict as assert } from 'node:assert';
 import path from 'node:path';
-const browser = await chromium.launch({ channel: 'chrome' });
+const browser = process.env.WEBKIT ? await webkit.launch() : await chromium.launch({ channel: 'chrome' });
 try {
   const page = await browser.newPage();
   const errors = [];
@@ -22,7 +22,7 @@ try {
     }));
     const photos = Array.from({ length: 16 }, (_, i) => ({
       id: String(i),
-      name: i === 1 ? '活动方案.pdf' : i === 2 ? '素材包.zip' : '运动会合照.jpg',
+      name: i === 4 ? '第二张.JPG' : i === 1 ? '活动方案.pdf' : i === 2 ? '素材包.zip' : i === 3 ? '春季运动会团体接力比赛颁奖典礼全班大合影原始照片未压缩高清完整版摄影师备份第二批精选照片_0123.jpeg' : '运动会合照.jpg',
       children: [],
       height: 900,
       width: 1200,
@@ -33,12 +33,17 @@ try {
       { id: 'spring', groups, name: '春季运动会', count: 16 },
       { id: 'autumn', groups, name: '秋季出游', count: 8 },
     ];
+    const scanned = new Set();
     window.__TAURI_INTERNALS__ = {
       convertFileSrc: (path) =>
         String(path).startsWith('1_')
           ? 'data:image/invalid;base64,AAAA'
           : 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="60" height="40"%3E%3Crect width="60" height="40" fill="darkseagreen"/%3E%3C/svg%3E',
       invoke: async (_, { url, method, body }) => {
+        if (url === 'hardware') {
+          const threads = sessionStorage.getItem('mockThreads');
+          return { intelMac: !threads, threads: Number(threads || 8) };
+        }
         if (url === 'albums' && method === 'POST') {
           albums.push({ id: 'new', groups: [groups[0]], name: body.name, count: 0 });
           return { albumId: 'new' };
@@ -48,7 +53,24 @@ try {
         if (url.endsWith('/folder')) throw new Error('创建相册时不应打开文件夹');
         if (url === 'classes') return groups;
         if (url.endsWith('/reveal')) { window.__revealed = url; return null; }
-        if (url.includes('/photos')) return { photos, total: photos.length };
+        if (method === 'PATCH' && body.childId) {
+          const photo = photos.find(p => url.endsWith('/photos/' + p.id));
+          photo.children = body.bound ? [...photo.children, body.childId] : photo.children.filter(id => id !== body.childId);
+          (window.memberChanges ??= []).push([body.childId, body.bound]);
+          return null;
+        }
+        const albumId = url.split('/')[1];
+        if (url.endsWith('/refresh')) {
+          await new Promise(resolve => setTimeout(resolve, 180));
+          const changed = !scanned.has(albumId);
+          scanned.add(albumId);
+          return { changed, failures: [] };
+        }
+        if (url.includes('/photos')) {
+          // Until scanning completes, only previously tagged files are in the database.
+          if (!scanned.has(albumId)) return { photos: [{ ...photos[0], children: ['0-0'] }], total: 1 };
+          return { photos, total: photos.length };
+        }
         if (url.endsWith('/stats'))
           return {
             children: groups.flatMap((g) => g.kids),
@@ -68,14 +90,86 @@ try {
   });
   await page.goto('http://desktop.test/');
   await page.waitForSelector('.photo-card', { timeout: 5000 });
+  assert.match(await page.locator('.filter-tabs button.active').innerText(), /全部照片/);
+  assert.equal(await page.locator('.photo-card').count(), 16, '首次进入全部照片应包含扫描到的未标注文件');
   assert.equal(await page.locator('.topbar .back').count(), 0, '无历史记录时不应显示返回按钮');
+  async function checkDismiss(trigger, title, field = 'input:not([type=checkbox])') {
+    const dialog = page.getByRole('dialog', { name: title, exact: true });
+    for (const label of ['关闭', '取消']) {
+      await trigger.click({ timeout: 3000 });
+      const input = dialog.locator(field).first();
+      await input.waitFor({ timeout: 3000 });
+      assert(await input.evaluate(el => el === document.activeElement), title + ' 未聚焦');
+      if (label === '取消') {
+        await input.fill('临时修改');
+        if (field === 'textarea') await dialog.locator('.names input').first().focus();
+      }
+      const button = dialog.getByRole('button', { name: label, exact: true });
+      await button.hover({ timeout: 3000 });
+      await page.mouse.down();
+      try {
+        await dialog.waitFor({ state: 'detached', timeout: 1500 });
+      } finally {
+        await page.mouse.up();
+      }
+    }
+    console.log(title, '关闭和取消通过');
+  }
+  await checkDismiss(page.getByText('管理相册', { exact: true }), '管理相册');
+  await checkDismiss(page.locator('.sidebar-new-album'), '新建相册');
+  await page.getByRole('link', { name: '人员管理' }).click();
+  await checkDismiss(page.getByRole('button', { name: '新建分组' }), '新建分组');
+  await checkDismiss(page.getByRole('button', { name: '编辑分组' }), '编辑分组');
+  await checkDismiss(page.getByRole('button', { name: '编辑 陈晨' }), '编辑成员');
+  await checkDismiss(page.getByRole('button', { name: '添加成员', exact: true }), '添加成员', 'textarea');
+  assert.deepEqual(errors, []);
+  await page.goto('http://desktop.test/');
+  await page.waitForSelector('.photo-card', { timeout: 5000 });
   assert.equal(await page.locator('.sidebar .sidebar-new-album').innerText(), '新建');
+  const resizer = page.getByRole('separator', { name: '调整侧栏宽度' });
+  assert.equal(await page.locator('.sidebar').getByText('全部分组').count(), 0);
+  await resizer.hover();
+  assert.match(await resizer.evaluate(el => getComputedStyle(el).boxShadow), /rgb\(188, 194, 202\)/);
+  await page.mouse.down();
+  for (const [x, expected] of [[300, 300], [450, 400], [90, 64], [132, 64], [160, 192], [232, 232]]) {
+    await page.mouse.move(x, 280);
+    await page.waitForFunction(w => document.querySelector('.sidebar').offsetWidth === w, expected, { timeout: 2000 });
+    assert.equal((await page.locator('main').boundingBox()).x, expected);
+  }
+  await page.mouse.up();
+  await page.getByRole('button', { name: '收起侧栏' }).click();
+  await resizer.hover();
+  await page.mouse.down();
+  await page.mouse.move(232, 280);
+  await page.mouse.up();
+  await page.getByRole('button', { name: '收起侧栏' }).waitFor({ timeout: 2000 });
   assert.equal(await page.locator('.album-link .album-link-count').first().innerText(), '16');
   await page.locator('.photo-card[data-photo-id="2"] .file-fallback').waitFor({ timeout: 3000 });
   assert.equal(await page.locator('.photo-card[data-photo-id="2"] img').count(), 0);
   assert.match(await page.locator('.photo-card[data-photo-id="2"] .file-fallback-name').innerText(), /素材包\.zip/);
   await page.locator('.photo-card[data-photo-id="1"] .file-fallback').waitFor({ timeout: 3000 });
   assert.match(await page.locator('.photo-card[data-photo-id="1"] .file-fallback-name').innerText(), /活动方案\.pdf/);
+  const format = page.getByRole('combobox', { name: '文件格式' });
+  await format.click();
+  assert.deepEqual(await page.getByRole('option').allTextContents(), ['全部格式', 'JPEG', 'JPG', 'PDF', 'ZIP']);
+  await page.getByRole('option', { name: 'PDF' }).click();
+  assert.deepEqual(await page.locator('.photo-filename').allTextContents(), ['活动方案.pdf']);
+  assert.equal(await page.locator('.toolbar-right').innerText(), '1 个文件（方向键选择照片 · Enter 打开成员名单）');
+  assert.equal((await format.boundingBox()).height, 28);
+  assert(await format.evaluate(el => el === el.parentElement.firstElementChild));
+  await format.click();
+  await page.getByRole('option', { name: 'JPG' }).click();
+  assert.equal(await page.locator('.photo-card').count(), 13);
+  await format.click();
+  await page.getByRole('option', { name: '全部格式' }).click();
+  assert.equal(await page.locator('.photo-card').count(), 16);
+  assert(!/Space|R 旋转/.test(await page.locator('.toolbar-tip').innerText()));
+  await page.locator('.photo-card .picker-trigger').first().focus();
+  await page.keyboard.press('ArrowRight');
+  assert(await page.locator('.photo-card .picker-trigger').nth(1).evaluate(el => el === document.activeElement));
+  await page.keyboard.press('Enter');
+  await page.getByRole('combobox', { name: '搜索成员姓名' }).waitFor({ timeout: 2000 });
+  await page.keyboard.press('Escape');
   await page.locator('.album-link', { hasText: '秋季出游' }).click();
   await page.waitForFunction(() => localStorage.getItem('zpf:lastAlbumId') === 'autumn');
   await page.reload();
@@ -85,7 +179,7 @@ try {
   await page.waitForFunction(() => localStorage.getItem('zpf:lastAlbumId') === 'spring');
   const card = page.locator('.photo-card').first();
   assert.equal(await card.locator('.no-tags').innerText(), '未标记');
-  assert.equal(await card.locator('.no-tags').evaluate(el => getComputedStyle(el).userSelect), 'none');
+  assert.equal(await card.locator('.no-tags').evaluate(el => getComputedStyle(el).webkitUserSelect || getComputedStyle(el).userSelect), 'none');
   assert.equal(await card.locator('.photo-meta').count(), 0);
   assert.equal(await card.locator('.photo-filename').innerText(), '运动会合照.jpg');
   await card.locator('.photo-frame').hover();
@@ -107,12 +201,24 @@ try {
         (el) => el.scrollWidth > el.clientWidth + 1,
       ),
     }));
+    const filename = page.locator('.photo-card[data-photo-id="3"] .photo-filename');
+    assert(await filename.evaluate(el => {
+      const [head, tail] = el.textContent.split('…');
+      const range = document.createRange();
+      range.setStart(el.firstChild, head.length);
+      range.setEnd(el.firstChild, head.length + 1);
+      const dot = range.getBoundingClientRect();
+      const box = el.getBoundingClientRect();
+      return head.startsWith('春季运动会') && tail.endsWith('_0123.jpeg') &&
+        el.title.startsWith(head) && el.title.endsWith(tail) && el.scrollWidth <= el.clientWidth &&
+        Math.abs(dot.x + dot.width / 2 - box.x - box.width / 2) < 16;
+    }), '长文件名应保留末尾编号和扩展名');
     console.log(width, metrics);
     cols.push(metrics.cols);
     assert(metrics.width >= 220 && metrics.overflow <= 1 && !metrics.clipped);
   }
   assert(cols.at(-1) > cols[0]);
-  const trigger = page.getByRole('button', { name: '添加成员' }).first();
+  const trigger = page.locator('.photo-card .picker-trigger').filter({ hasText: '添加成员' }).first();
   assert.equal(await page.getByRole('button', { name: '无人', exact: true }).count(), 0);
   assert(await trigger.evaluate((button) => {
     const arrow = button.querySelector('svg:last-child').getBoundingClientRect();
@@ -122,7 +228,9 @@ try {
   const lastTrigger = page.locator('.photo-card .picker-trigger').last();
   await lastTrigger.evaluate((button) => button.scrollIntoView({ block: 'end' }));
   const scrollBefore = await page.evaluate(() => scrollY);
-  await lastTrigger.hover();
+  // Move the mouse directly so Playwright doesn't scroll the button into view again.
+  const beforeHover = await lastTrigger.boundingBox();
+  await page.mouse.move(beforeHover.x + beforeHover.width / 2, beforeHover.y + beforeHover.height / 2);
   const popup = page.locator('.picker-reveal.showing');
   await popup.waitFor({ timeout: 3000 });
   await popup.evaluate((el) => Promise.all(el.getAnimations().map((animation) => animation.finished)));
@@ -155,6 +263,25 @@ try {
   assert.deepEqual(await page.locator('.picker-options .option-name').allTextContents(), [
     '小雨', '李明', '陈晨', '小雨', '李明', '陈晨',
   ]);
+  const search = popup.getByRole('combobox');
+  const members = popup.getByRole('option');
+  for (const [index, selected] of [[0, true], [1, true], [1, false], [0, false]]) {
+    const option = members.nth(index);
+    await option.hover();
+    await page.mouse.down();
+    assert.equal(await option.getAttribute('aria-selected'), String(selected));
+    assert(await search.evaluate(el => document.activeElement === el));
+    await page.mouse.up();
+    assert.equal(await option.getAttribute('aria-selected'), String(selected));
+  }
+  await search.fill('陈晨');
+  await members.first().click();
+  assert.equal(await search.inputValue(), '');
+  assert.equal(await members.nth(2).getAttribute('aria-selected'), 'true');
+  await members.nth(2).click();
+  assert.deepEqual(await page.evaluate(() => window.memberChanges), [
+    ['0-0', true], ['0-2', true], ['0-2', false], ['0-0', false], ['0-1', true], ['0-1', false],
+  ]);
   await page.keyboard.press('Escape');
   await page.getByText('人员管理', { exact: true }).click();
   await page.locator('.topbar .back').waitFor({ timeout: 3000 });
@@ -163,6 +290,16 @@ try {
   await classList.getByText('小二班').click({ timeout: 3000 });
   await page.getByRole('heading', { name: '小二班' }).waitFor({ timeout: 3000 });
   assert(await classList.locator('[aria-current="true"] .class-nav-count').isVisible());
+  await page.getByRole('button', { name: '编辑分组' }).click();
+  const edit = page.getByRole('dialog', { name: '编辑分组' });
+  const groupName = edit.getByRole('textbox');
+  assert(await groupName.evaluate(el => el === document.activeElement));
+  await groupName.fill('临时修改');
+  await edit.getByRole('button', { name: '关闭', exact: true }).hover();
+  await page.mouse.down();
+  await edit.waitFor({ state: 'detached', timeout: 1500 });
+  await page.mouse.up();
+  assert(await page.getByRole('heading', { name: '小二班' }).isVisible());
   await page.getByRole('button', { name: /关联相册/ }).click();
   assert(await page.locator('.related-album-row').first().isVisible());
   await page.getByRole('button', { name: /成员名单/ }).click();
@@ -175,7 +312,7 @@ try {
   await page.getByRole('alertdialog').getByText('取消').click();
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.getByText('添加成员', { exact: true }).click();
-  assert.equal(await page.locator('textarea').evaluate(el => getComputedStyle(el).userSelect), 'text');
+  assert.equal(await page.locator('textarea').evaluate(el => getComputedStyle(el).webkitUserSelect || getComputedStyle(el).userSelect), 'text');
   await page.locator('textarea').fill('甲 乙,丙；丁\n戊、己\t庚|辛，小雨');
   assert.equal(await page.locator('.names input').count(), 9);
   assert(await page.getByText('确认添加').isDisabled());
@@ -199,6 +336,19 @@ try {
   }));
   await page.getByText('系统设置', { exact: true }).click();
   await page.locator('.version-badge').waitFor({ timeout: 3000 });
+  const modes = page.getByRole('group', { name: '性能模式' });
+  const shell = page.locator('.bzt.app-shell');
+  assert.equal(await shell.getAttribute('data-light'), 'true');
+  await modes.getByText('标准').click();
+  assert.equal(await shell.getAttribute('data-light'), null);
+  await page.reload();
+  await modes.getByText('标准').waitFor();
+  assert.equal(await modes.getByText('标准').getAttribute('aria-pressed'), 'true');
+  assert.equal(await shell.getAttribute('data-light'), null);
+  await modes.getByText('轻量').click();
+  assert.equal(await shell.getAttribute('data-light'), 'true');
+  await modes.getByText('自动').click();
+  await page.getByText('已自动开启轻量模式（Intel Mac）').waitFor();
   assert.match(await page.locator('.version-badge').innerText(), /^v\d+\.\d+\.\d+/);
   assert(await page.getByRole('button', { name: /f\.kkobj\.xyz/ }).isVisible());
   assert(await page.getByRole('button', { name: /GitHub 开源仓库/ }).isVisible());
@@ -220,6 +370,46 @@ try {
   await page.waitForTimeout(5300);
   assert(await confirm.isEnabled());
   await page.locator('dialog').getByText('取消').click();
+  const notice = '照片整理完成后，可以按成员姓名导出归档。'.repeat(3);
+  await page.route('**/notice.json', route => route.fulfill({
+    headers: { 'access-control-allow-origin': '*' },
+    json: { enabled: true, items: [{ id: 'test', content: notice, link: '/settings' }] },
+  }));
+  for (const threads of [4, 8]) {
+    await page.evaluate(n => sessionStorage.setItem('mockThreads', String(n)), threads);
+    await page.reload();
+    await page.getByText(threads === 4 ? /可用逻辑处理器 4 个/ : '当前使用标准模式').waitFor({ timeout: 3000 });
+    assert.equal(await shell.getAttribute('data-light'), threads === 4 ? 'true' : null);
+    assert.equal(await page.locator('.sidebar').evaluate(el => getComputedStyle(el).transitionDuration === '0s'), threads === 4);
+    await resizer.hover();
+    await page.mouse.down();
+    await page.mouse.move(292, 280);
+    for (const selector of ['.sidebar', 'main']) {
+      const duration = await page.locator(selector).evaluate(el => getComputedStyle(el).transitionDuration);
+      assert.equal(duration, '0s');
+    }
+    await page.mouse.up();
+    await page.setViewportSize({ width: 520, height: 800 });
+    const full = page.getByRole('button', { name: '全文', exact: true });
+    await full.waitFor({ timeout: 3000 });
+    const bar = page.locator('.announcement-bar');
+    assert.equal((await bar.boundingBox()).height, 38);
+    const animation = () => bar.locator('.announcement-clip span').evaluate(el => getComputedStyle(el).animationName);
+    assert.equal(await animation(), threads === 4 ? 'none' : 'announcement-pan');
+    await full.click();
+    const dialog = page.getByRole('dialog');
+    const body = dialog.locator('p');
+    assert.equal(await body.textContent(), notice);
+    const paragraph = await body.boundingBox();
+    const details = await dialog.getByRole('button', { name: '查看详情' }).boundingBox();
+    assert(Math.abs(details.y - paragraph.y - paragraph.height - 18) < 1, '公告正文与详情按钮间距应为 18px');
+    await page.keyboard.press('Escape');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    assert.equal(await animation(), 'none');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.setViewportSize({ width: 1800, height: 800 });
+    await full.waitFor({ state: 'hidden', timeout: 3000 });
+  }
   assert.deepEqual(errors, []);
   console.log('Desktop checks passed');
 } finally {

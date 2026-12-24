@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { Photo, PhotoList } from '@/lib/types';
 import { convertFileSrc } from '@tauri-apps/api/core';
-import { api, desktop, Select } from '../shared';
+import { api, desktop, FileName, Select } from '../shared';
 import { useWorkspace } from '../workspace';
 
 type Review = { photo: Photo; hash?: string; before?: string; after?: string; status?: string };
@@ -148,7 +148,7 @@ function Comparison({ row, album, corner, width, height, close }: {
   }
 
   return <dialog className="photo-compare" aria-label="照片对比" ref={dialog} onClose={close}>
-    <header><strong>{row.photo.name}</strong><button onClick={close}>关闭</button></header>
+    <header><strong><FileName name={row.photo.name} /></strong><button onClick={close}>关闭</button></header>
     <div className="compare-stage">
       {source ? <img src={source} alt={(original ? '原图' : '处理后') + (whole ? '整图' : '局部')}/>
         : <p role="status">{error || '正在加载整图…'}</p>}

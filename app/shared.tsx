@@ -4,6 +4,58 @@ import { invoke } from '@tauri-apps/api/core';
 
 export const desktop = !!process.env.NEXT_PUBLIC_DESKTOP;
 
+export const textInputProps = {
+  autoCapitalize: 'none',
+  autoCorrect: 'off',
+  spellCheck: false,
+} as const;
+
+// Share one measuring context across the grid, including when the sidebar is resized.
+let fileNameObserver: ResizeObserver | undefined;
+
+function observeFileNames() {
+  const context = document.createElement('canvas').getContext('2d')!;
+  const widthOf = (text: string) => context.measureText(text).width;
+  return new ResizeObserver(entries => {
+    for (const { target, contentRect } of entries) {
+      const el = target as HTMLSpanElement;
+      const name = el.title;
+      const style = getComputedStyle(el);
+      context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      let label = name;
+      if (widthOf(name) > contentRect.width) {
+        const half = (contentRect.width - widthOf('…') - 2) / 2;
+        const chars = Array.from(name);
+        function fit(fromEnd: boolean) {
+          let low = 0;
+          let high = chars.length;
+          while (low < high) {
+            const n = Math.ceil((low + high) / 2);
+            const part = fromEnd ? chars.slice(-n) : chars.slice(0, n);
+            if (widthOf(part.join('')) <= half) low = n;
+            else high = n - 1;
+          }
+          return (fromEnd ? chars.slice(chars.length - low) : chars.slice(0, low)).join('');
+        }
+        label = fit(false) + '…' + fit(true);
+      }
+      if (el.textContent !== label) el.textContent = label;
+    }
+  });
+}
+
+export function FileName({ name, className = '' }: { name: string; className?: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current!;
+    el.textContent = name;
+    fileNameObserver ??= observeFileNames();
+    fileNameObserver.observe(el);
+    return () => fileNameObserver?.unobserve(el);
+  }, [name]);
+  return <span ref={ref} className={`file-name ${className}`} title={name} aria-label={name} />;
+}
+
 export function useDefaultAlbumName(albums: { name: string }[]) {
   const [base] = useState(() => {
     const now = new Date();
@@ -52,6 +104,7 @@ export function Icon({ name, size = 18 }: { name: 'back' | 'panel' | 'down' | 'g
 }
 
 type SelectProps = {
+  size?: 'sm' | 'md' | 'lg';
   label: string;
   value: string;
   options: { value: string; label: string }[];
@@ -59,7 +112,7 @@ type SelectProps = {
   onChange: (value: string) => void;
 };
 
-export function Select({ label, value, options, disabled, onChange }: SelectProps) {
+export function Select({ size = 'md', label, value, options, disabled, onChange }: SelectProps) {
   const id = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -115,7 +168,7 @@ export function Select({ label, value, options, disabled, onChange }: SelectProp
   }
 
   return <>
-    <button ref={trigger} type="button" role="combobox" className="select-field" aria-label={label}
+    <button ref={trigger} type="button" role="combobox" className="select-field" data-size={size} aria-label={label}
       aria-expanded={open} aria-controls={open ? id : undefined}
       aria-activedescendant={open ? id + '-' + active : undefined}
       disabled={disabled || !options.length}

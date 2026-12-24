@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Modal } from '../modal';
-import { api, Icon, useDefaultAlbumName } from '../../app/shared';
+import { api, Icon, useDefaultAlbumName, textInputProps } from '../../app/shared';
 import { useWorkspace } from '../../app/workspace';
 import { useConfirmation } from '../../app/feedback-dialog';
 import type { Child, SchoolClass } from '../../lib/types';
@@ -119,6 +119,7 @@ export default function AlbumEditorModal({
           <label>
             相册名称
             <input
+              {...textInputProps}
               required={editing}
               maxLength={80}
               value={name}
@@ -179,7 +180,7 @@ export default function AlbumEditorModal({
                 删除相册
               </button>
             )}
-            <button type="button" disabled={busy} className="quiet-button" onClick={onDismiss}>
+            <button data-dismiss type="button" disabled={busy} className="quiet-button" onClick={onDismiss}>
               取消
             </button>
             <button className="primary-button" disabled={!ids.length || busy || (editing && !name.trim())}>

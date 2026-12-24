@@ -1,7 +1,7 @@
 import brandIcon from '../icon.svg';
-import { useMemo, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { Icon, Select } from '../../app/shared';
+import { Icon } from '../../app/shared';
 import type { Album } from '../../lib/types';
 
 export function Sidebar({
@@ -9,37 +9,31 @@ export function Sidebar({
   albumId,
   collapsed,
   hasUpdate = false,
-  onToggleCollapse,
+  onCollapseChange,
 }: {
   albums: Album[];
   albumId: string;
   collapsed: boolean;
   hasUpdate?: boolean;
-  onToggleCollapse: () => void;
+  onCollapseChange: (collapsed: boolean) => void;
 }) {
-  const [group, setGroup] = useState('');
   const location = useLocation();
+  const [width, setWidth] = useState(232);
 
-  const groups = useMemo(
-    () => new Map(albums.flatMap((a) => a.groups?.map((g) => [g.id, g.name] as const) ?? [])),
-    [albums],
-  );
+  useLayoutEffect(() => {
+    document.documentElement.style.setProperty('--edge', width + 'px');
+    return () => { document.documentElement.style.removeProperty('--edge'); };
+  }, [width]);
 
-  const visible = useMemo(
-    () =>
-      groups.has(group) && !collapsed
-        ? albums.filter((a) => a.groups?.some((g) => g.id === group))
-        : albums,
-    [albums, groups, group, collapsed],
-  );
-
-  const filterOptions = useMemo(
-    () => [
-      { value: '', label: '全部分组' },
-      ...Array.from(groups, ([value, label]) => ({ value, label })),
-    ],
-    [groups],
-  );
+  function resize(x: number) {
+    // Separate thresholds keep the rail from flickering near the snap point.
+    if (x < (collapsed ? 144 : 120)) {
+      if (!collapsed) onCollapseChange(true);
+      return;
+    }
+    if (collapsed) onCollapseChange(false);
+    setWidth(Math.min(400, Math.max(192, Math.round(x))));
+  }
 
   const navClass = ({ isActive }: { isActive: boolean }) => 'nav-button ' + (isActive ? 'current' : '');
 
@@ -79,19 +73,8 @@ export function Sidebar({
         </Link>
       </div>
 
-      {!collapsed && !!albums.length && (
-        <div className="sidebar-filter">
-          <Select
-            label="筛选分组"
-            value={groups.has(group) ? group : ''}
-            options={filterOptions}
-            onChange={setGroup}
-          />
-        </div>
-      )}
-
       <div className="album-nav">
-        {visible.map((a) => (
+        {albums.map((a) => (
           <Link
             key={a.id}
             title={a.name}
@@ -112,7 +95,7 @@ export function Sidebar({
           title={collapsed ? '展开侧栏（⌘\\）' : '收起侧栏（⌘\\）'}
           aria-label={collapsed ? '展开侧栏' : '收起侧栏'}
           aria-expanded={!collapsed}
-          onClick={onToggleCollapse}
+          onClick={() => onCollapseChange(!collapsed)}
         >
           <Icon name="panel" />
           {!collapsed && <span>收起侧栏</span>}
@@ -123,6 +106,33 @@ export function Sidebar({
           {hasUpdate && <i className="update-dot" aria-label="有新版本可用" />}
         </NavLink>
       </div>
+      <div
+        className="sidebar-resizer"
+        role="separator"
+        aria-label="调整侧栏宽度"
+        aria-orientation="vertical"
+        aria-valuemin={64}
+        aria-valuemax={400}
+        aria-valuenow={collapsed ? 64 : width}
+        tabIndex={0}
+        onPointerDown={(event) => {
+          if (event.button !== 0 || !event.isPrimary) return;
+          event.currentTarget.setPointerCapture(event.pointerId);
+          event.currentTarget.parentElement!.classList.add('resizing');
+        }}
+        onPointerMove={(event) => {
+          if (event.currentTarget.hasPointerCapture(event.pointerId)) resize(event.clientX);
+        }}
+        onLostPointerCapture={(event) => event.currentTarget.parentElement!.classList.remove('resizing')}
+        onKeyDown={(event) => {
+          if (event.key === 'ArrowLeft') resize(width <= 192 || collapsed ? 64 : width - 16);
+          else if (event.key === 'ArrowRight') resize(collapsed ? width : width + 16);
+          else if (event.key === 'Enter') onCollapseChange(!collapsed);
+          else return;
+          event.preventDefault();
+          event.stopPropagation();
+        }}
+      />
     </aside>
   );
 }

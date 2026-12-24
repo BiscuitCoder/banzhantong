@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Modal } from '../modal';
 import { EmptyState } from '../../app/components/EmptyState';
-import { api, Icon } from '../../app/shared';
+import { api, Icon, textInputProps } from '../../app/shared';
 import { useWorkspace } from '../../app/workspace';
 import { useConfirmation } from '../../app/feedback-dialog';
 import type { Child, SchoolClass } from '../../lib/types';
@@ -72,6 +72,7 @@ export default function ClassesPage() {
             <label>
               分组名称
               <input
+                {...textInputProps}
                 autoFocus
                 placeholder="例如 摄影组"
                 required
@@ -80,7 +81,7 @@ export default function ClassesPage() {
               />
             </label>
             <div className="feedback-actions">
-              <button type="button" className="quiet-button" disabled={busy} onClick={() => create(false)}>
+              <button data-dismiss type="button" className="quiet-button" disabled={busy} onClick={() => create(false)}>
                 取消
               </button>
               <button className="primary-button" disabled={busy || !name.trim()}>
@@ -198,13 +199,13 @@ function ClassDirectory({ group }: { group: SchoolClass }) {
           >
             <label>
               分组名称
-              <input required value={name} onChange={(e) => rename(e.target.value)} />
+              <input {...textInputProps} required value={name} onChange={(e) => rename(e.target.value)} />
             </label>
             <div className="actions end">
               <button type="button" className="danger" disabled={busy} onClick={() => remove()}>
                 删除分组
               </button>
-              <button type="button" className="quiet-button" disabled={busy} onClick={() => setView('kids')}>
+              <button data-dismiss type="button" className="quiet-button" disabled={busy} onClick={() => setView('kids')}>
                 取消
               </button>
               <button className="primary-button" disabled={busy || !name.trim()}>
@@ -229,6 +230,7 @@ function ClassDirectory({ group }: { group: SchoolClass }) {
           <label className="search-field">
             <Icon name="search" size={16} />
             <input
+              {...textInputProps}
               type="search"
               aria-label="搜索姓名或拼音"
               placeholder="姓名或拼音"
@@ -277,6 +279,7 @@ function ClassDirectory({ group }: { group: SchoolClass }) {
                 <label>
                   显示名
                   <input
+                    {...textInputProps}
                     required
                     value={editing.name}
                     onChange={(e) => setEditing({ ...editing, name: e.target.value })}
@@ -284,6 +287,7 @@ function ClassDirectory({ group }: { group: SchoolClass }) {
                 </label>
                 <div className="feedback-actions">
                   <button
+                    data-dismiss
                     type="button"
                     className="quiet-button"
                     disabled={busy}
@@ -372,6 +376,7 @@ function BatchAddKidsModal({
       >
         <small>可一次输入多个姓名，用空格、换行、逗号、分号或顿号分隔。</small>
         <textarea
+          {...textInputProps}
           autoFocus
           rows={4}
           aria-label="成员姓名"
@@ -396,6 +401,7 @@ function BatchAddKidsModal({
               {draft.map((d, i) => (
                 <div key={i}>
                   <input
+                    {...textInputProps}
                     aria-label={d.original + ' 的显示名'}
                     aria-invalid={conflicts[i]}
                     value={d.name}
@@ -416,7 +422,7 @@ function BatchAddKidsModal({
           </>
         )}
         <div className="feedback-actions">
-          <button type="button" className="quiet-button" disabled={busy} onClick={onCancel}>
+          <button data-dismiss type="button" className="quiet-button" disabled={busy} onClick={onCancel}>
             取消
           </button>
           <button className="primary-button" disabled={busy || !draft.length || conflicts.includes(true)}>

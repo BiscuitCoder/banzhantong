@@ -437,14 +437,8 @@
       margin-left: 0;
     }
 
-    .annotation-toolbar {
-      .toolbar-tip {
-        display: none;
-      }
-
-      .toolbar-right {
-        margin-left: 0;
-      }
+    .annotation-toolbar .toolbar-tip {
+      display: none;
     }
 
     .workspace-controls {

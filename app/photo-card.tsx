@@ -3,7 +3,7 @@ import { FeedbackDialog, useConfirmation } from './feedback-dialog';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import type { Child, Photo } from '@/lib/types';
 import { getFileVisual, type FileCategory } from '@/lib/file-type';
-import { api, desktop, Icon } from './shared';
+import { api, desktop, FileName, Icon } from './shared';
 import { ChildPicker } from './components/ChildPicker';
 
 function FileTypeIcon({ category }: { category: FileCategory }) {
@@ -322,9 +322,7 @@ export const PhotoCard = memo(function PhotoCard({
                 <FileTypeIcon category={fileVisual.category} />
               </div>
               <span className="file-fallback-ext">{fileVisual.ext}</span>
-              <span className="file-fallback-name" title={photo.name}>
-                {photo.name}
-              </span>
+              <FileName className="file-fallback-name" name={photo.name} />
             </div>
           ) : (
             <>
@@ -357,7 +355,7 @@ export const PhotoCard = memo(function PhotoCard({
         <div className="photo-tools">
           {!showFallback && (
             <button
-              title="顺时针旋转 90°（R）"
+              title="顺时针旋转 90°"
               aria-label="旋转照片"
               onClick={() => setRotation((value) => (value + 90) % 360)}
             >
@@ -365,7 +363,7 @@ export const PhotoCard = memo(function PhotoCard({
             </button>
           )}
           <button
-            title={expanded ? '收起大图（Esc）' : '展开大图（Space）'}
+            title={expanded ? '收起大图（Esc）' : '展开大图'}
             aria-label={expanded ? '收起大图' : '展开大图'}
             onClick={() => setExpanded(!expanded)}
           >
@@ -385,13 +383,11 @@ export const PhotoCard = memo(function PhotoCard({
       <div className="photo-info">
         {expanded ? (
           <div className="photo-meta">
-            <span title={photo.name}>{photo.name}</span>
+            <FileName name={photo.name} />
             <span title={photo.id}>ID {photo.id.slice(0, 7)}</span>
           </div>
         ) : (
-          <div className="photo-filename" title={photo.name}>
-            {photo.name}
-          </div>
+          <FileName className="photo-filename" name={photo.name} />
         )}
         <div className="photo-tags">
           {photo.children.map((id) => {

@@ -2,7 +2,7 @@
 
 import type { RefObject } from 'react';
 import type { Child, Filter, ImportResult, Stats } from '@/lib/types';
-import { desktop, Icon } from '../shared';
+import { desktop, Icon, Select } from '../shared';
 import { ChildPicker } from './ChildPicker';
 
 export function WorkspaceToolbar({
@@ -22,6 +22,9 @@ export function WorkspaceToolbar({
   onSelectChild,
   childFilter,
   onClearChildFilter,
+  formats,
+  format,
+  onFormatChange,
   total,
 }: {
   stats: Stats | null;
@@ -40,12 +43,18 @@ export function WorkspaceToolbar({
   onSelectChild: (id: string) => void;
   childFilter: string;
   onClearChildFilter: () => void;
+  formats: string[];
+  format: string;
+  onFormatChange: (format: string) => void;
   total: number;
 }) {
+  const formatOptions = formats.map(value => ({ value, label: value.toUpperCase() }));
+  // Keep the active filter visible even when another filter leaves no matches.
+  if (format && !formats.includes(format)) formatOptions.push({ value: format, label: format.toUpperCase() });
   const tabs: { key: Filter; label: string; count?: number }[] = [
     { key: 'all', label: '全部照片', count: stats?.totalPhotos },
     { key: 'unmarked', label: '未标注', count: stats?.unmarkedPhotos },
-    { key: 'bound', label: '已绑定', count: stats?.boundPhotos },
+    { key: 'bound', label: '已标注', count: stats?.boundPhotos },
     { key: 'empty', label: '已检查无人', count: stats?.emptyPhotos },
     { key: 'trash', label: '垃圾箱', count: stats?.trashPhotos },
   ];
@@ -67,7 +76,7 @@ export function WorkspaceToolbar({
         {desktop ? (
           <div className="actions">
             <button className="upload-button" disabled={opening} onClick={() => onAddPhotos('folder')}>
-              {opening ? '正在读取…' : '打开文件夹'}
+              {opening ? '正在扫描文件' : '打开文件夹'}
             </button>
             <button className="quiet-button" disabled={opening} onClick={() => onAddPhotos('files')}>
               选择照片
@@ -122,6 +131,14 @@ export function WorkspaceToolbar({
         </div>
       )}
       <div className="annotation-toolbar">
+        <Select
+          size="sm"
+          label="文件格式"
+          value={format}
+          options={[{ value: '', label: '全部格式' }, ...formatOptions]}
+          disabled={!formatOptions.length}
+          onChange={onFormatChange}
+        />
         {!desktop && (
           <div className="segmented">
             <button
@@ -138,7 +155,7 @@ export function WorkspaceToolbar({
             </button>
           </div>
         )}
-        {!desktop && mode === 'child' ? (
+        {!desktop && mode === 'child' && (
           <>
             <ChildPicker
               children={children}
@@ -151,8 +168,6 @@ export function WorkspaceToolbar({
               {selectedChild ? '点照片添加，再点取消' : '选好成员，再连续点照片'}
             </span>
           </>
-        ) : (
-          <span className="toolbar-tip">方向键选照片 · Enter 打开名单 · Space 放大 · R 旋转</span>
         )}
         <div className="toolbar-right">
           {childFilter && (
@@ -161,7 +176,12 @@ export function WorkspaceToolbar({
               <Icon name="close" size={13} />
             </button>
           )}
-          <span>{total} 张照片</span>
+          <span>
+            {total} {desktop ? '个文件' : '张照片'}
+            {mode === 'individual' && filter !== 'trash' && (
+              <span className="toolbar-tip">（方向键选择照片 · Enter 打开成员名单）</span>
+            )}
+          </span>
         </div>
       </div>
     </section>

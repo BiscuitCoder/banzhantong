@@ -101,12 +101,21 @@ fn multi_class_lifecycle() -> Result<()> {
     confirm_reset(&mut lib, json!(["classes"]))?;
     assert_eq!(lib.handle("GET", "classes", &Value::Null)?, json!([]));
     assert_eq!(lib.image_path(photo)?, file.canonicalize()?);
+    crate::files::ensure_thumbnail(&lib.root, photo, None, &lib.image_path(photo)?)?;
     assert!(crate::files::thumb_path(&lib.root, photo, None).exists());
     let dest = tmp.join("移动后");
     fs::rename(&source, &dest)?;
-    assert!(lib.export(album, &tmp).is_err());
+    let default_name = lib.default_export_name(album)?;
+    let timestamp = default_name.strip_prefix("运动会-").unwrap();
+    assert_eq!(timestamp.len(), 14);
+    assert!(timestamp.bytes().all(|c| c.is_ascii_digit()));
+    let target = tmp.join(default_name);
+    assert!(lib.export(album, &target).is_err());
+    assert!(!target.exists());
     fs::rename(&dest, &source)?;
-    let record = lib.export(album, &tmp)?;
+    let record = lib.export(album, &target)?;
+    assert_eq!(Path::new(record["path"].as_str().unwrap()), target);
+    assert!(lib.export(album, &target).is_err());
     assert_eq!(record["copies"], 2);
     let export_id = record["id"].as_str().unwrap().to_owned();
     let exports_before = lib.handle("GET", "exports", &Value::Null)?;
@@ -117,13 +126,27 @@ fn multi_class_lifecycle() -> Result<()> {
     let dir = Path::new(record["path"].as_str().unwrap());
     assert!(dir.exists());
     for class in ["小一班", "小二班"] {
-        assert!(dir.join(class).join("小雨").exists())
+        assert!(!dir.join(class).exists());
+        let member = dir.join(format!("小雨（{class}）"));
+        assert!(fs::read_dir(member)?.next().unwrap()?.path().is_file());
     }
-    let second = lib.export(album, &tmp)?;
+    let second = lib.export(album, &tmp.join("家长分享版"))?;
+    assert_eq!(second["folderName"], "家长分享版");
+    assert_eq!(second["name"], "运动会");
     let folder = Path::new(second["path"].as_str().unwrap());
     let delete_url = format!("exports/{}", second["id"].as_str().unwrap());
     let options = json!({"deleteFiles":true});
-    let listing = folder.join("归档清单.json");
+    let listing = folder.join(".archive.json");
+    assert!(!folder.join("归档清单.json").exists());
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        assert_ne!(fs::metadata(&listing)?.file_attributes() & 0x2, 0);
+    }
+    assert_eq!(crate::files::archive_manifest(folder), Some(listing.clone()));
+    let legacy = dir.join("归档清单.json");
+    fs::rename(dir.join(".archive.json"), &legacy)?;
+    assert_eq!(crate::files::archive_manifest(dir), Some(legacy));
     let original = fs::read(&listing)?;
     fs::write(&listing, b"[]")?;
     assert!(lib.handle("DELETE", &delete_url, &options).is_err());
@@ -208,6 +231,8 @@ fn thumbnail_generates_caches_and_prunes() -> Result<()> {
     for entry in photos {
         let photo_id = entry["id"].as_str().unwrap();
         let cache = crate::files::thumb_path(&lib.root, photo_id, None);
+        assert!(!cache.exists(), "import should only index files");
+        crate::files::ensure_thumbnail(&lib.root, photo_id, None, &lib.image_path(photo_id)?)?;
         assert!(cache.exists(), "missing thumbnail for {}", entry["name"]);
         let cached_bytes = fs::read(&cache)?;
         assert_eq!(image::guess_format(&cached_bytes)?, image::ImageFormat::Jpeg);
@@ -294,9 +319,9 @@ fn indexes_multiformat_files_skips_hidden_and_exports() -> Result<()> {
             &json!({"childId": kid_id, "bound": true}),
         )?;
     }
-    let exported = lib.export(&album, &tmp)?;
+    let exported = lib.export(&album, &tmp.join("资料归档"))?;
     assert_eq!(exported["copies"], 2);
-    let export_dir = Path::new(exported["path"].as_str().unwrap()).join("资料组").join("小雨");
+    let export_dir = Path::new(exported["path"].as_str().unwrap()).join("小雨");
     let exported_exts: Vec<String> = fs::read_dir(&export_dir)?
         .filter_map(|e| e.ok()?.path().extension()?.to_str().map(|s| s.to_ascii_lowercase()))
         .collect();

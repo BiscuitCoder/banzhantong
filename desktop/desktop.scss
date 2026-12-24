@@ -19,3 +19,18 @@ textarea,
   -webkit-user-select: text;
   user-select: text;
 }
+
+.bzt[data-light] {
+  *, *::before, *::after {
+    transition: none !important;
+  }
+
+  .skeleton-block, .toast {
+    animation: none !important;
+  }
+
+  .shade, .feedback-dialog::backdrop {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}

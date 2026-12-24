@@ -45,9 +45,13 @@ const SLIDE_EXTS = new Set(['ppt', 'pptx', 'odp', 'key']);
 const TEXT_EXTS = new Set(['txt', 'md', 'markdown', 'json', 'xml', 'html', 'htm', 'log', 'epub']);
 const ARCHIVE_EXTS = new Set(['zip', 'rar', '7z', 'tar', 'gz', 'bz2']);
 
-export function getFileVisual(filename: string): FileVisual {
+export function fileExtension(filename: string) {
   const dot = filename.lastIndexOf('.');
-  const rawExt = dot >= 0 && dot < filename.length - 1 ? filename.slice(dot + 1).toLowerCase() : '';
+  return dot >= 0 && dot < filename.length - 1 ? filename.slice(dot + 1).toLowerCase() : '';
+}
+
+export function getFileVisual(filename: string): FileVisual {
+  const rawExt = fileExtension(filename);
   const badge = rawExt ? rawExt.toUpperCase().slice(0, 6) : 'FILE';
 
   if (ANIMATED_EXTS.has(rawExt)) {

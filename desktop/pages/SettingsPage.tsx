@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { exit } from '@tauri-apps/plugin-process';
 import { useConfirmation } from '../../app/feedback-dialog';
 import { fetchAnnouncementHistory, type AnnouncementItem } from '../announcement';
+import type { PerformanceMode } from '../Shell';
 import { Modal } from '../modal';
 import { CHANGELOG, CHANGELOG_LABELS } from '../changelog';
 import wechatQr from '../assets/wechat-qr.jpg';
@@ -80,9 +81,15 @@ function formatReleaseDate(date?: string): string {
 }
 
 export default function SettingsPage({
+  mode,
+  autoReason,
+  onModeChange,
   availableUpdate = null,
   onUpdateChange,
 }: {
+  mode: PerformanceMode;
+  autoReason?: string;
+  onModeChange: (mode: PerformanceMode) => void;
   availableUpdate?: AppUpdate | null;
   onUpdateChange?: (update: AppUpdate | null) => void;
 }) {
@@ -426,6 +433,27 @@ export default function SettingsPage({
             <span>GitHub 开源仓库</span>
           </button>
         </div>
+      </section>
+
+      <section className="panel stack settings-panel">
+        <div className="settings-intro">
+          <h2>性能模式</h2>
+          <p className="muted-copy">轻量模式减少动画和背景模糊，不影响原图和导出质量。</p>
+        </div>
+        <div className="segmented" role="group" aria-label="性能模式">
+          {([['auto', '自动'], ['standard', '标准'], ['light', '轻量']] as const).map(([value, label]) => (
+            <button key={value} type="button" aria-pressed={mode === value}
+              className={mode === value ? 'active' : ''} onClick={() => onModeChange(value)}>
+              {label}
+            </button>
+          ))}
+        </div>
+        {mode === 'auto' && (
+          <p className="muted-copy" role="status">
+            {autoReason === undefined ? '正在检测电脑配置…' : autoReason
+              ? `已自动开启轻量模式（${autoReason}）` : '当前使用标准模式'}
+          </p>
+        )}
       </section>
 
       <section className="panel stack settings-panel feedback-panel">

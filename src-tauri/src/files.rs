@@ -8,8 +8,9 @@ use sha2::{Digest, Sha256};
 use std::{
     collections::HashSet,
     fs,
-    io::Cursor,
+    io::{Cursor, Write},
     path::{Path, PathBuf},
+    sync::Mutex,
     thread,
 };
 use walkdir::WalkDir;
@@ -105,11 +106,21 @@ fn is_no_thumbnail_format(path: &Path) -> bool {
         .unwrap_or(false)
 }
 
+const MANIFEST: &str = ".archive.json";
+const LEGACY_MANIFEST: &str = "归档清单.json";
+
+pub(crate) fn archive_manifest(dir: &Path) -> Option<PathBuf> {
+    [MANIFEST, ".归档清单.json", LEGACY_MANIFEST]
+        .into_iter()
+        .map(|name| dir.join(name))
+        .find(|path| path.is_file())
+}
+
 fn is_ignored_filename(name: &str) -> bool {
     name.starts_with('.')
         || name.eq_ignore_ascii_case("Thumbs.db")
         || name.eq_ignore_ascii_case("desktop.ini")
-        || name == "归档清单.json"
+        || name == LEGACY_MANIFEST
 }
 
 pub fn mime_for_path(path: &Path, bytes: &[u8]) -> &'static str {
@@ -340,6 +351,15 @@ pub fn ensure_thumbnail(
     if none_path.exists() {
         anyhow::bail!("该文件暂无缩略图");
     }
+    // Bound full-resolution decodes and coalesce requests for the same photo.
+    // Cache hits above never wait for a decoder.
+    static DECODERS: [Mutex<()>; 2] = [Mutex::new(()), Mutex::new(())];
+    let slot = id.as_bytes().first().copied().unwrap_or_default() as usize % DECODERS.len();
+    let _guard = DECODERS[slot].lock().unwrap_or_else(|err| err.into_inner());
+    if let Ok(cached) = fs::read(&cache_path) {
+        return Ok(cached);
+    }
+    ensure!(!none_path.exists(), "该文件暂无缩略图");
     ensure!(source.is_file(), "找不到源文件，请检查原目录");
     let file_len = source.metadata()?.len();
     ensure!(file_len <= MAX_IMAGE_BYTES, "文件超过 500 MB");
@@ -407,16 +427,16 @@ pub fn trash_export_files(record: &Value) -> Result<()> {
     if !dir.try_exists()? {
         return Ok(());
     }
-    let expected = format!(
+    let expected = record["folderName"].as_str().map(str::to_owned).unwrap_or_else(|| format!(
         "{}-{}",
         safe(record["name"].as_str().unwrap_or_default()),
         record["id"].as_str().unwrap_or_default()
-    );
+    ));
     ensure!(
         dir.file_name() == Some(expected.as_ref()) && !dir.is_symlink(),
         "导出目录已变更"
     );
-    let listing = dir.join("归档清单.json");
+    let listing = archive_manifest(dir).context("找不到归档清单，请手动检查导出目录")?;
     let bytes = fs::read(&listing).context("无法读取归档清单，请手动检查导出目录")?;
     ensure!(
         record["manifest"] == digest(&bytes),
@@ -541,7 +561,6 @@ impl Library {
             set
         };
         tx.execute("DELETE FROM listing WHERE album=?", [album])?;
-        let mut discovered: Vec<(String, PathBuf)> = Vec::new();
         {
             let mut roots = tx.prepare("SELECT path FROM sources WHERE album=?")?;
             let mut add = tx.prepare(
@@ -555,7 +574,7 @@ impl Library {
                     .into_iter()
                     .filter_entry(|e| {
                         e.path() != root
-                            && (!e.file_type().is_dir() || !e.path().join("归档清单.json").exists())
+                            && (!e.file_type().is_dir() || archive_manifest(e.path()).is_none())
                     })
                 {
                     let e = match entry {
@@ -588,9 +607,6 @@ impl Library {
                         path,
                         file_name
                     ])?;
-                    if is_image_path(file) && !thumb_path(&root, short_id, None).exists() {
-                        discovered.push((short_id.to_owned(), file.to_path_buf()));
-                    }
                 }
             }
         }
@@ -603,39 +619,28 @@ impl Library {
         };
         let changed = before != after;
         tx.commit()?;
-        // Pre-generate missing thumbnails in parallel without blocking catalog commit.
-        if !discovered.is_empty() {
-            let workers = thread::available_parallelism()
-                .map(|n| n.get().clamp(1, 8))
-                .unwrap_or(4)
-                .min(discovered.len());
-            let chunk_size = discovered.len().div_ceil(workers);
-            let root_ref = &root;
-            thread::scope(|s| {
-                for chunk in discovered.chunks(chunk_size) {
-                    s.spawn(move || {
-                        for (id, file) in chunk {
-                            let _ = ensure_thumbnail(root_ref, id, None, file);
-                        }
-                    });
-                }
-            });
-        }
         Ok(json!({"albumId":album,"failures":failures,"changed":changed}))
     }
-    pub fn export(&self, album: &str, parent: &Path) -> Result<Value> {
+    fn album_name(&self, album: &str) -> Result<String> {
+        Ok(self.db.query_row("SELECT name FROM albums WHERE id=?", [album], |r| r.get(0))?)
+    }
+
+    pub fn default_export_name(&self, album: &str) -> Result<String> {
+        let name = safe(&self.album_name(album)?);
+        Ok(format!("{name}-{}", Local::now().format("%Y%m%d%H%M%S")))
+    }
+
+    pub fn export(&self, album: &str, path: &Path) -> Result<Value> {
+        let parent = path.parent().context("请选择归档保存位置")?;
+        let folder_name = path.file_name().and_then(|s| s.to_str()).context("归档文件夹名称无效")?;
         ensure!(
-            !parent
-                .canonicalize()?
-                .starts_with(self.root.canonicalize()?),
+            !parent.canonicalize()?.starts_with(self.root.canonicalize()?),
             "请选择应用数据目录以外的位置"
         );
-        let name: String =
-            self.db
-                .query_row("SELECT name FROM albums WHERE id=?", [album], |r| r.get(0))?;
+        ensure!(!path.try_exists()?, "已存在同名文件或文件夹，请更换归档名称");
+        let name = self.album_name(album)?;
         let now = Local::now();
         let id = now.format("%Y%m%d-%H%M%S-%f").to_string();
-        let path = parent.join(format!("{}-{id}", safe(&name)));
         let mut stmt=self.db.prepare("SELECT p.id,p.name,m.class,m.name FROM tags t JOIN photos p ON t.photo=p.id JOIN members m ON m.album=t.album AND m.child=t.child WHERE t.album=? AND NOT p.trash ORDER BY p.rowid,m.rowid")?;
         let mut rows = stmt.query([album])?;
         let mut tasks = vec![];
@@ -658,7 +663,12 @@ impl Library {
             missing.len(),
             missing.join("、")
         );
-        fs::create_dir(&path)?;
+        // Disambiguate only names shared by different groups in this export.
+        let mut groups = std::collections::HashMap::new();
+        for (_, _, class, kid) in &tasks {
+            groups.entry(safe(kid).to_lowercase()).or_insert_with(HashSet::new).insert(class);
+        }
+        fs::create_dir(path)?;
         let mut manifest = vec![];
         let mut bytes = 0;
         let mut failures = vec![];
@@ -677,7 +687,11 @@ impl Library {
                             .map(|e| e.to_ascii_lowercase())
                     })
                     .unwrap_or_else(|| "jpg".to_owned());
-                let folder = PathBuf::from(safe(class)).join(safe(kid));
+                let mut member = safe(kid);
+                if groups[&member.to_lowercase()].len() > 1 {
+                    member.push_str(&format!("（{}）", safe(class)));
+                }
+                let folder = PathBuf::from(member);
                 let relative = folder.join(format!(
                     "{}-{}.{}",
                     safe(
@@ -708,8 +722,16 @@ impl Library {
             }
         }
         let listing = serde_json::to_vec_pretty(&manifest)?;
-        fs::write(path.join("归档清单.json"), &listing)?;
-        let record = json!({"id":id,"albumId":album,"name":name,"createdAt":now.to_rfc3339(),"status":if failures.is_empty(){"done"}else{"failed"},
+        let mut options = fs::OpenOptions::new();
+        options.write(true).create_new(true);
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::OpenOptionsExt;
+            // Explorer requires FILE_ATTRIBUTE_HIDDEN in addition to the leading dot.
+            options.attributes(0x2);
+        }
+        options.open(path.join(MANIFEST))?.write_all(&listing)?;
+        let record = json!({"id":id,"albumId":album,"name":name,"folderName":folder_name,"createdAt":now.to_rfc3339(),"status":if failures.is_empty(){"done"}else{"failed"},
  "photos":seen.len(),"copies":tasks.len(),"completed":tasks.len(),"failures":failures,"bytes":bytes,"path":path,
  "manifest":digest(&listing),"parts":1,"missing":failures.len()});
         self.db

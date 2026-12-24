@@ -27,19 +27,33 @@ fn run(app: &tauri::AppHandle, method: &str, url: &str, b: &Value) -> Result<Val
                 };
                 return state.lock().unwrap().open_sources(id, paths);
             }
-            let title = match *action {
-                "export" => "选择归档保存位置",
-                _ => "选择照片文件夹",
-            };
-            let Some(path) = dialog.set_title(title).pick_folder() else {
+            if *action == "export" {
+                let name = state.lock().unwrap().default_export_name(id)?;
+                let Some(path) = dialog
+                    .set_title("保存归档文件夹")
+                    .set_file_name(name)
+                    .save_file()
+                else {
+                    return Ok(Value::Null);
+                };
+                return state.lock().unwrap().export(id, &path);
+            }
+            let Some(path) = dialog.set_title("选择照片文件夹").pick_folder() else {
                 return Ok(Value::Null);
             };
-            let lib = state.lock().unwrap();
-            if *action == "export" {
-                lib.export(id, &path)
-            } else {
-                lib.open_sources(id, vec![path])
-            }
+            state.lock().unwrap().open_sources(id, vec![path])
+        }
+        ("GET", ["hardware"]) => {
+            // An x64 build can also run under Rosetta on Apple Silicon.
+            #[cfg(all(target_os = "macos", target_arch = "x86_64"))]
+            let intel_mac = !std::process::Command::new("/usr/sbin/sysctl")
+                .args(["-n", "hw.optional.arm64"])
+                .output()
+                .is_ok_and(|out| out.stdout.starts_with(b"1"));
+            #[cfg(not(all(target_os = "macos", target_arch = "x86_64")))]
+            let intel_mac = false;
+            let threads = std::thread::available_parallelism().ok().map(|n| n.get());
+            Ok(serde_json::json!({"intelMac": intel_mac, "threads": threads}))
         }
         ("POST", ["external", "open"]) => {
             let url = b

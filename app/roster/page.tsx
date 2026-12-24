@@ -1,7 +1,7 @@
 'use client';
 
 import { FeedbackDialog } from '../feedback-dialog';
-import { api, Icon } from '../shared';
+import { api, Icon, textInputProps } from '../shared';
 import { useWorkspace } from '../workspace';
 import { useEffect, useRef, useState } from 'react';
 import type { Child } from '@/lib/types';
@@ -22,8 +22,8 @@ function RosterRow({ child, onSaved }: { child: Child; onSaved: () => void }) {
     });
   }
   return <div className={`roster-row ${child.active ? '' : 'disabled-row'}`}>
-    <input aria-label={`姓名 ${child.name}`} value={name} onChange={e => setName(e.target.value)} onBlur={() => save()}/>
-    <input aria-label={`搜索别名 ${child.name}`} placeholder="搜索别名，多个用逗号分隔" value={aliases} onChange={e => setAliases(e.target.value)} onBlur={() => save()}/>
+    <input {...textInputProps} aria-label={`姓名 ${child.name}`} value={name} onChange={e => setName(e.target.value)} onBlur={() => save()}/>
+    <input {...textInputProps} aria-label={`搜索别名 ${child.name}`} placeholder="搜索别名，多个用逗号分隔" value={aliases} onChange={e => setAliases(e.target.value)} onBlur={() => save()}/>
     <button className="quiet-button" onClick={() => save({ active: !child.active })}>{child.active ? '停用' : '启用'}</button>
     <span className="roster-state" aria-live="polite">{state}</span>
   </div>;
@@ -39,7 +39,7 @@ export default function RosterPage() {
     <section className="roster-panel"><div className="roster-note">名单根据截图录入，请核对生僻字。“待确认姓名”对应手写姓名，可直接修改。</div>
       <div className="roster-table-heading"><span>成员姓名</span><span>搜索别名 / 多音字</span><span>状态</span></div>
       {children.map(child => <RosterRow key={child.id} child={child} onSaved={() => void loadCatalog()}/>)}
-      <form className="add-child" onSubmit={async e => { e.preventDefault(); if (!newName.trim()) return; try { await api('children', { name: newName, aliases: '', active: true }); setNewName(''); await loadCatalog(); } catch (e) { setError((e as Error).message); } }}><input placeholder="输入新成员姓名" aria-label="新增成员姓名" value={newName} onChange={e => setNewName(e.target.value)} required/><button className="primary-button" type="submit"><Icon name="plus" size={16}/>添加成员</button></form>
+      <form className="add-child" onSubmit={async e => { e.preventDefault(); if (!newName.trim()) return; try { await api('children', { name: newName, aliases: '', active: true }); setNewName(''); await loadCatalog(); } catch (e) { setError((e as Error).message); } }}><input {...textInputProps} placeholder="输入新成员姓名" aria-label="新增成员姓名" value={newName} onChange={e => setNewName(e.target.value)} required/><button className="primary-button" type="submit"><Icon name="plus" size={16}/>添加成员</button></form>
     </section>
   </>;
 }

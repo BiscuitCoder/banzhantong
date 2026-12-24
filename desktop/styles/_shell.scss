@@ -107,20 +107,19 @@
       }
     }
 
-    .sidebar-filter {
-      flex-shrink: 0;
-      padding-inline: 2px;
+    &.resizing, &.resizing + main {
+      transition: none;
+    }
 
-      .select-field {
-        width: 100%;
-        height: 34px;
-        font-size: 13px;
-        background: rgba(255, 255, 255, 0.72);
-        box-shadow: none;
+    .sidebar-resizer {
+      position: absolute;
+      inset: 0 0 0 auto;
+      width: 8px;
+      cursor: col-resize;
+      touch-action: none;
 
-        &:hover:not(:disabled) {
-          background: var(--surface-elevated);
-        }
+      &:hover, &:active, &:focus-visible {
+        box-shadow: inset -1px 0 #bcc2ca;
       }
     }
 
@@ -277,9 +276,8 @@
     }
   }
 
-  // Global top announcement marquee bar.
   .announcement-bar {
-    --notice-bg: rgba(227, 243, 240, 0.92);
+    --notice-bg: rgb(227, 243, 240);
     --notice-border: rgba(15, 118, 110, 0.16);
     --notice-accent: #0f766e;
     --notice-badge-bg: #0f766e;
@@ -299,15 +297,13 @@
     overflow: hidden;
     background: var(--notice-bg);
     border-bottom: 1px solid var(--notice-border);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
 
     &:has(+ .topbar) {
       margin-bottom: 4px;
     }
 
     &.is-info {
-      --notice-bg: rgba(234, 242, 254, 0.92);
+      --notice-bg: rgb(234, 242, 254);
       --notice-border: rgba(37, 99, 235, 0.16);
       --notice-accent: #1d4ed8;
       --notice-badge-bg: #2563eb;
@@ -315,16 +311,11 @@
     }
 
     &.is-warning {
-      --notice-bg: rgba(254, 246, 230, 0.94);
+      --notice-bg: rgb(254, 246, 230);
       --notice-border: rgba(217, 119, 6, 0.2);
       --notice-accent: #b45309;
       --notice-badge-bg: #d97706;
       --notice-link-hover: rgba(217, 119, 6, 0.14);
-    }
-
-    &:hover .announcement-track,
-    &:focus-within .announcement-track {
-      animation-play-state: paused;
     }
 
     .announcement-badge {
@@ -343,33 +334,42 @@
       flex-shrink: 0;
     }
 
-    .announcement-marquee {
+    .announcement-text {
+      display: flex;
+      align-items: center;
       flex: 1;
       min-width: 0;
-      overflow: hidden;
-      mask-image: linear-gradient(90deg, transparent 0, #000 20px, #000 calc(100% - 20px), transparent 100%);
-      -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 20px, #000 calc(100% - 20px), transparent 100%);
-
-      &.is-clickable {
-        cursor: pointer;
-        border-radius: 6px;
-      }
-    }
-
-    .announcement-track {
-      display: inline-flex;
-      align-items: center;
-      width: max-content;
-      white-space: nowrap;
-      will-change: transform;
-      animation: announcement-marquee var(--marquee-duration, 24s) linear infinite;
-    }
-
-    .announcement-text {
-      padding-right: 64px;
       font-size: 13px;
       font-weight: 500;
       color: var(--ink);
+
+      .announcement-link {
+        flex: none;
+      }
+    }
+
+    .announcement-clip {
+      flex: 1;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      @at-root .bzt:not([data-light]) .announcement-clip .scrolling {
+        display: block;
+        width: max-content;
+        animation: announcement-pan var(--notice-duration) linear infinite alternate;
+      }
+
+      &:hover .scrolling, &:focus-within .scrolling {
+        animation-play-state: paused;
+      }
+    }
+
+    @keyframes announcement-pan {
+      0%, 10% { transform: translateX(0); }
+      90%, 100% { transform: translateX(var(--notice-distance)); }
     }
 
     .announcement-actions {
@@ -423,40 +423,6 @@
       &:hover {
         background: var(--notice-link-hover);
         color: var(--ink);
-      }
-    }
-  }
-
-  @keyframes announcement-marquee {
-    from {
-      transform: translateX(0);
-    }
-    to {
-      transform: translateX(-50%);
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .announcement-bar {
-      .announcement-marquee {
-        mask-image: none;
-        -webkit-mask-image: none;
-      }
-
-      .announcement-track {
-        animation: none;
-        width: 100%;
-      }
-
-      .announcement-text {
-        padding-right: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-
-      .announcement-text[aria-hidden="true"] {
-        display: none;
       }
     }
   }

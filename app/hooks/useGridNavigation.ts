@@ -28,22 +28,6 @@ export function useGridNavigation(grid: RefObject<HTMLDivElement | null>) {
 
       const current = focus?.closest<HTMLElement>('.photo-card');
 
-      // Desktop-friendly quick preview (Space) & rotate (R) on focused photo card.
-      if (current && !current.classList.contains('trashed')) {
-        if (event.key === ' ') {
-          event.preventDefault();
-          const expandBtn = current.querySelector<HTMLButtonElement>('.photo-tools button:last-child');
-          expandBtn?.click();
-          return;
-        }
-        if (event.key === 'r' || event.key === 'R') {
-          event.preventDefault();
-          const rotateBtn = current.querySelector<HTMLButtonElement>('.photo-tools button:first-child');
-          rotateBtn?.click();
-          return;
-        }
-      }
-
       if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
 
       const cards = Array.from(container.querySelectorAll<HTMLElement>('.photo-card:not(.trashed)'));

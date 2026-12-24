@@ -28,6 +28,15 @@ export function Modal({
       className={'feedback-dialog editor' + (wide ? ' wide' : '')}
       aria-labelledby={id}
       onKeyDown={(e) => e.stopPropagation()}
+      onPointerDownCapture={(event) => {
+        // Dismiss before text input loses focus, even if the WebView consumes the later click.
+        if (busy || event.pointerType !== 'mouse' || event.button !== 0 || event.ctrlKey) return;
+        if (!(event.target as Element).closest('button[data-dismiss]:enabled')) return;
+        if (!event.currentTarget.querySelector('input:focus, textarea:focus')) return;
+        event.preventDefault();
+        event.currentTarget.close();
+        onDismiss();
+      }}
       onCancel={(e) => {
         e.preventDefault();
         if (!busy) onDismiss();
@@ -35,7 +44,14 @@ export function Modal({
     >
       <header>
         <h2 id={id}>{title}</h2>
-        <button type="button" className="icon-button" aria-label="关闭" disabled={busy} onClick={onDismiss}>
+        <button
+          type="button"
+          className="icon-button"
+          aria-label="关闭"
+          disabled={busy}
+          data-dismiss
+          onClick={onDismiss}
+        >
           <Icon name="close" />
         </button>
       </header>

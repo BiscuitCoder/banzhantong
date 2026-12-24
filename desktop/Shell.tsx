@@ -22,7 +22,23 @@ const Tools = lazy(() => import('../app/tools/page'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
 const AlbumEditorModal = lazy(() => import('./components/AlbumEditorModal'));
 
+export type PerformanceMode = 'auto' | 'standard' | 'light';
+const modeKey = 'zpf:performanceMode';
+
 export function Shell() {
+  const [mode, setMode] = useState<PerformanceMode>(() => {
+    const saved = localStorage.getItem(modeKey);
+    return saved === 'light' || saved === 'standard' ? saved : 'auto';
+  });
+  const [hardware, setHardware] = useState<{ intelMac: boolean; threads: number | null }>();
+  useEffect(() => {
+    api<NonNullable<typeof hardware>>('hardware').then(setHardware).catch(() => {
+      setHardware({ intelMac: false, threads: navigator.hardwareConcurrency || null });
+    });
+  }, []);
+  const reason = hardware?.intelMac ? 'Intel Mac'
+    : hardware?.threads && hardware.threads <= 4 ? `可用逻辑处理器 ${hardware.threads} 个` : '';
+  const light = mode === 'light' || (mode === 'auto' && Boolean(reason));
   const { albums, albumId, stats, loading, error, setError, loadCatalog } = useWorkspace();
   const [collapsed, setCollapsed] = useState(window.innerWidth < 900);
   const [availableUpdate, setAvailableUpdate] = useState<AppUpdate | null>(null);
@@ -44,8 +60,11 @@ export function Shell() {
   const page = background ?? location;
   const readsPhotos = page.pathname === '/' || page.pathname === '/watermark';
 
-  // Refresh source folders silently in the background without blocking initial render.
+  // Unedited files only exist in the temporary listing populated by the scan.
+  const [scannedAlbum, setScannedAlbum] = useState('');
+  const scanning = readsPhotos && albumId !== '' && scannedAlbum !== albumId;
   useEffect(() => {
+    setScannedAlbum('');
     if (!albumId || !readsPhotos) return;
     let cancelled = false;
     api<{ failures: { error: string }[]; changed?: boolean } | null>(
@@ -63,6 +82,9 @@ export function Shell() {
       })
       .catch((e) => {
         if (!cancelled) setError(e.message);
+      })
+      .finally(() => {
+        if (!cancelled) setScannedAlbum(albumId);
       });
     return () => {
       cancelled = true;
@@ -141,14 +163,14 @@ export function Shell() {
   const fallback = <LoadingState variant="page" />;
 
   return (
-    <div className={'app-shell bzt ' + (collapsed ? 'sidebar-collapsed' : '')}>
+    <div data-light={light || undefined} className={'app-shell bzt ' + (collapsed ? 'sidebar-collapsed' : '')}>
       {!collapsed && <button className="shade" aria-label="关闭导航" onClick={() => setCollapsed(true)} />}
       <Sidebar
         albums={albums}
         albumId={albumId}
         collapsed={collapsed}
         hasUpdate={hasUpdate}
-        onToggleCollapse={() => setCollapsed((v) => !v)}
+        onCollapseChange={setCollapsed}
       />
       <main>
         {announcement && (
@@ -173,7 +195,8 @@ export function Shell() {
           </header>
         )}
         {error && <FeedbackDialog title="操作失败" message={error} onClose={() => setError('')} />}
-        {!loading && (
+        {scanning && <LoadingState variant="grid" label="正在扫描相册文件…" />}
+        {!loading && !scanning && (
           <Suspense fallback={fallback}>
             <Routes location={editor ? (background ?? '/') : location}>
               <Route path="/" element={<Home key={page.search} />} />
@@ -185,6 +208,12 @@ export function Shell() {
                 path="/settings"
                 element={
                   <SettingsPage
+                    mode={mode}
+                    autoReason={hardware ? reason : undefined}
+                    onModeChange={(next) => {
+                      setMode(next);
+                      localStorage.setItem(modeKey, next);
+                    }}
                     availableUpdate={availableUpdate}
                     onUpdateChange={setAvailableUpdate}
                   />

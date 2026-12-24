@@ -276,12 +276,15 @@
   }
 
   .select-field {
+    &[data-size="md"] {
+      height: var(--control-h);
+      padding: 0 12px;
+    }
+
     border: 1px solid var(--border-control);
     border-radius: var(--radius-md);
     background: var(--surface-elevated);
     color: var(--ink);
-    height: var(--control-h);
-    padding: 0 12px;
     box-shadow: none;
     transition:
       background-color 160ms var(--ease),

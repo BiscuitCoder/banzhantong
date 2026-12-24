@@ -4,7 +4,7 @@ import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState 
 import { createPortal } from 'react-dom';
 import { searchChildren } from '@/lib/search';
 import type { Child } from '@/lib/types';
-import { desktop, Icon } from '../shared';
+import { desktop, Icon, textInputProps } from '../shared';
 
 const EMPTY_OPTIONS: Child[] = [];
 
@@ -123,7 +123,7 @@ export function ChildPicker({
       setCursor(0);
       panel.current?.querySelector('.picker-options')?.scrollTo(0, 0);
     }
-    requestAnimationFrame(() => input.current?.focus({ preventScroll: true }));
+    if (document.activeElement !== input.current) input.current?.focus({ preventScroll: true });
   }
 
   const display = single && selected[0] ? children.find((c) => c.id === selected[0])?.name : label;
@@ -156,6 +156,7 @@ export function ChildPicker({
             <div className="picker-search">
               <Icon name="search" size={16} />
               <input
+                {...textInputProps}
                 ref={input}
                 role="combobox"
                 aria-label="搜索成员姓名"
@@ -204,7 +205,17 @@ export function ChildPicker({
                     className={`picker-option ${i === cursor ? 'cursor' : ''}`}
                     onPointerMove={() => setCursor(i)}
                     title={child.name}
-                    onClick={() => choose(child.id)}
+                    type="button"
+                    onMouseDown={(event) => {
+                      if (event.button !== 0 || event.ctrlKey) return;
+                      // Keep search focused while selecting consecutive members.
+                      event.preventDefault();
+                      choose(child.id);
+                    }}
+                    onClick={(event) => {
+                      // Keyboard and assistive activation have no preceding mouse press.
+                      if (event.detail === 0) choose(child.id);
+                    }}
                   >
                     <span className="option-name">{child.name}</span>
                     <span className={`check-box ${selected.includes(child.id) ? 'checked' : ''}`}>

@@ -1,9 +1,10 @@
 'use client';
 
 import { FeedbackDialog } from './feedback-dialog';
-import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
+import { type RefObject, useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
 import type { Child, ExportJob, Filter, ImportResult, PhotoList } from '@/lib/types';
+import { fileExtension } from '@/lib/file-type';
 import { api, desktop, Icon } from './shared';
 import { PhotoCard } from './photo-card';
 import { AlbumStats } from './components/AlbumStats';
@@ -19,9 +20,65 @@ export default function Home() {
   return <AlbumPage key={albumId} />;
 }
 
+function ThumbnailProgress({ grid, photos, visibleCount }: {
+  grid: RefObject<HTMLDivElement | null>;
+  photos: PhotoList['photos'];
+  visibleCount: number;
+}) {
+  const [percent, setPercent] = useState<number | null>(null);
+
+  useEffect(() => {
+    const container = grid.current;
+    if (!container || typeof IntersectionObserver === 'undefined') return;
+
+    // Lazy images outside the viewport may never start loading.
+    const visible = new Set<HTMLImageElement>();
+    function update() {
+      let pending = 0;
+      for (const image of visible) {
+        if (!image.complete && !image.closest('.expanded')) pending++;
+      }
+      setPercent(pending ? Math.floor(100 * (visible.size - pending) / visible.size) : null);
+    }
+
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        const image = entry.target as HTMLImageElement;
+        if (entry.isIntersecting) visible.add(image);
+        else visible.delete(image);
+      }
+      update();
+    });
+    container.querySelectorAll('.photo-surface img').forEach((image) => observer.observe(image));
+    container.addEventListener('load', update, true);
+    container.addEventListener('error', update, true);
+    return () => {
+      observer.disconnect();
+      container.removeEventListener('load', update, true);
+      container.removeEventListener('error', update, true);
+    };
+  }, [grid, photos, visibleCount]);
+
+  return percent === null ? null : (
+    <div className="toast" role="progressbar" aria-label="当前可见缩略图读取进度"
+      aria-valuenow={percent} style={{ pointerEvents: 'none', animationDelay: '200ms', animationFillMode: 'backwards' }}>
+      <strong>正在读取缩略图 {percent}%</strong>
+    </div>
+  );
+}
+
 function AlbumPage() {
   const { album, albumId, children, stats, loadCatalog, refreshStats } = useWorkspace();
   const [data, setData] = useState<PhotoList>({ photos: [], total: 0 });
+  const [format, setFormat] = useState('');
+  const formats = useMemo(() => {
+    const extensions = new Set(data.photos.map(photo => fileExtension(photo.name)));
+    extensions.delete('');
+    return [...extensions].sort();
+  }, [data.photos]);
+  const photos = useMemo(() => format
+    ? data.photos.filter(photo => fileExtension(photo.name) === format)
+    : data.photos, [data.photos, format]);
   const [filter, setFilter] = useState<Filter>('all');
   const [childFilter, setChildFilter] = useState('');
   const [reloadTick, setReloadTick] = useState(0);
@@ -44,9 +101,9 @@ function AlbumPage() {
 
   useEffect(() => {
     setVisibleCount(48);
-  }, [albumId, filter, childFilter, reloadTick]);
+  }, [albumId, filter, childFilter, format, reloadTick]);
 
-  const totalLoaded = data.photos.length;
+  const totalLoaded = photos.length;
   useEffect(() => {
     if (!desktop || visibleCount >= totalLoaded) return;
     const node = sentinelRef.current;
@@ -242,6 +299,7 @@ function AlbumPage() {
       if (!result) return;
       setFilter('all');
       setChildFilter('');
+      setFormat('');
       if (result.failures.length) setError(result.failures.map((f) => f.file + ' ' + f.error).join('\n'));
       await loadCatalog();
       setReloadTick((n) => n + 1);
@@ -349,14 +407,17 @@ function AlbumPage() {
             onSelectChild={setSelectedChild}
             childFilter={childFilter}
             onClearChildFilter={() => handleChildFilterChange('')}
-            total={data.total}
+            formats={formats}
+            format={format}
+            onFormatChange={setFormat}
+            total={photos.length}
           />
-          {loading && !data.photos.length ? (
+          {loading && !photos.length ? (
             <LoadingState variant="grid" label="正在加载照片…" />
-          ) : data.photos.length ? (
+          ) : photos.length ? (
             <>
               <div className="photo-grid" ref={grid}>
-                {(desktop ? data.photos.slice(0, visibleCount) : data.photos).map((photo) => (
+                {(desktop ? photos.slice(0, visibleCount) : photos).map((photo) => (
                   <PhotoCard
                     key={`${albumId}-${photo.id}-${reloadTick}`}
                     photo={photo}
@@ -370,18 +431,19 @@ function AlbumPage() {
                   />
                 ))}
               </div>
-              {desktop && visibleCount < data.photos.length && (
+              {!toast && <ThumbnailProgress grid={grid} photos={photos} visibleCount={visibleCount} />}
+              {desktop && visibleCount < photos.length && (
                 <div ref={sentinelRef} className="grid-sentinel" aria-hidden="true" />
               )}
             </>
           ) : (
             <EmptyState
               icon={filter === 'trash' ? 'trash' : 'grid'}
-              title={filter === 'trash' ? '垃圾箱是空的' : '这里暂时没有照片'}
+              title={format ? '没有符合筛选条件的文件' : filter === 'trash' ? '垃圾箱是空的' : '这里暂时没有照片'}
               description={
                 desktop && !album?.count && filter !== 'trash'
                   ? '选择照片或打开文件夹，原图保留在原位置。'
-                  : '可以换一个姓名或状态筛选。'
+                  : '可以换一个格式、成员或标注状态。'
               }
               action={
                 desktop && filter !== 'trash' && !album?.count ? (
@@ -393,7 +455,7 @@ function AlbumPage() {
                       onClick={() => void addPhotos('folder')}
                     >
                       <Icon name="folder" size={16} />
-                      {opening ? '正在读取…' : '打开文件夹'}
+                      {opening ? '正在扫描文件' : '打开文件夹'}
                     </button>
                     <button
                       type="button"

@@ -1,4 +1,5 @@
-import type { CSSProperties, KeyboardEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { Modal } from '../modal';
 import { useNavigate } from 'react-router-dom';
 import type { AnnouncementItem } from '../announcement';
 import { openExternalUrl } from '../updater';
@@ -13,7 +14,6 @@ export function AnnouncementBar({
   const navigate = useNavigate();
   const hasLink = Boolean(item.link && item.link.trim());
   const tone = item.tone ?? 'update';
-  const duration = Math.max(16, Math.min(42, Math.round(item.content.length * 0.42)));
 
   const handleJump = () => {
     const target = item.link?.trim();
@@ -25,15 +25,26 @@ export function AnnouncementBar({
     }
   };
 
-  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (!hasLink) return;
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      handleJump();
-    }
-  };
+  const viewport = useRef<HTMLDivElement>(null);
+  const [overflow, setOverflow] = useState(0);
+  const [reading, setReading] = useState(false);
 
-  const trackStyle = { '--marquee-duration': `${duration}s` } as CSSProperties;
+  useLayoutEffect(() => {
+    const box = viewport.current!;
+    const clip = box.firstElementChild!;
+    const text = clip.querySelector('span')!;
+    // Compare against the full row so the full-text button can disappear on resize.
+    const measure = () => {
+      const width = text.offsetWidth;
+      setOverflow(width > box.clientWidth ? width - clip.clientWidth : 0);
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(box);
+    observer.observe(clip);
+    observer.observe(text);
+    measure();
+    return () => observer.disconnect();
+  }, [item.content]);
 
   return (
     <aside
@@ -59,21 +70,38 @@ export function AnnouncementBar({
         <span>{item.badge || '公告'}</span>
       </span>
 
-      <div
-        className={`announcement-marquee${hasLink ? ' is-clickable' : ''}`}
-        role={hasLink ? 'button' : undefined}
-        tabIndex={hasLink ? 0 : undefined}
-        title={hasLink ? '点击查看详情（悬停暂停滚动）' : '悬停暂停滚动'}
-        onClick={hasLink ? handleJump : undefined}
-        onKeyDown={hasLink ? handleKeyDown : undefined}
-      >
-        <div className="announcement-track" style={trackStyle}>
-          <span className="announcement-text">{item.content}</span>
-          <span className="announcement-text" aria-hidden="true">
-            {item.content}
-          </span>
+      <div className="announcement-text" ref={viewport}>
+        <div className="announcement-clip">
+          <span className={overflow ? 'scrolling' : undefined} style={overflow ? {
+            '--notice-distance': `-${overflow}px`,
+            '--notice-duration': `${Math.max(6, overflow / 32)}s`,
+          } as CSSProperties : undefined}>{item.content}</span>
         </div>
+        {overflow > 0 && (
+          <button type="button" className="announcement-link" onClick={() => setReading(true)}>
+            全文
+          </button>
+        )}
       </div>
+      {reading && (
+        <Modal title={item.title || '公告全文'} onDismiss={() => setReading(false)}>
+          <p className="announcement-history-content">{item.content}</p>
+          {hasLink && (
+            <div className="feedback-actions">
+              <button
+                type="button"
+                className="primary-button"
+                onClick={() => {
+                  setReading(false);
+                  handleJump();
+                }}
+              >
+                {item.linkText || '查看详情'}
+              </button>
+            </div>
+          )}
+        </Modal>
+      )}
 
       <div className="announcement-actions">
         {hasLink && (
