@@ -21,6 +21,18 @@ export const CHANGELOG_LABELS: Record<ChangelogItemType, string> = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '2.0.8',
+    date: '2026-12-24',
+    summary: '新增按格式筛选、可拖动侧栏和轻量模式。导出时可直接命名，打开归档就能看到成员文件夹。',
+    items: [
+      { type: 'fix', text: '修复进入相册时「全部照片」偶尔只显示已标注文件的问题。' },
+      { type: 'perf', text: '按需加载缩略图，减少批量导入时的资源占用。Intel Mac 和可用逻辑处理器不超过 4 个的电脑默认开启轻量模式，可在系统设置里切换。' },
+      { type: 'feat', text: '支持按文件格式筛选，长文件名保留开头、末尾和扩展名。拖动侧栏边缘即可调整宽度或收起侧栏。' },
+      { type: 'feat', text: '导出时可修改归档文件夹名称，默认使用相册名和导出时间。归档按成员姓名直接分文件夹，跨组同名时标明分组，归档清单默认隐藏。' },
+      { type: 'fix', text: '优化连续选择和取消成员、关闭输入弹窗的操作，修正快捷键提示。' },
+    ],
+  },
+  {
     version: '2.0.7',
     date: '2026-12-24',
     summary: '修复 macOS Intel 添加成员弹窗与旧版系统兼容问题，支持动图及文档/视频/压缩包等更多常见文件展示，优化侧栏新建入口、相册记忆与卡片源文件定位。',
