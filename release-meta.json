@@ -11,30 +11,30 @@
       "label": "macOS (Apple Silicon)",
       "arch": "M1 / M2 / M3 / M4",
       "requirement": "macOS 11.0 及以上",
-      "filename": "ZhaoPianFenFen-2.0.7-macOS-AppleSilicon.dmg",
-      "sitePath": "/downloads/ZhaoPianFenFen-2.0.7-macOS-AppleSilicon.dmg",
-      "sizeBytes": 5564072,
-      "githubUrl": "https://github.com/BiscuitCoder/zhaopianfenfen/releases/download/desktop-v2.0.7/ZhaoPianFenFen-2.0.7-darwin-aarch64.dmg"
+      "filename": "ZhaoPianFenFen-2.0.8-macOS-AppleSilicon.dmg",
+      "sitePath": "/downloads/ZhaoPianFenFen-2.0.8-macOS-AppleSilicon.dmg",
+      "sizeBytes": 5568672,
+      "githubUrl": "https://github.com/BiscuitCoder/zhaopianfenfen/releases/download/desktop-v2.0.8/ZhaoPianFenFen-2.0.8-darwin-aarch64.dmg"
     },
     {
       "id": "macos-x64",
       "label": "macOS (Intel)",
       "arch": "x86_64",
       "requirement": "macOS 11.0 及以上",
-      "filename": "ZhaoPianFenFen-2.0.7-macOS-Intel.dmg",
-      "sitePath": "/downloads/ZhaoPianFenFen-2.0.7-macOS-Intel.dmg",
-      "sizeBytes": 5886872,
-      "githubUrl": "https://github.com/BiscuitCoder/zhaopianfenfen/releases/download/desktop-v2.0.7/ZhaoPianFenFen-2.0.7-darwin-x64.dmg"
+      "filename": "ZhaoPianFenFen-2.0.8-macOS-Intel.dmg",
+      "sitePath": "/downloads/ZhaoPianFenFen-2.0.8-macOS-Intel.dmg",
+      "sizeBytes": 5893154,
+      "githubUrl": "https://github.com/BiscuitCoder/zhaopianfenfen/releases/download/desktop-v2.0.8/ZhaoPianFenFen-2.0.8-darwin-x64.dmg"
     },
     {
       "id": "windows-x64",
       "label": "Windows (64-bit)",
       "arch": "x64 安装包 (.exe)",
       "requirement": "Windows 10 / 11",
-      "filename": "ZhaoPianFenFen-2.0.7-Windows-x64-Setup.exe",
-      "sitePath": "/downloads/ZhaoPianFenFen-2.0.7-Windows-x64-Setup.exe",
-      "sizeBytes": 3945701,
-      "githubUrl": "https://github.com/BiscuitCoder/zhaopianfenfen/releases/download/desktop-v2.0.7/ZhaoPianFenFen-2.0.7-windows-x64-setup.exe"
+      "filename": "ZhaoPianFenFen-2.0.8-Windows-x64-Setup.exe",
+      "sitePath": "/downloads/ZhaoPianFenFen-2.0.8-Windows-x64-Setup.exe",
+      "sizeBytes": 3950203,
+      "githubUrl": "https://github.com/BiscuitCoder/zhaopianfenfen/releases/download/desktop-v2.0.8/ZhaoPianFenFen-2.0.8-windows-x64-setup.exe"
     }
   ],
   "changelog": [
