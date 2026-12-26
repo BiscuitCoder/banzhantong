@@ -1,19 +1,19 @@
 {
-  "version": "2.0.8",
-  "notes": "新增按格式筛选、可拖动侧栏和轻量模式。导出时可直接命名，打开归档就能看到成员文件夹。",
-  "pub_date": "2026-12-24T13:33:28.555Z",
+  "version": "2.0.9",
+  "notes": "升级为通用「标签管理」并全面焕新桌面端界面，新增批量重命名、批量改格式与压缩及应用自检修复功能。",
+  "pub_date": "2026-12-26T12:26:22.118Z",
   "platforms": {
     "darwin-aarch64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSQ1RTUlhZS2k4dDRpajNGVUc0TkNyc1BtbnVGelo1bm5UMnBiM0N1UisvNU1WOXVJUnNBd3VKVm5XUTYzTDFZcFlXb2Q5TXFDRlRRVE1vbzZVY0J1V0JJcExqcTFodndVPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MTE4ODAwCWZpbGU6Wmhhb1BpYW5GZW5GZW4tMi4wLjgtZGFyd2luLWFhcmNoNjQuYXBwLnRhci5negl2ZXJzaW9uOjIuMC44Ck5KeWF0QWlZTTRmaWx1bVlueGlnZ2J0UGFpY2lwbDA3MXU2bDgyMU1lZVpFVmcwOWhjS1A3dDVjblZKNVZaUXFvcGthNkdxL0VPc0p1TGM1RUc3U0JnPT0K",
-      "url": "https://f.kkobj.xyz/updates/ZhaoPianFenFen-2.0.8-darwin-aarch64.app.tar.gz"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSQ1RTUlhZS2k4dDdTbERkeFVwbEdHNGVSNGdIRFh6cVpsQlRWT0lYK2RWUUVFSFZVa29HVUJndFd2NFRieGxJVGNDdTkwK1ZzZVpjMWpBbS9tMFE1NlBqQjh0L0t4U1F3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4Mjg3NTk2CWZpbGU6Wmhhb1BpYW5GZW5GZW4tMi4wLjktZGFyd2luLWFhcmNoNjQuYXBwLnRhci5negl2ZXJzaW9uOjIuMC45ClNYZkhmNGxWNjB3U1VJM0lVMjhhbGoxNzhMOHBndkJZVG1XbzE3Q1FzY2djMWVwa1VleHpucmRkNnZLMUNHZnQzVHZXQThudDlYUDAwM2dwbWh1b0NRPT0K",
+      "url": "https://f.kkobj.xyz/updates/ZhaoPianFenFen-2.0.9-darwin-aarch64.app.tar.gz"
     },
     "darwin-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSQ1RTUlhZS2k4dDF4dzg0UzVERWgzNm80enRuQVZzU1cxclJ4RlIyR294clF6RTBXNVkrMUd5azI0MVRuTFE2WEZObkFjSmtkM2VKTWM2ZTRTZFBIM1J3UHcxWW1QVndRPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MTE4ODUzCWZpbGU6Wmhhb1BpYW5GZW5GZW4tMi4wLjgtZGFyd2luLXg2NC5hcHAudGFyLmd6CXZlcnNpb246Mi4wLjgKNXhkMUphdWYvUURXOVNRWHdHOXpPV2E2NHliVHRmb1N0cFJMb1VzdHRpdkVDaFY2YitSc01wdXBZM2ZPQ2lZckQxQ2JTSHlUU2d0UVkvK1lsbUZKQmc9PQo=",
-      "url": "https://f.kkobj.xyz/updates/ZhaoPianFenFen-2.0.8-darwin-x64.app.tar.gz"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSQ1RTUlhZS2k4dC8xY2Z2NS9sT1EwRkFacHZ4cll0OEZkWVp5eHhvMVFqNkZxN2pobWtEUks2cUFUUzdER09PdFlMbGY5bkk0VkNRUm82WU5KK2tXSnBWbUlmUlM1d1FFPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4Mjg3NjcwCWZpbGU6Wmhhb1BpYW5GZW5GZW4tMi4wLjktZGFyd2luLXg2NC5hcHAudGFyLmd6CXZlcnNpb246Mi4wLjkKN0RPSmp4cXRmZTc3UHJ6MnQ2YnB1OWxQelI0bTRPS1c5d2ptTVE0MXRiUWNwUmZTaWVnbzZtS2g4eHUrZ2w4b3JrencrUU9EREc3ZnNJNHpzdHNEQWc9PQo=",
+      "url": "https://f.kkobj.xyz/updates/ZhaoPianFenFen-2.0.9-darwin-x64.app.tar.gz"
     },
     "windows-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSQ1RTUlhZS2k4dHhNZHF1S1FNeG5mR0NjM0lLR1dlVDVsVk40bzFpbDZOOTNCeXBXOFgxS2FERzRWVmRMN0Q1SGNBV3J6OCtPbldlOElONnNaZ2wvTTlQWlF5cFo1MVE0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MTE5MDk4CWZpbGU654Wn54mH5YiG5YiGXzIuMC44X3g2NC1zZXR1cC5leGUJdmVyc2lvbjoyLjAuOAp0cWh6bVZuSW1TVUdRb3Z6cXJzWWQvMEE3K3FwTVpDRlRVV21ZdjM4K2lKZ0tmWlhYQnBLVmV4QkMxU1YvWHVLaXU1Tm91ZE9vN2R4a0lHY0x1OXlDZz09Cg==",
-      "url": "https://f.kkobj.xyz/updates/ZhaoPianFenFen-2.0.8-windows-x64-setup.exe"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSQ1RTUlhZS2k4dHp4TWlXckpRa0hGaHlXV2R5bnlqUXgyZDczZFpzaHNTR0pMS3kzSWhBN2kxcmppY0t3SUozZ0J3MHoxSTduVWt1dW9IMWJKSkRLVG8xS290ODJ4NlFVPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4Mjg3NzkxCWZpbGU654Wn54mH5YiG5YiGXzIuMC45X3g2NC1zZXR1cC5leGUJdmVyc2lvbjoyLjAuOQpRSWZHSWVWYXpFbjJaS0J2dVdoc0x6dEYydEFMZ1J1Z3AwWnZZNDJWcXpESnBYWHRKTDV3aWlLM2o5d2RMYjE0Y2p5V3ovV2hUNXp6NERrbU83Uk5BUT09Cg==",
+      "url": "https://f.kkobj.xyz/updates/ZhaoPianFenFen-2.0.9-windows-x64-setup.exe"
     }
   }
 }
