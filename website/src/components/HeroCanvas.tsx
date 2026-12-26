@@ -48,7 +48,7 @@ export function HeroCanvas() {
         >
           <img
             src="/desktop-preview.png"
-            alt="照片分分桌面端主界面截图：活动照片整理与按姓名快速标注归档"
+            alt="照片分分桌面端主界面截图：活动照片、商品分类与多场景标签快速整理归档"
             width={1280}
             height={840}
             className="desktop-screenshot-img"
@@ -89,7 +89,7 @@ export function HeroCanvas() {
       </svg>
 
       {/* Floating exported folder directory card */}
-      <div className="export-preview-wrap" aria-label="按活动和姓名归档示例">
+      <div className="export-preview-wrap" aria-label="按相册和标签归档示例">
         <div className="export-float-card">
           <div className="export-float-head">
             <span className="export-folder-root-icon">
@@ -103,7 +103,7 @@ export function HeroCanvas() {
               <span><FolderIcon />2026 春季运动会</span>
               <ul>
                 <li>
-                  <span><FolderIcon size={14} />陈*轩</span>
+                  <span><FolderIcon size={14} />接力赛</span>
                   <ul className="archive-photos">
                     {['0321', '0327', '0345'].map(id => (
                       <li key={id}>
@@ -112,18 +112,18 @@ export function HeroCanvas() {
                     ))}
                   </ul>
                 </li>
-                {['林*雨', '周*琪'].map(name => (
+                {['林*雨', '陈*轩'].map(name => (
                   <li key={name}><span><FolderIcon size={14} />{name}</span></li>
                 ))}
               </ul>
             </li>
-            {['樱花季春游', '公司团建'].map(album => (
+            {['新款商品分类', '摄影素材归档'].map(album => (
               <li key={album}><span><FolderIcon />{album}</span></li>
             ))}
           </ul>
 
           <div className="export-float-foot">
-            合照会放进每位已标记成员的文件夹
+            多标签照片自动归入对应文件夹
           </div>
         </div>
       </div>

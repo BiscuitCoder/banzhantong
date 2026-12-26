@@ -43,3 +43,15 @@ gh workflow run desktop.yml -f action=sign-and-sync -f tag=desktop-v<version>
 - **CI secret**: GitHub Actions Secret `TAURI_SIGNING_PRIVATE_KEY` (used by `build-windows` and as fallback in `sign-and-sync`).
 - **Public key ID** configured in `src-tauri/tauri.conf.json`: `B7BCA86057244D42`.
 - Never commit private keys to git or store them inside IDE chat/scratch folders.
+
+## Preview & Banner Maintenance
+
+Whenever desktop UI layout, navigation copy, or key product positioning changes, regenerate **both** the website screenshot and the composite GitHub README banner by running:
+
+```bash
+npm run desktop:ui && node scripts/generate-previews.mjs
+```
+
+- `website/public/desktop-preview.png` — standalone 2× Retina desktop app preview captured from `desktop/dist` with generic multi-scene demo data (`标签管理`, `商品分类`, `活动照片`, `摄影素材`, `设备巡检`).
+- `docs/github-banner.png` — composite GitHub README banner captured from the built website hero (`.hero-visual`), which **must** include the desktop window frame, the curved red connector arrow, **and** the floating exported archive folder tree together (never just the raw app screenshot alone).
+- Reusable sample photo thumbnails live in `scripts/preview-assets/`.

@@ -1,13 +1,14 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import Home from '../app/page';
+import { AlbumView as Home } from '../app/page';
 import { FeedbackDialog } from '../app/feedback-dialog';
 import { LoadingState } from '../app/components/LoadingState';
-import { api, Icon } from '../app/shared';
+import { api } from '../app/shared';
 import { useWorkspace } from '../app/workspace';
 import { Sidebar } from './components/Sidebar';
 import { AnnouncementBar } from './components/AnnouncementBar';
 import { UpdatePromptModal } from './components/UpdatePromptModal';
+import { HealthRepairModal } from './components/HealthRepairModal';
 import {
   dismissAnnouncement,
   fetchActiveAnnouncement,
@@ -18,6 +19,8 @@ import { checkAppUpdate, type AppUpdate } from './updater';
 const ClassesPage = lazy(() => import('./pages/ClassesPage'));
 const Exports = lazy(() => import('../app/exports/page'));
 const ToolsHubPage = lazy(() => import('./pages/ToolsHubPage'));
+const BatchRenamePage = lazy(() => import('./pages/BatchRenamePage'));
+const BatchConvertPage = lazy(() => import('./pages/BatchConvertPage'));
 const Tools = lazy(() => import('../app/tools/page'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
 const AlbumEditorModal = lazy(() => import('./components/AlbumEditorModal'));
@@ -45,6 +48,7 @@ export function Shell() {
   const [pendingUpdate, setPendingUpdate] = useState<AppUpdate | null>(null);
   const hasUpdate = Boolean(availableUpdate);
   const [announcement, setAnnouncement] = useState<AnnouncementItem | null>(null);
+  const [healthOpen, setHealthOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -58,13 +62,17 @@ export function Shell() {
   const editor = ['/import', '/members'].includes(location.pathname);
   const background = location.state?.background;
   const page = background ?? location;
-  const readsPhotos = page.pathname === '/' || page.pathname === '/watermark';
+  const readsPhotos =
+    page.pathname === '/' ||
+    page.pathname === '/watermark' ||
+    page.pathname === '/rename' ||
+    page.pathname === '/convert';
 
   // Unedited files only exist in the temporary listing populated by the scan.
   const [scannedAlbum, setScannedAlbum] = useState('');
   const scanning = readsPhotos && albumId !== '' && scannedAlbum !== albumId;
+  const initialScan = scanning && scannedAlbum === '';
   useEffect(() => {
-    setScannedAlbum('');
     if (!albumId || !readsPhotos) return;
     let cancelled = false;
     api<{ failures: { error: string }[]; changed?: boolean } | null>(
@@ -160,6 +168,10 @@ export function Shell() {
     return () => window.removeEventListener('keydown', handleShortcut);
   }, [back, canGoBack]);
 
+  const activeLocation = editor ? (background ?? '/') : location;
+  const viewKey = typeof activeLocation === 'string'
+    ? activeLocation.split('?')[0]
+    : activeLocation.pathname;
   const fallback = <LoadingState variant="page" />;
 
   return (
@@ -170,6 +182,8 @@ export function Shell() {
         albumId={albumId}
         collapsed={collapsed}
         hasUpdate={hasUpdate}
+        canGoBack={canGoBack}
+        onBack={back}
         onCollapseChange={setCollapsed}
       />
       <main>
@@ -182,45 +196,47 @@ export function Shell() {
             }}
           />
         )}
-        {canGoBack && (
-          <header className="topbar">
-            <button
-              className="text-button back"
-              title="返回（⌘[）"
-              onClick={back}
-            >
-              <Icon name="back" size={16} />
-              <span>返回</span>
-            </button>
-          </header>
+        {error && (
+          <FeedbackDialog
+            title="操作失败"
+            message={error}
+            action="自检与修复"
+            onClose={(accepted) => {
+              setError('');
+              if (accepted) setHealthOpen(true);
+            }}
+          />
         )}
-        {error && <FeedbackDialog title="操作失败" message={error} onClose={() => setError('')} />}
-        {scanning && <LoadingState variant="grid" label="正在扫描相册文件…" />}
-        {!loading && !scanning && (
-          <Suspense fallback={fallback}>
-            <Routes location={editor ? (background ?? '/') : location}>
-              <Route path="/" element={<Home key={page.search} />} />
-              <Route path="/classes" element={<ClassesPage />} />
-              <Route path="/exports" element={<Exports />} />
-              <Route path="/tools" element={<ToolsHubPage />} />
-              <Route path="/watermark" element={<Tools />} />
-              <Route
-                path="/settings"
-                element={
-                  <SettingsPage
-                    mode={mode}
-                    autoReason={hardware ? reason : undefined}
-                    onModeChange={(next) => {
-                      setMode(next);
-                      localStorage.setItem(modeKey, next);
-                    }}
-                    availableUpdate={availableUpdate}
-                    onUpdateChange={setAvailableUpdate}
-                  />
-                }
-              />
-            </Routes>
-          </Suspense>
+        {initialScan && <LoadingState variant="grid" label="正在扫描相册文件…" />}
+        {!loading && !initialScan && (
+          <div key={viewKey} className={'view-stage' + (scanning ? ' is-scanning' : '')}>
+            <Suspense fallback={fallback}>
+              <Routes location={activeLocation}>
+                <Route path="/" element={<Home ready={!scanning} />} />
+                <Route path="/classes" element={<ClassesPage />} />
+                <Route path="/exports" element={<Exports />} />
+                <Route path="/tools" element={<ToolsHubPage />} />
+                <Route path="/rename" element={<BatchRenamePage />} />
+                <Route path="/convert" element={<BatchConvertPage />} />
+                <Route path="/watermark" element={<Tools />} />
+                <Route
+                  path="/settings"
+                  element={
+                    <SettingsPage
+                      mode={mode}
+                      autoReason={hardware ? reason : undefined}
+                      onModeChange={(next) => {
+                        setMode(next);
+                        localStorage.setItem(modeKey, next);
+                      }}
+                      availableUpdate={availableUpdate}
+                      onUpdateChange={setAvailableUpdate}
+                    />
+                  }
+                />
+              </Routes>
+            </Suspense>
+          </div>
         )}
         {!loading && editor && (location.pathname === '/import' || stats) && (
           <Suspense fallback={null}>
@@ -230,6 +246,13 @@ export function Shell() {
       </main>
       {pendingUpdate && (
         <UpdatePromptModal update={pendingUpdate} onDismiss={() => setPendingUpdate(null)} />
+      )}
+      {healthOpen && (
+        <HealthRepairModal
+          validAlbumIds={albums.map((a) => a.id)}
+          onRepaired={loadCatalog}
+          onDismiss={() => setHealthOpen(false)}
+        />
       )}
     </div>
   );

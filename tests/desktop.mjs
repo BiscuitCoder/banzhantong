@@ -83,6 +83,28 @@ try {
             emptyPhotos: 0,
           };
         if (url === 'reset/prepare') return 'test';
+        if (url === 'health/check') {
+          if (window.__healthRepaired) {
+            return {
+              healthy: true,
+              items: [
+                { id: 'database', title: '数据库完整性与关联记录', status: 'ok', count: 0, detail: 'SQLite 索引和关联关系均正常。', samples: [], repairable: false },
+                { id: 'thumbCache', title: '缩略图与临时缓存', status: 'ok', count: 0, detail: '未发现损坏、残留或孤立缓存文件。', samples: [], repairable: false },
+              ],
+            };
+          }
+          return {
+            healthy: false,
+            items: [
+              { id: 'database', title: '数据库完整性与关联记录', status: 'ok', count: 0, detail: 'SQLite 索引和关联关系均正常。', samples: [], repairable: false },
+              { id: 'thumbCache', title: '缩略图与临时缓存', status: 'warn', count: 2, detail: '存在 0 字节缩略图或孤立缓存', sizeLabel: '0.1 MB', samples: ['broken.tmp', 'zero.jpg'], repairable: true },
+            ],
+          };
+        }
+        if (url === 'health/repair') {
+          window.__healthRepaired = true;
+          return { repaired: { thumbCache: 2 }, totalFixed: 2, backupPath: '/tmp/album.sqlite.bak' };
+        }
         if (url === 'external/open') return null;
         return null;
       },
@@ -92,7 +114,7 @@ try {
   await page.waitForSelector('.photo-card', { timeout: 5000 });
   assert.match(await page.locator('.filter-tabs button.active').innerText(), /全部照片/);
   assert.equal(await page.locator('.photo-card').count(), 16, '首次进入全部照片应包含扫描到的未标注文件');
-  assert.equal(await page.locator('.topbar .back').count(), 0, '无历史记录时不应显示返回按钮');
+  assert.equal(await page.locator('.sidebar .back').count(), 0, '无历史记录时不应显示返回按钮');
   async function checkDismiss(trigger, title, field = 'input:not([type=checkbox])') {
     const dialog = page.getByRole('dialog', { name: title, exact: true });
     for (const label of ['关闭', '取消']) {
@@ -117,11 +139,11 @@ try {
   }
   await checkDismiss(page.getByText('管理相册', { exact: true }), '管理相册');
   await checkDismiss(page.locator('.sidebar-new-album'), '新建相册');
-  await page.getByRole('link', { name: '人员管理' }).click();
-  await checkDismiss(page.getByRole('button', { name: '新建分组' }), '新建分组');
-  await checkDismiss(page.getByRole('button', { name: '编辑分组' }), '编辑分组');
-  await checkDismiss(page.getByRole('button', { name: '编辑 陈晨' }), '编辑成员');
-  await checkDismiss(page.getByRole('button', { name: '添加成员', exact: true }), '添加成员', 'textarea');
+  await page.getByRole('link', { name: '标签管理' }).click();
+  await checkDismiss(page.getByRole('button', { name: '新建标签组' }), '新建标签组');
+  await checkDismiss(page.getByRole('button', { name: '编辑标签组' }), '编辑标签组');
+  await checkDismiss(page.getByRole('button', { name: '编辑 陈晨' }), '编辑标签');
+  await checkDismiss(page.getByRole('button', { name: '添加标签', exact: true }), '添加标签', 'textarea');
   assert.deepEqual(errors, []);
   await page.goto('http://desktop.test/');
   await page.waitForSelector('.photo-card', { timeout: 5000 });
@@ -129,7 +151,8 @@ try {
   const resizer = page.getByRole('separator', { name: '调整侧栏宽度' });
   assert.equal(await page.locator('.sidebar').getByText('全部分组').count(), 0);
   await resizer.hover();
-  assert.match(await resizer.evaluate(el => getComputedStyle(el).boxShadow), /rgb\(188, 194, 202\)/);
+  assert.equal(await resizer.evaluate(el => getComputedStyle(el, '::after').opacity), '1');
+  assert.match(await resizer.evaluate(el => getComputedStyle(el, '::after').backgroundImage), /linear-gradient/);
   await page.mouse.down();
   for (const [x, expected] of [[300, 300], [450, 400], [90, 64], [132, 64], [160, 192], [232, 232]]) {
     await page.mouse.move(x, 280);
@@ -154,7 +177,7 @@ try {
   assert.deepEqual(await page.getByRole('option').allTextContents(), ['全部格式', 'JPEG', 'JPG', 'PDF', 'ZIP']);
   await page.getByRole('option', { name: 'PDF' }).click();
   assert.deepEqual(await page.locator('.photo-filename').allTextContents(), ['活动方案.pdf']);
-  assert.equal(await page.locator('.toolbar-right').innerText(), '1 个文件（方向键选择照片 · Enter 打开成员名单）');
+  assert.equal(await page.locator('.toolbar-right').innerText(), '1 个文件（方向键选择照片 · Enter 打开标签列表）');
   assert.equal((await format.boundingBox()).height, 28);
   assert(await format.evaluate(el => el === el.parentElement.firstElementChild));
   await format.click();
@@ -168,7 +191,7 @@ try {
   await page.keyboard.press('ArrowRight');
   assert(await page.locator('.photo-card .picker-trigger').nth(1).evaluate(el => el === document.activeElement));
   await page.keyboard.press('Enter');
-  await page.getByRole('combobox', { name: '搜索成员姓名' }).waitFor({ timeout: 2000 });
+  await page.getByRole('combobox', { name: '搜索标签' }).waitFor({ timeout: 2000 });
   await page.keyboard.press('Escape');
   await page.locator('.album-link', { hasText: '秋季出游' }).click();
   await page.waitForFunction(() => localStorage.getItem('zpf:lastAlbumId') === 'autumn');
@@ -218,7 +241,7 @@ try {
     assert(metrics.width >= 220 && metrics.overflow <= 1 && !metrics.clipped);
   }
   assert(cols.at(-1) > cols[0]);
-  const trigger = page.locator('.photo-card .picker-trigger').filter({ hasText: '添加成员' }).first();
+  const trigger = page.locator('.photo-card .picker-trigger').filter({ hasText: '添加标签' }).first();
   assert.equal(await page.getByRole('button', { name: '无人', exact: true }).count(), 0);
   assert(await trigger.evaluate((button) => {
     const arrow = button.querySelector('svg:last-child').getBoundingClientRect();
@@ -283,15 +306,15 @@ try {
     ['0-0', true], ['0-2', true], ['0-2', false], ['0-0', false], ['0-1', true], ['0-1', false],
   ]);
   await page.keyboard.press('Escape');
-  await page.getByText('人员管理', { exact: true }).click();
-  await page.locator('.topbar .back').waitFor({ timeout: 3000 });
+  await page.getByText('标签管理', { exact: true }).click();
+  await page.locator('.sidebar .back').waitFor({ timeout: 3000 });
   await page.setViewportSize({ width: 520, height: 800 });
-  const classList = page.getByRole('navigation', { name: '分组列表' });
+  const classList = page.getByRole('navigation', { name: '标签组列表' });
   await classList.getByText('小二班').click({ timeout: 3000 });
   await page.getByRole('heading', { name: '小二班' }).waitFor({ timeout: 3000 });
   assert(await classList.locator('[aria-current="true"] .class-nav-count').isVisible());
-  await page.getByRole('button', { name: '编辑分组' }).click();
-  const edit = page.getByRole('dialog', { name: '编辑分组' });
+  await page.getByRole('button', { name: '编辑标签组' }).click();
+  const edit = page.getByRole('dialog', { name: '编辑标签组' });
   const groupName = edit.getByRole('textbox');
   assert(await groupName.evaluate(el => el === document.activeElement));
   await groupName.fill('临时修改');
@@ -302,16 +325,16 @@ try {
   assert(await page.getByRole('heading', { name: '小二班' }).isVisible());
   await page.getByRole('button', { name: /关联相册/ }).click();
   assert(await page.locator('.related-album-row').first().isVisible());
-  await page.getByRole('button', { name: /成员名单/ }).click();
+  await page.getByRole('button', { name: /标签列表/ }).click();
   assert.deepEqual(await page.locator('.kid-name').allTextContents(), ['陈晨', '李明', '小雨']);
   await page.getByRole('button', { name: '编辑 陈晨' }).click();
-  assert.equal(await page.getByLabel('显示名', { exact: true }).inputValue(), '陈晨');
+  assert.equal(await page.getByLabel('标签名', { exact: true }).inputValue(), '陈晨');
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: '删除 陈晨' }).click();
   assert.match(await page.getByRole('alertdialog').innerText(), /陈晨/);
   await page.getByRole('alertdialog').getByText('取消').click();
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.getByText('添加成员', { exact: true }).click();
+  await page.getByText('添加标签', { exact: true }).click();
   assert.equal(await page.locator('textarea').evaluate(el => getComputedStyle(el).webkitUserSelect || getComputedStyle(el).userSelect), 'text');
   await page.locator('textarea').fill('甲 乙,丙；丁\n戊、己\t庚|辛，小雨');
   assert.equal(await page.locator('.names input').count(), 9);
@@ -349,6 +372,33 @@ try {
   assert.equal(await shell.getAttribute('data-light'), 'true');
   await modes.getByText('自动').click();
   await page.getByText('已自动开启轻量模式（Intel Mac）').waitFor();
+  await page.getByRole('button', { name: '开始自检' }).click();
+  const healthDialog = page.getByRole('dialog', { name: '应用自检与修复' });
+  await healthDialog.getByText('2 项 · 0.1 MB').waitFor({ timeout: 3000 });
+  await healthDialog.getByRole('button', { name: '一键修复所选项（1）' }).click();
+  await healthDialog.getByText('已安全修复 2 项问题（外部原图未删除，数据库已自动备份）。').waitFor({ timeout: 3000 });
+  await healthDialog.getByText('状态健康').waitFor({ timeout: 3000 });
+  await healthDialog.getByRole('button', { name: '关闭', exact: true }).first().click();
+  await healthDialog.waitFor({ state: 'detached', timeout: 2000 });
+  await page.getByRole('link', { name: '常用工具' }).click();
+  await page.getByRole('link', { name: /批量重命名/ }).waitFor({ timeout: 3000 });
+  await page.getByRole('link', { name: /批量改格式与压缩/ }).waitFor({ timeout: 3000 });
+  await page.getByRole('link', { name: /豆包水印去除/ }).waitFor({ timeout: 3000 });
+  await page.getByRole('link', { name: /批量重命名/ }).click();
+  await page.getByRole('heading', { name: '批量重命名' }).waitFor({ timeout: 3000 });
+  await page.getByLabel('重命名预览').getByText('春季运动会_001.jpg').waitFor({ timeout: 3000 });
+  assert.equal(await page.getByText('起始编号', { exact: true }).count(), 1);
+  assert.equal(await page.getByText('日期格式', { exact: true }).count(), 0);
+  await page.getByLabel('命名模板').fill('{相册}_{日期}');
+  assert.equal(await page.getByText('起始编号', { exact: true }).count(), 0);
+  assert.equal(await page.getByText('日期格式', { exact: true }).count(), 1);
+  await page.getByRole('link', { name: '常用工具' }).click();
+  await page.getByRole('link', { name: /批量改格式与压缩/ }).click();
+  await page.getByRole('heading', { name: '批量改格式与压缩' }).waitFor({ timeout: 3000 });
+  await page.getByRole('button', { name: 'WEBP' }).click();
+  await page.getByText('无损 WebP 编码').waitFor({ timeout: 3000 });
+  await page.getByRole('link', { name: '系统设置' }).click();
+  await page.locator('.version-badge').waitFor({ timeout: 3000 });
   assert.match(await page.locator('.version-badge').innerText(), /^v\d+\.\d+\.\d+/);
   assert(await page.getByRole('button', { name: /f\.kkobj\.xyz/ }).isVisible());
   assert(await page.getByRole('button', { name: /GitHub 开源仓库/ }).isVisible());

@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import type { Stats } from '@/lib/types';
-import { desktop } from '../shared';
+import { desktop, Icon } from '../shared';
 
 export function AlbumStats({
   albumId,
@@ -28,17 +28,17 @@ export function AlbumStats({
     <section className="statistics" aria-label="当前相册统计">
       <div className="stats-heading">
         <div className="stat-main">
-          <span>成员总数</span>
+          <span>标签总数</span>
           <strong>
             {stats?.totalChildren ?? '—'}
-            <small>人</small>
+            <small>个</small>
           </strong>
         </div>
         <div className="stat-main coverage">
-          <span>已标注成员</span>
+          <span>已使用标签</span>
           <strong>
             {stats?.coveredChildren ?? '—'}
-            <small>/ {stats?.totalChildren ?? '—'} 人</small>
+            <small>/ {stats?.totalChildren ?? '—'} 个</small>
           </strong>
         </div>
         {desktop && stats && (
@@ -57,21 +57,11 @@ export function AlbumStats({
         )}
         <div className="stats-description">
           <span>当前相册 · 不含垃圾箱</span>
-          <p>点击姓名查看照片，数字随标注更新。</p>
+          <p>点击标签查看照片，数字随标注更新。</p>
         </div>
         <div className="stats-actions">
-          {collapsible && !childFilter && (
-            <button
-              type="button"
-              className="quiet-button stats-toggle"
-              aria-expanded={showAll}
-              onClick={() => setExpanded((value) => !value)}
-            >
-              {showAll ? '收起名单' : `展开全部 ${stats!.children.length} 人`}
-            </button>
-          )}
           <Link className="text-button" href={(desktop ? '/members?album=' : '/roster?album=') + albumId}>
-            {desktop ? '管理相册' : '管理名单'}
+            {desktop ? '管理相册' : '管理标签'}
           </Link>
         </div>
       </div>
@@ -93,8 +83,19 @@ export function AlbumStats({
           </button>
         ))}
       </div>
+      {collapsible && !childFilter && (
+        <button
+          type="button"
+          className={`stats-expand-bar ${showAll ? 'is-expanded' : ''}`}
+          aria-expanded={showAll}
+          onClick={() => setExpanded((value) => !value)}
+        >
+          <span>{showAll ? '收起标签' : `显示全部 ${stats!.children.length} 个`}</span>
+          <Icon name="down" size={14} />
+        </button>
+      )}
       {stats && stats.totalChildren === 0 && (
-        <p className="muted">还没有启用的成员，请先添加名单。</p>
+        <p className="muted">还没有启用的标签，请先添加标签。</p>
       )}
     </section>
   );

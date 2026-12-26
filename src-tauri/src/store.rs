@@ -153,8 +153,8 @@ impl Library {
         Ok(Value::Null)
     }
     fn save_album(&mut self, existing: Option<&str>, b: &Value) -> Result<Value> {
-        let ids = b["ids"].as_array().context("请选择成员")?;
-        ensure!(!ids.is_empty(), "至少选择一名成员");
+        let ids = b["ids"].as_array().context("请选择标签")?;
+        ensure!(!ids.is_empty(), "至少选择一个标签");
         let name = field(b, "name")?;
         let tx = self.db.transaction()?;
         let id: String = if let Some(id) = existing {
@@ -189,7 +189,7 @@ impl Library {
             )?
         };
         for kid in ids {
-            let kid = kid.as_str().context("名单格式错误")?;
+            let kid = kid.as_str().context("标签格式错误")?;
             if tx
                 .prepare("SELECT 1 FROM members WHERE album=? AND child=?")?
                 .exists([&id, kid])?
@@ -205,7 +205,7 @@ impl Library {
                     [&id, kid],
                 )
                 .context("相册内存在同组同名，请先修改显示名")?;
-            ensure!(n == 1, "分组名单已变化，请刷新");
+            ensure!(n == 1, "标签组列表已变化，请刷新");
         }
         tx.commit()?;
         Ok(json!({"albumId":id}))
@@ -223,14 +223,14 @@ impl Library {
                         [field(b, "name")?],
                         |r| r.get::<_, String>(0)
                     )
-                    .context("分组名称已存在")?))
+                    .context("标签组名称已存在")?))
             }
             ("PATCH", ["classes", id]) => {
                 db.execute(
                     "UPDATE classes SET name=? WHERE id=?",
                     [field(b, "name")?, id],
                 )
-                .context("分组名称已存在")?;
+                .context("标签组名称已存在")?;
             }
             ("DELETE", ["classes", id]) => {
                 db.execute("DELETE FROM classes WHERE id=?", [id])?;
@@ -320,6 +320,14 @@ impl Library {
                 db.execute("DELETE FROM exports WHERE id=?", [id])?;
             }
             ("POST", ["reset", op]) => return self.reset_data(op, b),
+            ("POST", ["health", "check"]) => return self.health_check(),
+            ("POST", ["health", "repair"]) => return self.health_repair(b),
+            ("POST", ["tools", "scan-folder"]) => {
+                let path = b["path"].as_str().context("请选择文件夹")?;
+                return crate::tools::scan_folder(std::path::Path::new(path));
+            }
+            ("POST", ["tools", "rename"]) => return self.batch_rename(b),
+            ("POST", ["tools", "convert"]) => return self.batch_convert(b),
             _ => bail!("不支持此操作"),
         }
         Ok(Value::Null)

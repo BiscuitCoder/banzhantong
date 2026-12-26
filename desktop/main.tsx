@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import { HashRouter } from 'react-router-dom';
 import Workspace from '../app/workspace';
+import { AppErrorBoundary } from './components/AppErrorBoundary';
 import { Shell } from './Shell';
 import '../app/globals.css';
 import './desktop.scss';
@@ -12,9 +13,11 @@ document.addEventListener('contextmenu', (event) => {
 });
 
 createRoot(document.getElementById('root')!).render(
-  <HashRouter>
-    <Workspace>
-      <Shell />
-    </Workspace>
-  </HashRouter>,
+  <AppErrorBoundary>
+    <HashRouter>
+      <Workspace>
+        <Shell />
+      </Workspace>
+    </HashRouter>
+  </AppErrorBoundary>,
 );

@@ -15,9 +15,13 @@ import { useGridNavigation } from './hooks/useGridNavigation';
 import { useWorkspace } from './workspace';
 
 export default function Home() {
-  const { albumId, loading } = useWorkspace();
+  return <AlbumView />;
+}
+
+export function AlbumView({ ready = true }: { ready?: boolean }) {
+  const { loading } = useWorkspace();
   if (loading) return <LoadingState variant="grid" label="正在加载相册…" />;
-  return <AlbumPage key={albumId} />;
+  return <AlbumPage ready={ready} />;
 }
 
 function ThumbnailProgress({ grid, photos, visibleCount }: {
@@ -67,7 +71,7 @@ function ThumbnailProgress({ grid, photos, visibleCount }: {
   );
 }
 
-function AlbumPage() {
+function AlbumPage({ ready = true }: { ready?: boolean }) {
   const { album, albumId, children, stats, loadCatalog, refreshStats } = useWorkspace();
   const [data, setData] = useState<PhotoList>({ photos: [], total: 0 });
   const [format, setFormat] = useState('');
@@ -93,6 +97,15 @@ function AlbumPage() {
   const [toast, setToast] = useState<{ title: string; path?: string } | null>(null);
   const [opening, setOpening] = useState(false);
   const [visibleCount, setVisibleCount] = useState(48);
+  const [prevAlbumId, setPrevAlbumId] = useState(albumId);
+  if (prevAlbumId !== albumId) {
+    setPrevAlbumId(albumId);
+    setFilter('all');
+    setChildFilter('');
+    setFormat('');
+    setSelectedChild('');
+    setVisibleCount(48);
+  }
   const [, startTransition] = useTransition();
   const grid = useRef<HTMLDivElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
@@ -102,6 +115,10 @@ function AlbumPage() {
   useEffect(() => {
     setVisibleCount(48);
   }, [albumId, filter, childFilter, format, reloadTick]);
+
+  useEffect(() => {
+    if (desktop) document.querySelector('main')?.scrollTo({ top: 0 });
+  }, [albumId]);
 
   const totalLoaded = photos.length;
   useEffect(() => {
@@ -157,7 +174,7 @@ function AlbumPage() {
 
   const querySequence = useRef(0);
   const refresh = useCallback(async () => {
-    if (!albumId) return;
+    if (!albumId || !ready) return;
     const sequence = ++querySequence.current;
     try {
       const photos = await api<PhotoList>(`albums/${albumId}/photos?filter=${filter}&child=${childFilter}`);
@@ -169,14 +186,14 @@ function AlbumPage() {
     } finally {
       if (sequence === querySequence.current) setLoading(false);
     }
-  }, [albumId, filter, childFilter, reloadTick]);
+  }, [albumId, ready, filter, childFilter, reloadTick]);
 
   useEffect(() => {
-    if (albumId) {
+    if (albumId && ready) {
       setLoading(true);
       void refresh();
     }
-  }, [refresh, albumId]);
+  }, [refresh, albumId, ready]);
 
   useEffect(() => {
     if (!albumId) return;
@@ -202,7 +219,7 @@ function AlbumPage() {
           setJob(j);
           if (j.status !== 'running') {
             setToast({
-              title: j.status === 'done' ? '姓名归档已生成' : '归档未全部完成',
+              title: j.status === 'done' ? '标签归档已生成' : '归档未全部完成',
               path: j.path,
             });
           }
@@ -241,7 +258,7 @@ function AlbumPage() {
       if (!result) return;
       setJob(result);
       if (result.status === 'done') {
-        setToast({ title: '姓名归档已生成', path: result.path });
+        setToast({ title: '标签归档已生成', path: result.path });
         if (desktop) {
           await api(`exports/${result.id}/open`, {}).catch((e) =>
             setError('已导出，但无法打开文件夹。' + e.message),
@@ -346,7 +363,7 @@ function AlbumPage() {
         <div>
           <p className="eyebrow">我的相册 · PHOTO COLLECTION</p>
           <h1>{album?.name || '活动剪影'}</h1>
-          <p>认出每一张笑脸，把回忆送到每位成员手中。</p>
+          <p>为每张照片打上标签，按标签快速分类归档。</p>
         </div>
         <button
           className="primary-button"
@@ -354,7 +371,7 @@ function AlbumPage() {
           onClick={() => void doExport()}
         >
           <Icon name="folder" size={17} />
-          {exporting || job?.status === 'running' ? '正在生成归档…' : desktop ? '导出相册' : '生成姓名归档'}
+          {exporting || job?.status === 'running' ? '正在生成归档…' : desktop ? '导出相册' : '生成标签归档'}
         </button>
       </section>
       {albumId && (
@@ -416,7 +433,7 @@ function AlbumPage() {
             <LoadingState variant="grid" label="正在加载照片…" />
           ) : photos.length ? (
             <>
-              <div className="photo-grid" ref={grid}>
+              <div className={`photo-grid${loading ? ' is-switching' : ''}`} ref={grid}>
                 {(desktop ? photos.slice(0, visibleCount) : photos).map((photo) => (
                   <PhotoCard
                     key={`${albumId}-${photo.id}-${reloadTick}`}
@@ -443,7 +460,7 @@ function AlbumPage() {
               description={
                 desktop && !album?.count && filter !== 'trash'
                   ? '选择照片或打开文件夹，原图保留在原位置。'
-                  : '可以换一个格式、成员或标注状态。'
+                  : '可以换一个格式、标签或标注状态。'
               }
               action={
                 desktop && filter !== 'trash' && !album?.count ? (
@@ -477,7 +494,7 @@ function AlbumPage() {
         <EmptyState
           icon="folder"
           title="从一个活动相册开始"
-          description="导入本机照片，然后为每个瞬间标记成员。"
+          description="导入本机照片，然后为每张照片添加标签。"
           action={
             <Link className="primary-button" href="/import">
               导入相册

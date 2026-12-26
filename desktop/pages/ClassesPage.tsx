@@ -35,33 +35,35 @@ export default function ClassesPage() {
     <>
       <section className="page-heading">
         <div className="actions">
-          <h1>人员管理</h1>
+          <h1>标签管理</h1>
           {!!classes.length && (
             <span className="muted-copy">
-              {classes.length} 个分组 · {classes.reduce((sum, g) => sum + g.kids.length, 0)} 人
+              {classes.length} 个标签组 · {classes.reduce((sum, g) => sum + g.kids.length, 0)} 个标签
             </span>
           )}
         </div>
-        <button
-          className="quiet-button"
-          onClick={() => {
-            setName('');
-            create(true);
-          }}
-        >
-          <Icon name="plus" size={16} />
-          新建分组
-        </button>
       </section>
       {!group && (
         <EmptyState
-          icon="people"
-          title="还没有分组"
-          description="先创建一个分组并录入成员名单。"
+          icon="tag"
+          title="还没有标签组"
+          description="先创建一个标签组并录入标签。"
+          action={
+            <button
+              className="primary-button"
+              onClick={() => {
+                setName('');
+                create(true);
+              }}
+            >
+              <Icon name="plus" size={16} />
+              新建标签组
+            </button>
+          }
         />
       )}
       {creating && (
-        <Modal title="新建分组" busy={busy} onDismiss={() => create(false)}>
+        <Modal title="新建标签组" busy={busy} onDismiss={() => create(false)}>
           <form
             className="stack"
             onSubmit={(e) => {
@@ -70,11 +72,11 @@ export default function ClassesPage() {
             }}
           >
             <label>
-              分组名称
+              标签组名称
               <input
                 {...textInputProps}
                 autoFocus
-                placeholder="例如 摄影组"
+                placeholder="例如 班级名单、设备编号、拍摄场景"
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -85,7 +87,7 @@ export default function ClassesPage() {
                 取消
               </button>
               <button className="primary-button" disabled={busy || !name.trim()}>
-                创建分组
+                创建标签组
               </button>
             </div>
           </form>
@@ -93,19 +95,32 @@ export default function ClassesPage() {
       )}
       {group && (
         <div className="class-layout">
-          <nav aria-label="分组列表">
-            {classes.map((g) => (
-              <button
-                className={'nav-button ' + (group.id === g.id ? 'current' : '')}
-                key={g.id}
-                aria-current={group.id === g.id}
-                title={g.name}
-                onClick={() => select(g.id)}
-              >
-                <span className="class-nav-name">{g.name}</span>
-                <span className="class-nav-count">{g.kids.length} 人</span>
-              </button>
-            ))}
+          <nav aria-label="标签组列表">
+            <button
+              type="button"
+              className="quiet-button class-nav-add"
+              onClick={() => {
+                setName('');
+                create(true);
+              }}
+            >
+              <Icon name="plus" size={15} />
+              <span>新建标签组</span>
+            </button>
+            <div className="class-nav-list">
+              {classes.map((g) => (
+                <button
+                  className={'nav-button ' + (group.id === g.id ? 'current' : '')}
+                  key={g.id}
+                  aria-current={group.id === g.id}
+                  title={g.name}
+                  onClick={() => select(g.id)}
+                >
+                  <span className="class-nav-name">{g.name}</span>
+                  <span className="class-nav-count">{g.kids.length} 个</span>
+                </button>
+              ))}
+            </div>
           </nav>
           <ClassDirectory key={group.id} group={group} />
         </div>
@@ -148,8 +163,8 @@ function ClassDirectory({ group }: { group: SchoolClass }) {
   async function remove(kid?: Child) {
     if (
       await ask({
-        title: kid ? '删除成员？' : '删除分组？',
-        message: '将从人员管理中移除「' + (kid?.name ?? group.name) + '」，历史相册和标注保留。',
+        title: kid ? '删除标签？' : '删除标签组？',
+        message: '将从标签管理中移除「' + (kid?.name ?? group.name) + '」，历史相册和标注保留。',
         action: '确认删除',
         danger: true,
       })
@@ -166,7 +181,7 @@ function ClassDirectory({ group }: { group: SchoolClass }) {
           <h2>{group.name}</h2>
           <button
             className="text-button"
-            aria-label="编辑分组"
+            aria-label="编辑标签组"
             onClick={() => {
               rename(group.name);
               setView('edit');
@@ -182,14 +197,14 @@ function ClassDirectory({ group }: { group: SchoolClass }) {
             新建相册
           </Link>
         ) : (
-          <button className="primary-button" onClick={() => setView('add')}>
-            <Icon name="plus" size={16} />
-            添加成员
+          <button className="quiet-button" onClick={() => setView('add')}>
+            <Icon name="tag" size={15} />
+            添加标签
           </button>
         )}
       </div>
       {view === 'edit' && (
-        <Modal title="编辑分组" busy={busy} onDismiss={() => setView('kids')}>
+        <Modal title="编辑标签组" busy={busy} onDismiss={() => setView('kids')}>
           <form
             className="stack"
             onSubmit={(e) => {
@@ -198,12 +213,12 @@ function ClassDirectory({ group }: { group: SchoolClass }) {
             }}
           >
             <label>
-              分组名称
+              标签组名称
               <input {...textInputProps} required value={name} onChange={(e) => rename(e.target.value)} />
             </label>
             <div className="actions end">
               <button type="button" className="danger" disabled={busy} onClick={() => remove()}>
-                删除分组
+                删除标签组
               </button>
               <button data-dismiss type="button" className="quiet-button" disabled={busy} onClick={() => setView('kids')}>
                 取消
@@ -216,31 +231,31 @@ function ClassDirectory({ group }: { group: SchoolClass }) {
         </Modal>
       )}
       <div className="directory-actions">
-        <div className="segmented" role="group" aria-label="分组内容">
+        <div className="segmented" role="group" aria-label="标签组内容">
           <button aria-pressed={view !== 'albums'} className={view !== 'albums' ? 'active' : ''} onClick={() => setView('kids')}>
-            成员名单 {group.kids.length}
+            标签列表 {group.kids.length}
           </button>
           <button aria-pressed={view === 'albums'} className={view === 'albums' ? 'active' : ''} onClick={() => setView('albums')}>
             关联相册 {related.length}
           </button>
         </div>
+        {view !== 'albums' && !!group.kids.length && (
+          <div className="actions directory-search">
+            {query.trim() && <span role="status">找到 {filteredKids.length} 个</span>}
+            <label className="search-field">
+              <Icon name="search" size={14} />
+              <input
+                {...textInputProps}
+                type="search"
+                aria-label="搜索标签、拼音或首字母"
+                placeholder="标签名 / 拼音 / 首字母"
+                value={query}
+                onChange={(e) => search(e.target.value)}
+              />
+            </label>
+          </div>
+        )}
       </div>
-      {view !== 'albums' && !!group.kids.length && (
-        <div className="actions directory-search">
-          <label className="search-field">
-            <Icon name="search" size={16} />
-            <input
-              {...textInputProps}
-              type="search"
-              aria-label="搜索姓名或拼音"
-              placeholder="姓名或拼音"
-              value={query}
-              onChange={(e) => search(e.target.value)}
-            />
-          </label>
-          {query.trim() && <span role="status">找到 {filteredKids.length} 人</span>}
-        </div>
-      )}
       {view === 'albums' ? (
         related.length ? (
           <div className="related-albums">
@@ -255,7 +270,7 @@ function ClassDirectory({ group }: { group: SchoolClass }) {
             ))}
           </div>
         ) : (
-          <EmptyState compact icon="folder" title="暂无关联相册" description="新建相册时会自动选中这个分组。" />
+          <EmptyState compact icon="folder" title="暂无关联相册" description="新建相册时会自动选中这个标签组。" />
         )
       ) : (
         <>
@@ -268,7 +283,7 @@ function ClassDirectory({ group }: { group: SchoolClass }) {
             />
           )}
           {editing && (
-            <Modal title="编辑成员" busy={busy} onDismiss={() => setEditing(undefined)}>
+            <Modal title="编辑标签" busy={busy} onDismiss={() => setEditing(undefined)}>
               <form
                 className="stack"
                 onSubmit={(e) => {
@@ -277,7 +292,7 @@ function ClassDirectory({ group }: { group: SchoolClass }) {
                 }}
               >
                 <label>
-                  显示名
+                  标签名
                   <input
                     {...textInputProps}
                     required
@@ -303,10 +318,10 @@ function ClassDirectory({ group }: { group: SchoolClass }) {
             </Modal>
           )}
           {!group.kids.length && (
-            <EmptyState compact icon="people" title="这个分组还没有成员" description="点击「添加成员」可批量录入名单。" />
+            <EmptyState compact icon="tag" title="这个标签组还没有标签" description="点击「添加标签」可批量录入。" />
           )}
           {!!group.kids.length && !filteredKids.length && (
-            <EmptyState compact icon="search" title="没有匹配到相关姓名" description="试试其他关键词或拼音首字母。" />
+            <EmptyState compact icon="search" title="没有匹配到相关标签" description="试试其他关键词或拼音首字母。" />
           )}
           <div className="kid-list">
             {filteredKids.map((k) => (
@@ -316,7 +331,7 @@ function ClassDirectory({ group }: { group: SchoolClass }) {
                 </strong>
                 <button
                   className="icon-button"
-                  title="编辑成员"
+                  title="编辑标签"
                   aria-label={`编辑 ${k.name}`}
                   disabled={busy}
                   onClick={() => setEditing(k)}
@@ -325,7 +340,7 @@ function ClassDirectory({ group }: { group: SchoolClass }) {
                 </button>
                 <button
                   className="icon-button delete-student"
-                  title="删除成员"
+                  title="删除标签"
                   aria-label={`删除 ${k.name}`}
                   disabled={busy}
                   onClick={() => remove(k)}
@@ -366,7 +381,7 @@ function BatchAddKidsModal({
   }, [group.kids, draft]);
 
   return (
-    <Modal title="添加成员" wide busy={busy} onDismiss={onCancel}>
+    <Modal title="添加标签" wide busy={busy} onDismiss={onCancel}>
       <form
         className="stack"
         onSubmit={(e) => {
@@ -374,13 +389,13 @@ function BatchAddKidsModal({
           onSubmit(draft);
         }}
       >
-        <small>可一次输入多个姓名，用空格、换行、逗号、分号或顿号分隔。</small>
+        <small>可一次输入多个标签，用空格、换行、逗号、分号或顿号分隔。</small>
         <textarea
           {...textInputProps}
           autoFocus
           rows={4}
-          aria-label="成员姓名"
-          placeholder="例如　陈晨，林小雨；王可可"
+          aria-label="标签名称"
+          placeholder="例如　陈晨，林小雨；A区设备，夜景模式"
           value={raw}
           onChange={(e) => {
             setRaw(e.target.value);
@@ -395,14 +410,14 @@ function BatchAddKidsModal({
         {draft.length > 0 && (
           <>
             <small>
-              识别 {draft.length} 人{conflicts.includes(true) && ' · 请修改标红的显示名或移除重复项'}
+              识别 {draft.length} 个标签{conflicts.includes(true) && ' · 请修改标红的标签名或移除重复项'}
             </small>
             <div className="names">
               {draft.map((d, i) => (
                 <div key={i}>
                   <input
                     {...textInputProps}
-                    aria-label={d.original + ' 的显示名'}
+                    aria-label={d.original + ' 的标签名'}
                     aria-invalid={conflicts[i]}
                     value={d.name}
                     onChange={(e) =>

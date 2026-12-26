@@ -11,7 +11,7 @@ export function JsonLd() {
     softwareVersion: RELEASE_META.version,
     datePublished: RELEASE_META.releasedAt,
     description:
-      '照片分分，人人有份。为学校活动、公司团建和婚礼整理照片。在本地标记人物，按姓名导出，合照每人一份。支持 macOS 和 Windows。',
+      '照片分分，各归其类。适合活动照片、商品分类、人员分组、设备巡检和摄影素材整理。在本地快速打标签，按标签导出，多标签照片自动归入每个对应目录。支持 macOS 和 Windows。',
     url: RELEASE_META.siteUrl,
     downloadUrl: `${RELEASE_META.siteUrl}/#download`,
     softwareHelp: RELEASE_META.siteUrl,

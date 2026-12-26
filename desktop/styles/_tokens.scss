@@ -2,31 +2,32 @@
 // Inspired by macOS native surface hierarchy (approximated with CSS custom properties).
 
 :root {
-  --surface-sidebar: #e6e9ee;
-  --surface-canvas: #eff1f5;
+  --surface-sidebar: #fafafa;
+  --surface-canvas: #fafafa;
   --surface-elevated: #ffffff;
-  --surface-recessed: #eef1f5;
-  --surface-hover: #e2e6ee;
+  --surface-recessed: #f4f5f7;
+  --surface-hover: #eceef1;
 
-  --ink: #111827;
-  --ink-secondary: #374151;
-  --muted: #5b6776;
+  --ink: #0f172a;
+  --ink-secondary: #334155;
+  --muted: #64748b;
 
   --accent: #0f766e;
-  --accent-hover: #0d5e58;
-  --accent-active: #0a4e49;
-  --accent-soft: #e3f3f0;
-  --accent-soft-hover: #cfeae4;
+  --accent-hover: #0d625b;
+  --accent-active: #115e59;
+  --accent-soft: #eaf7f5;
+  --accent-soft-hover: #d5efeb;
 
   --danger: #dc2626;
   --danger-hover: #b91c1c;
   --danger-soft: #fee2e2;
   --danger-soft-hover: #fecaca;
 
-  // 静态卡片按需描边，控件、浮层与交互状态独立处理。
-  --card-border: 1px solid rgba(15, 23, 42, 0.06);
-  --border-subtle: rgba(15, 23, 42, 0.08);
-  --border-control: #d5dce4;
+  // 统一 Codex 式极浅细边框：纯白画布内的独立模块、表格与卡片统一使用 1px 浅边区分。
+  --border-card: rgba(15, 23, 42, 0.085);
+  --card-border: 1px solid var(--border-card);
+  --border-subtle: rgba(15, 23, 42, 0.07);
+  --border-control: #d8dee6;
   --border-hover: rgba(15, 118, 110, 0.52);
 
   // Only floating layers (menus, dialogs, toasts) carry shadows.
@@ -57,10 +58,11 @@
   --control: var(--control-h);
   --font: var(--font-system);
 
-  min-height: 100vh;
-  min-height: 100dvh;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
   color: var(--ink);
-  background: var(--surface-canvas);
+  background: var(--surface-sidebar);
   font: 14px/1.55 var(--font-system);
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
@@ -76,7 +78,7 @@
   }
 
   h1 {
-    font-size: clamp(22px, 2.2vw, 28px);
+    font-size: clamp(17px, 1.4vw, 19px);
     line-height: 1.25;
     overflow-wrap: anywhere;
   }
@@ -90,6 +92,37 @@
   :is(button, a, input, textarea):focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
+  }
+
+  // Subtle thin scrollbars across sidebar and content areas.
+  scrollbar-width: thin;
+  scrollbar-color: rgba(15, 23, 42, 0.13) transparent;
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(15, 23, 42, 0.13) transparent;
+  }
+
+  &::-webkit-scrollbar,
+  *::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  &::-webkit-scrollbar-track,
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb,
+  *::-webkit-scrollbar-thumb {
+    background: rgba(15, 23, 42, 0.13);
+    border-radius: 999px;
+  }
+
+  &::-webkit-scrollbar-thumb:hover,
+  *::-webkit-scrollbar-thumb:hover {
+    background: rgba(15, 23, 42, 0.25);
   }
 
   // Crisp 1px bordered inputs & textareas.
@@ -177,7 +210,6 @@
     gap: 6px;
     min-height: var(--control-h);
     margin: 0;
-    border: 0;
     border-radius: var(--radius-md);
     padding: 6px 14px;
     font-size: 14px;
@@ -203,6 +235,7 @@
   .primary-button,
   .primary-button:disabled:hover {
     background: var(--accent);
+    border: 0;
     color: #ffffff;
   }
 
@@ -217,26 +250,30 @@
   .quiet-button:not(.card-actions *),
   .upload-button {
     background: var(--surface-elevated);
-    border: 0;
+    border: 1px solid var(--border-control);
     color: var(--ink);
   }
 
   .quiet-button:not(.card-actions *):not(:disabled):hover,
   .upload-button:not(:disabled):hover {
-    background: var(--surface-hover);
+    background: #f8fafc;
+    border-color: #bcc6d4;
     color: var(--ink);
   }
 
   :is(.panel, dialog) .quiet-button:not(.card-actions *) {
-    background: var(--surface-recessed);
+    background: var(--surface-elevated);
+    border: 1px solid var(--border-control);
 
     &:not(:disabled):hover {
-      background: var(--surface-hover);
+      background: #f8fafc;
+      border-color: #bcc6d4;
     }
   }
 
   .text-button {
     background: transparent;
+    border: 0;
     color: var(--accent);
     text-decoration: none;
 
@@ -248,6 +285,7 @@
 
   button.danger {
     background: transparent;
+    border: 0;
     color: var(--danger);
 
     &:not(:disabled):hover {
@@ -292,8 +330,8 @@
       box-shadow 160ms var(--ease);
 
     &:hover:not(:disabled) {
-      border-color: #b4c0ce;
-      background: #f9fafb;
+      border-color: #bcc6d4;
+      background: #f8fafc;
     }
 
     &[aria-expanded="true"] {

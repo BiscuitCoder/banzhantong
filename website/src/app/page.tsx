@@ -10,23 +10,23 @@ import { FAQ_ITEMS, RELEASE_META } from '@/lib/releases';
 const FEATURES = [
   {
     index: '01',
-    title: '照片只存自己电脑，更安全',
-    desc: '在「人员管理」中创建分组、录入名单，再创建相册。照片直接从本机读取，无需上传。',
+    title: '本地存储，安全免上传',
+    desc: '在「标签管理」中按人物、品类、场景或设备建好标签组，直接读取本机照片文件夹，无需注册与上传。',
   },
   {
     index: '02',
-    title: '输入姓名，标记人物',
-    desc: '用姓名、拼音或首字母搜索名单。遇到合照，可以一次标记多个人。',
+    title: '多标签检索与自动归档',
+    desc: '支持关键词、拼音及首字母快速搜索打标，一张照片可打多个标签，导出时自动按标签建文件夹归类。',
   },
   {
     index: '03',
-    title: '按姓名导出，一人一个文件夹',
-    desc: '点「导出相册」并选择保存位置，软件自动按分组和姓名建好文件夹，同一张合照会分别放进每位已标记成员的文件夹。',
+    title: '内置实用批量工具',
+    desc: '自带批量重命名（模板编号、日期格式、前后缀与查找替换）、批量改格式与压缩（JPG / PNG / WebP / HEIC）及豆包角标去水印。',
   },
   {
     index: '04',
-    title: '自带角标去水印和在线更新',
-    desc: '常用工具里顺手把角标水印处理干净，满意再替换；以后出新版本，在软件设置里点一下就能自动升级。',
+    title: '应用自检修复与在线更新',
+    desc: '内置本地自检与自动备份修复，排查损坏文件与异常缓存；支持轻量性能模式与软件内一键在线升级。',
   },
 ];
 
@@ -48,15 +48,15 @@ export default function HomePage() {
 
               <h1 className="hero-title">
                 <span className="hero-title-muted">照片分分，</span>
-                <span className="hero-title-main">人人有份。</span>
+                <span className="hero-title-main">各归其类。</span>
               </h1>
 
               <p className="hero-desc">
-                在电脑上标记照片里的人，按姓名导出，一人一个文件夹。合照会放进每位已标记成员的文件夹。
+                在电脑上用标签整理照片，无论是活动照片、商品分类、人员分组、设备巡检还是摄影素材，导出时自动按标签建好文件夹，多标签照片会自动归入每个对应目录。
               </p>
 
               <ul className="hero-scenes" aria-label="适用场景">
-                {['学校活动', '公司团建', '婚礼现场', '旅行聚会', '体育赛事'].map(scene => (
+                {['活动照片', '商品分类', '学校与团建', '摄影交付', '设备巡检', '素材整理'].map(scene => (
                   <li key={scene}>{scene}</li>
                 ))}
               </ul>
@@ -71,10 +71,10 @@ export default function HomePage() {
         <section id="features" className="section">
           <div className="container">
             <div className="section-head">
-              <div className="eyebrow">怎么用</div>
-              <h2 className="section-title">简单几步，搞定发图</h2>
+              <div className="eyebrow">产品特性</div>
+              <h2 className="section-title">本地整理、批处理与维护，一站搞定</h2>
               <p className="section-desc">
-                从录入名单到按人导出，全程在本机完成，无需注册。
+                全程在自己电脑本地运行，无需注册与上传，整理完还能顺手批量处理。
               </p>
             </div>
 

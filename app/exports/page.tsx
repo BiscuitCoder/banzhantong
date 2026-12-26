@@ -37,7 +37,7 @@ export default function ExportHistory() {
     const count = row.copies - row.missing;
     if (!(await ask({
       title: '发送照片归档？', action: '确认发送',
-      message: `将「${name}」中所有成员的 ${count} 份照片发送至 ${to}。\n${desktop ? '归档较大时会分多封发送。' : '共 '+row.parts+' 封邮件。'}${row.missing ? '缺失的 ' + row.missing + ' 份不会发送。' : ''}${row.delivery ? '本次将从第 1 包开始发送。' : ''}`,
+      message: `将「${name}」中所有标签的 ${count} 份照片发送至 ${to}。\n${desktop ? '归档较大时会分多封发送。' : '共 '+row.parts+' 封邮件。'}${row.missing ? '缺失的 ' + row.missing + ' 份不会发送。' : ''}${row.delivery ? '本次将从第 1 包开始发送。' : ''}`,
     }))) return;
     setBusy(true);
     setError('');
@@ -130,7 +130,7 @@ export default function ExportHistory() {
             e.preventDefault();
             void send(row, name, String(new FormData(e.currentTarget).get('to')).trim());
           }}>
-            <p>按姓名整理的 {row.copies - row.missing} 份照片将按大小分包发送，每个 ZIP 可单独解压。</p>
+            <p>按标签整理的 {row.copies - row.missing} 份照片将按大小分包发送，每个 ZIP 可单独解压。</p>
             <input {...textInputProps} autoFocus required type="email" name="to" aria-label="收件邮箱" placeholder="请输入收件邮箱"/>
             <button className="primary-button" disabled={busy || sending}>确认发送</button>
           </form>}

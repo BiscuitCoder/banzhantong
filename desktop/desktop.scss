@@ -25,7 +25,7 @@ textarea,
     transition: none !important;
   }
 
-  .skeleton-block, .toast {
+  .skeleton-block, .toast, .feedback-dialog, .feedback-dialog::backdrop {
     animation: none !important;
   }
 

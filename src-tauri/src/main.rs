@@ -4,6 +4,7 @@ mod settings;
 mod store;
 #[cfg(test)]
 mod tests;
+mod tools;
 mod watermark;
 use anyhow::Result;
 use serde_json::Value;
@@ -54,6 +55,30 @@ fn run(app: &tauri::AppHandle, method: &str, url: &str, b: &Value) -> Result<Val
             let intel_mac = false;
             let threads = std::thread::available_parallelism().ok().map(|n| n.get());
             Ok(serde_json::json!({"intelMac": intel_mac, "threads": threads}))
+        }
+        ("POST", ["tools", "pick-folder"]) => {
+            let title = b
+                .get("title")
+                .and_then(|v| v.as_str())
+                .unwrap_or("选择文件夹");
+            let Some(path) = rfd::FileDialog::new().set_title(title).pick_folder() else {
+                return Ok(Value::Null);
+            };
+            Ok(serde_json::json!(path.to_string_lossy()))
+        }
+        ("POST", ["tools", "open-folder"]) => {
+            let path = b
+                .get("path")
+                .and_then(|v| v.as_str())
+                .ok_or_else(|| anyhow::anyhow!("缺少文件夹路径"))?;
+            anyhow::ensure!(std::path::Path::new(path).is_dir(), "目录不存在或已被移动");
+            #[cfg(windows)]
+            std::process::Command::new("explorer.exe")
+                .arg(path)
+                .spawn()?;
+            #[cfg(not(windows))]
+            std::process::Command::new("open").arg(path).spawn()?;
+            Ok(Value::Null)
         }
         ("POST", ["external", "open"]) => {
             let url = b

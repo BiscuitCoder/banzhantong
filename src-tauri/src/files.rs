@@ -19,13 +19,23 @@ pub fn digest(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
 }
 pub fn decode(bytes: &[u8]) -> Result<DynamicImage> {
-    let mut decoder = ImageReader::new(Cursor::new(bytes))
-        .with_guessed_format()?
-        .into_decoder()?;
-    let orientation = decoder.orientation()?;
-    let mut img = DynamicImage::from_decoder(decoder)?;
-    img.apply_orientation(orientation);
-    Ok(img)
+    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| -> Result<DynamicImage> {
+        let mut reader = ImageReader::new(Cursor::new(bytes)).with_guessed_format()?;
+        let mut limits = image::Limits::default();
+        limits.max_image_width = Some(25_000);
+        limits.max_image_height = Some(25_000);
+        limits.max_alloc = Some(512 * 1024 * 1024);
+        reader.limits(limits);
+        let mut decoder = reader.into_decoder()?;
+        let orientation = decoder.orientation()?;
+        let mut img = DynamicImage::from_decoder(decoder)?;
+        img.apply_orientation(orientation);
+        Ok(img)
+    }));
+    match result {
+        Ok(inner) => inner,
+        Err(_) => anyhow::bail!("图片文件损坏或格式异常，无法安全解码"),
+    }
 }
 pub const MAX_IMAGE_BYTES: u64 = 500 * 1024 * 1024;
 const MAX_RUST_DECODE_BYTES: u64 = 100 * 1024 * 1024;
@@ -345,7 +355,10 @@ pub fn ensure_thumbnail(
 ) -> Result<Vec<u8>> {
     let cache_path = thumb_path(root, id, version);
     if let Ok(cached) = fs::read(&cache_path) {
-        return Ok(cached);
+        if !cached.is_empty() {
+            return Ok(cached);
+        }
+        let _ = fs::remove_file(&cache_path);
     }
     let none_path = nothumb_path(root, id, version);
     if none_path.exists() {
@@ -357,7 +370,10 @@ pub fn ensure_thumbnail(
     let slot = id.as_bytes().first().copied().unwrap_or_default() as usize % DECODERS.len();
     let _guard = DECODERS[slot].lock().unwrap_or_else(|err| err.into_inner());
     if let Ok(cached) = fs::read(&cache_path) {
-        return Ok(cached);
+        if !cached.is_empty() {
+            return Ok(cached);
+        }
+        let _ = fs::remove_file(&cache_path);
     }
     ensure!(!none_path.exists(), "该文件暂无缩略图");
     ensure!(source.is_file(), "找不到源文件，请检查原目录");
@@ -710,7 +726,7 @@ impl Library {
                 let owner = folders
                     .entry(folder.to_string_lossy().to_lowercase())
                     .or_insert((class, kid));
-                ensure!(*owner == (class, kid), "目录名冲突，请区分分组或姓名");
+                ensure!(*owner == (class, kid), "目录名冲突，请区分标签组或标签名");
                 fs::create_dir_all(path.join(folder))?;
                 fs::write(path.join(&relative), &data)?;
                 bytes += data.len();

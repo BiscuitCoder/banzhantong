@@ -278,7 +278,7 @@ export const PhotoCard = memo(function PhotoCard({
         danger: true,
         message: desktop
           ? `从本相册移除「${photo.name}」及其记录，源文件和已导出归档保留。`
-          : `「${photo.name}」\n此操作无法从垃圾箱恢复。没有其他相册引用时，会一并删除图库原图、缩略图和姓名绑定；导入来源文件及已有归档保留。`,
+          : `「${photo.name}」\n此操作无法从垃圾箱恢复。没有其他相册引用时，会一并删除图库原图、缩略图和标签绑定；导入来源文件及已有归档保留。`,
       }))
     ) {
       return;
@@ -311,7 +311,7 @@ export const PhotoCard = memo(function PhotoCard({
           className="photo-surface"
           aria-label={
             selectedChild
-              ? `${isSelected ? '取消' : '添加'}当前成员：${photo.name}`
+              ? `${isSelected ? '取消' : '添加'}当前标签：${photo.name}`
               : `展开照片：${photo.name}`
           }
           onClick={() => (selectedChild && !photo.trashed ? toggleChild(selectedChild) : setExpanded(!expanded))}
@@ -401,7 +401,7 @@ export const PhotoCard = memo(function PhotoCard({
                 onClick={() => toggleChild(id)}
               >
                 {child?.group && fallbackDuplicateNames.has(child.name) && child.group + ' · '}
-                {child?.name || '未知姓名'}
+                {child?.name || '未知标签'}
                 {!child?.active && '（停用）'}
                 <span>×</span>
               </button>
@@ -412,7 +412,7 @@ export const PhotoCard = memo(function PhotoCard({
           )}
           <span className={`save-state ${status}`} aria-live="polite">
             {status === 'saving' && '保存中…'}
-            {status === 'saved' && '已保存'}
+            {!desktop && status === 'saved' && '已保存'}
             {status === 'error' && '保存失败'}
           </span>
         </div>

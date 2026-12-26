@@ -1,6 +1,6 @@
 {
-  "version": "2.0.8",
-  "releasedAt": "2026-12-24",
+  "version": "2.0.9",
+  "releasedAt": "2026-12-26",
   "siteUrl": "https://f.kkobj.xyz",
   "githubUrl": "https://github.com/BiscuitCoder/zhaopianfenfen",
   "releasesUrl": "https://github.com/BiscuitCoder/zhaopianfenfen/releases",
@@ -38,6 +38,33 @@
     }
   ],
   "changelog": [
+    {
+      "version": "2.0.9",
+      "date": "2026-12-26",
+      "summary": "升级为通用「标签管理」并全面焕新桌面端界面，新增批量重命名、批量改格式与压缩及应用自检修复功能。",
+      "items": [
+        {
+          "type": "feat",
+          "text": "「人员管理」升级为通用「标签管理」，支持人物、商品、活动、设备巡检等多场景分组归档。"
+        },
+        {
+          "type": "feat",
+          "text": "常用工具新增「批量重命名」（模板编号、日期格式、前后缀、查找替换与原地/导出模式）和「批量改格式与压缩」（支持 JPG/PNG/WebP 与 macOS HEIC，可调画质和长边尺寸）。"
+        },
+        {
+          "type": "feat",
+          "text": "系统设置新增「应用自检与修复」，自动备份数据库并一键排查修复损坏文件、异常缩略图缓存及失效记录；新增全局异常恢复界面。"
+        },
+        {
+          "type": "perf",
+          "text": "全面升级桌面端视觉与交互：极简浅灰侧栏与单层纯白圆角画布、收起侧栏悬停气泡提示、平滑渐隐渐现切换、标准模式弹窗动画与更紧凑的卡片/标签布局。"
+        },
+        {
+          "type": "fix",
+          "text": "优化损坏图片解码保护机制，防止异常文件导致应用崩溃；修复切换相册闪烁与缩略图圆角留白问题。"
+        }
+      ]
+    },
     {
       "version": "2.0.8",
       "date": "2026-12-24",

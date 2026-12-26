@@ -20,7 +20,18 @@ export function Modal({
     const el = ref.current!;
     el.showModal();
     el.querySelector<HTMLElement>('input:not([type=checkbox]),textarea')?.focus();
-    return () => el.close();
+    let frame2 = 0;
+    const frame1 = requestAnimationFrame(() => {
+      frame2 = requestAnimationFrame(() => {
+        el.setAttribute('data-entered', '');
+      });
+    });
+    return () => {
+      cancelAnimationFrame(frame1);
+      cancelAnimationFrame(frame2);
+      el.removeAttribute('data-entered');
+      el.close();
+    };
   }, []);
   return (
     <dialog

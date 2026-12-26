@@ -55,24 +55,26 @@ export function WorkspaceToolbar({
     { key: 'all', label: '全部照片', count: stats?.totalPhotos },
     { key: 'unmarked', label: '未标注', count: stats?.unmarkedPhotos },
     { key: 'bound', label: '已标注', count: stats?.boundPhotos },
-    { key: 'empty', label: '已检查无人', count: stats?.emptyPhotos },
+    { key: 'empty', label: '已检查无标签', count: stats?.emptyPhotos },
     { key: 'trash', label: '垃圾箱', count: stats?.trashPhotos },
   ];
 
   return (
     <section className="workspace-controls">
       <div className="filter-tabs" aria-label="照片状态">
-        {tabs.filter((tab) => tab.key !== 'empty' || tab.count || filter === 'empty').map((tab) => (
-          <div className="filter-tab-item" key={tab.key}>
-            <button
-              className={filter === tab.key ? 'active' : ''}
-              onClick={() => onFilterChange(tab.key)}
-            >
-              {tab.label}
-              <span>{tab.count ?? '—'}</span>
-            </button>
-          </div>
-        ))}
+        <div className="segmented filter-tab-group">
+          {tabs.filter((tab) => tab.key !== 'empty' || tab.count || filter === 'empty').map((tab) => (
+            <div className="filter-tab-item" key={tab.key}>
+              <button
+                className={filter === tab.key ? 'active' : ''}
+                onClick={() => onFilterChange(tab.key)}
+              >
+                {tab.label}
+                <span>{tab.count ?? '—'}</span>
+              </button>
+            </div>
+          ))}
+        </div>
         {desktop ? (
           <div className="actions">
             <button className="upload-button" disabled={opening} onClick={() => onAddPhotos('folder')}>
@@ -151,7 +153,7 @@ export function WorkspaceToolbar({
               className={mode === 'child' ? 'active' : ''}
               onClick={() => onModeChange('child')}
             >
-              按成员连续标注
+              按标签连续标注
             </button>
           </div>
         )}
@@ -161,11 +163,11 @@ export function WorkspaceToolbar({
               children={children}
               selected={selectedChild ? [selectedChild] : []}
               single
-              label="选择一名成员"
+              label="选择一个标签"
               onToggle={onSelectChild}
             />
             <span className="toolbar-tip">
-              {selectedChild ? '点照片添加，再点取消' : '选好成员，再连续点照片'}
+              {selectedChild ? '点照片添加，再点取消' : '选好标签，再连续点照片'}
             </span>
           </>
         )}
@@ -179,7 +181,7 @@ export function WorkspaceToolbar({
           <span>
             {total} {desktop ? '个文件' : '张照片'}
             {mode === 'individual' && filter !== 'trash' && (
-              <span className="toolbar-tip">（方向键选择照片 · Enter 打开成员名单）</span>
+              <span className="toolbar-tip">（方向键选择照片 · Enter 打开标签列表）</span>
             )}
           </span>
         </div>

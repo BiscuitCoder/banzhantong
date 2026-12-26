@@ -13,7 +13,7 @@ export function ChildPicker({
   selected,
   onToggle,
   single = false,
-  label = '添加成员',
+  label = '添加标签',
   disabled = false,
 }: {
   children: Child[];
@@ -159,12 +159,12 @@ export function ChildPicker({
                 {...textInputProps}
                 ref={input}
                 role="combobox"
-                aria-label="搜索成员姓名"
+                aria-label="搜索标签"
                 aria-autocomplete="list"
                 aria-expanded={open}
                 aria-controls={listId}
                 aria-activedescendant={options[cursor] ? `${listId}-${cursor}` : undefined}
-                placeholder="姓名 / 全拼 / 首字母"
+                placeholder="标签 / 全拼 / 首字母"
                 value={query}
                 onChange={(event) => {
                   setQuery(event.target.value);
@@ -192,7 +192,7 @@ export function ChildPicker({
                 }}
               />
             </div>
-            <div className="picker-options" id={listId} role="listbox" aria-multiselectable={!single} aria-label="成员名单">
+            <div className="picker-options" id={listId} role="listbox" aria-multiselectable={!single} aria-label="标签列表">
               {options.map((child, i) => (
                 <Fragment key={child.id}>
                   {child.group && child.group !== options[i - 1]?.group && (
@@ -224,7 +224,7 @@ export function ChildPicker({
                   </button>
                 </Fragment>
               ))}
-              {!options.length && <p className="picker-empty">没有匹配姓名，试试拼音或首字母。</p>}
+              {!options.length && <p className="picker-empty">没有匹配标签，试试拼音或首字母。</p>}
             </div>
             <div className="picker-hint">方向键选择 · Enter 确认 · Esc 收起</div>
           </div>

@@ -11,19 +11,20 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL(RELEASE_META.siteUrl),
   title: {
-    default: '照片分分 — 活动照片整理归类小工具',
+    default: '照片分分 — 本地照片标签分类与归档工具',
     template: '%s | 照片分分',
   },
   description:
-    '照片分分，人人有份。为学校活动、公司团建和婚礼整理照片。在本地标记人物，按姓名导出，合照每人一份。支持 macOS 和 Windows。',
+    '照片分分，各归其类。适合活动照片、商品分类、人员分组、设备巡检和摄影素材整理。在本地快速打标签，按标签导出，多标签照片自动归入每个对应目录。支持 macOS 和 Windows。',
   keywords: [
     '照片分分',
-    '照片整理',
-    '按姓名归档',
-    '幼儿园照片分类',
+    '照片分类',
+    '照片标签整理',
+    '按标签归档',
+    '商品图片分类',
     '活动照片整理工具',
-    '婚礼合照分发',
-    '公司活动照片',
+    '设备巡检照片',
+    '摄影素材归档',
     '本地相册整理',
   ],
   authors: [{ name: 'Keylen (BiscuitCoder)', url: RELEASE_META.githubUrl }],
@@ -37,9 +38,9 @@ export const metadata: Metadata = {
     locale: 'zh_CN',
     url: RELEASE_META.siteUrl,
     siteName: '照片分分',
-    title: '照片分分 — 按姓名整理活动照片',
+    title: '照片分分 — 按标签分类整理本地照片',
     description:
-      '照片分分，人人有份。为学校活动、公司团建和婚礼整理照片。在本地标记人物，按姓名导出，合照每人一份。支持 macOS 和 Windows。',
+      '照片分分，各归其类。适合活动照片、商品分类、人员分组、设备巡检和摄影素材整理。在本地快速打标签，按标签导出，多标签照片自动归入每个对应目录。支持 macOS 和 Windows。',
     images: [
       {
         url: '/desktop-preview.png',
@@ -51,9 +52,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: '照片分分 — 活动照片整理归类小工具',
+    title: '照片分分 — 本地照片标签分类与归档工具',
     description:
-      '在本地标记照片中的人物，导出时自动按姓名分好文件夹。支持 macOS & Windows。',
+      '在本地给照片打标签，支持活动照片、商品分类、设备巡检与素材整理，导出时自动按标签建好文件夹。支持 macOS & Windows。',
     images: ['/desktop-preview.png'],
   },
   robots: {

@@ -10,7 +10,22 @@ export function FeedbackDialog({ title, message, danger, action, onClose }: Feed
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
-  useEffect(() => { ref.current?.showModal(); }, []);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.showModal();
+    let frame2 = 0;
+    const frame1 = requestAnimationFrame(() => {
+      frame2 = requestAnimationFrame(() => {
+        el.setAttribute('data-entered', '');
+      });
+    });
+    return () => {
+      cancelAnimationFrame(frame1);
+      cancelAnimationFrame(frame2);
+      el.removeAttribute('data-entered');
+    };
+  }, []);
 
   return <dialog ref={ref} className={`feedback-dialog${danger ? ' danger' : ''}`} role="alertdialog"
     aria-labelledby={id} aria-describedby={id + '-message'}

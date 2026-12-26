@@ -5,6 +5,7 @@ import { useConfirmation } from '../../app/feedback-dialog';
 import { fetchAnnouncementHistory, type AnnouncementItem } from '../announcement';
 import type { PerformanceMode } from '../Shell';
 import { Modal } from '../modal';
+import { HealthRepairModal } from '../components/HealthRepairModal';
 import { CHANGELOG, CHANGELOG_LABELS } from '../changelog';
 import wechatQr from '../assets/wechat-qr.jpg';
 
@@ -53,9 +54,9 @@ import { api } from '../../app/shared';
 import { useWorkspace } from '../../app/workspace';
 
 const options = {
-  classes: '分组及成员名单（保留相册名单）',
+  classes: '标签组及标签列表（保留相册标签）',
   albums: '全部相册、标注及处理版',
-  tags: '照片标注及无人状态',
+  tags: '照片标注及无标签状态',
   exports: '导出记录',
 };
 type Item = keyof typeof options;
@@ -93,7 +94,7 @@ export default function SettingsPage({
   availableUpdate?: AppUpdate | null;
   onUpdateChange?: (update: AppUpdate | null) => void;
 }) {
-  const { setError, loadCatalog } = useWorkspace();
+  const { albums, setError, loadCatalog } = useWorkspace();
   const { ask, confirmation } = useConfirmation();
   const navigate = useNavigate();
   const [message, notify] = useState('');
@@ -101,6 +102,8 @@ export default function SettingsPage({
   const [token, setToken] = useState('');
   const [remaining, tick] = useState(5);
   const [busy, setBusy] = useState(false);
+
+  const [healthOpen, setHealthOpen] = useState(false);
 
   const [version, setVersion] = useState('');
   const [changelogOpen, setChangelogOpen] = useState(false);
@@ -436,24 +439,34 @@ export default function SettingsPage({
       </section>
 
       <section className="panel stack settings-panel">
-        <div className="settings-intro">
-          <h2>性能模式</h2>
-          <p className="muted-copy">轻量模式减少动画和背景模糊，不影响原图和导出质量。</p>
+        <div className="perf-setting-row">
+          <div className="settings-intro">
+            <div className="perf-title-row">
+              <h2>性能模式</h2>
+              {mode === 'auto' && (
+                <span
+                  className={`perf-status-badge${autoReason ? ' is-light' : ''}`}
+                  role="status"
+                >
+                  {autoReason === undefined
+                    ? '正在检测电脑配置…'
+                    : autoReason
+                      ? `已自动开启轻量模式（${autoReason}）`
+                      : '当前使用标准模式'}
+                </span>
+              )}
+            </div>
+            <p className="muted-copy">轻量模式减少动画和背景模糊，不影响原图和导出质量。</p>
+          </div>
+          <div className="segmented" role="group" aria-label="性能模式">
+            {([['auto', '自动'], ['standard', '标准'], ['light', '轻量']] as const).map(([value, label]) => (
+              <button key={value} type="button" aria-pressed={mode === value}
+                className={mode === value ? 'active' : ''} onClick={() => onModeChange(value)}>
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
-        <div className="segmented" role="group" aria-label="性能模式">
-          {([['auto', '自动'], ['standard', '标准'], ['light', '轻量']] as const).map(([value, label]) => (
-            <button key={value} type="button" aria-pressed={mode === value}
-              className={mode === value ? 'active' : ''} onClick={() => onModeChange(value)}>
-              {label}
-            </button>
-          ))}
-        </div>
-        {mode === 'auto' && (
-          <p className="muted-copy" role="status">
-            {autoReason === undefined ? '正在检测电脑配置…' : autoReason
-              ? `已自动开启轻量模式（${autoReason}）` : '当前使用标准模式'}
-          </p>
-        )}
       </section>
 
       <section className="panel stack settings-panel feedback-panel">
@@ -516,6 +529,33 @@ export default function SettingsPage({
           </div>
         </div>
       </section>
+
+      <section className="panel stack settings-panel health-panel">
+        <div className="perf-setting-row">
+          <div className="settings-intro">
+            <h2>应用自检与修复</h2>
+            <p className="muted-copy">
+              排查损坏图像、失效路径、异常缓存、孤立关联记录与失效导出记录。修复前自动备份数据库，不删除外部原图。
+            </p>
+          </div>
+          <button
+            type="button"
+            className="quiet-button"
+            disabled={busy}
+            onClick={() => setHealthOpen(true)}
+          >
+            开始自检
+          </button>
+        </div>
+      </section>
+
+      {healthOpen && (
+        <HealthRepairModal
+          validAlbumIds={albums.map((a) => a.id)}
+          onRepaired={loadCatalog}
+          onDismiss={() => setHealthOpen(false)}
+        />
+      )}
 
       <section className="panel stack settings-panel">
         <div className="settings-intro">

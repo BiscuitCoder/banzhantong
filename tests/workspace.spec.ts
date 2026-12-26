@@ -13,7 +13,7 @@ test('PC 宽屏轻量验证：五列、悬浮聚焦、标记、临时旋转、Es
   expect(Math.abs(uploadBox.x + uploadBox.width - tabsBox.x - tabsBox.width)).toBeLessThan(2);
   const card = page.locator('.photo-card').first();
   const originalHeight = (await card.boundingBox())!.height;
-  await card.getByRole('button', { name: '添加成员' }).hover();
+  await card.getByRole('button', { name: '添加标签' }).hover();
   await expect(card.getByRole('combobox')).toBeFocused();
   await expect(card.locator('.picker-reveal')).toHaveCSS('opacity', '1');
   expect((await card.boundingBox())!.height).toBe(originalHeight);
@@ -39,8 +39,8 @@ test('PC 宽屏轻量验证：五列、悬浮聚焦、标记、临时旋转、Es
   await page.keyboard.press('Escape');
   await expect(card).not.toHaveClass(/expanded/);
   await expect(page.getByRole('button', { name: '无人', exact: true })).toHaveCount(0);
-  await page.getByRole('button', { name: '生成姓名归档' }).click();
-  await expect(page.locator('.toast')).toContainText('姓名归档已生成');
+  await page.getByRole('button', { name: '生成标签归档' }).click();
+  await expect(page.locator('.toast')).toContainText('标签归档已生成');
   await expect(page.locator('.export-result.done')).toHaveCount(0);
   await expect(page.locator('.toast')).toHaveCount(0, { timeout: 6000 });
   const albums = await (await request.get('/api/albums')).json();
@@ -62,13 +62,13 @@ test('网格标注、拼音搜索、自动保存重试、统计、垃圾箱及�
   await expect(page.getByRole('navigation', { name: '照片分页' })).toHaveCount(0);
   await expect(page.locator('.photo-card img').last()).toHaveAttribute('loading', 'lazy');
   expect(await page.locator('.photo-card img').last().evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(false);
-  await expect(page.locator('.coverage strong')).toHaveText('0/ 29 人');
+  await expect(page.locator('.coverage strong')).toHaveText('0/ 29 个');
   await expect(page.locator('.child-stat').filter({ hasText: '钟传棋' })).toHaveText('钟传棋0');
   await expect(page.locator('.photo-grid')).toHaveCSS('grid-template-columns', /(?:\d+(?:\.\d+)?px\s*){5}/);
   const first = page.locator('.photo-card').first();
   const photoId = await first.getAttribute('data-photo-id');
   await page.setViewportSize({ width: 1265, height: 714 });
-  await first.getByRole('button', { name: '添加成员' }).click();
+  await first.getByRole('button', { name: '添加标签' }).click();
   await expect(first.getByRole('option')).toHaveCount(29);
   await expect(first.locator('.name-tag')).toHaveCount(0);
   const triggerBox = (await first.locator('.picker-trigger').boundingBox())!;
@@ -78,7 +78,7 @@ test('网格标注、拼音搜索、自动保存重试、统计、垃圾箱及�
   await first.getByRole('combobox').press('Escape');
   await page.setViewportSize({ width: 1440, height: 1000 });
   await first.locator('.photo-surface').hover();
-  await first.getByRole('button', { name: '添加成员' }).hover();
+  await first.getByRole('button', { name: '添加标签' }).hover();
   await expect(first.getByRole('option')).toHaveCount(29);
   await expect(first.locator('.picker-reveal')).toHaveCSS('opacity', '1');
   await expect(first.locator('.picker-options')).toHaveCSS('grid-template-columns', /(?:\d+(?:\.\d+)?px\s*){3}/);
@@ -100,13 +100,13 @@ test('网格标注、拼音搜索、自动保存重试、统计、垃圾箱及�
   await expect(first.getByRole('option', { name: '张舒茜' })).toBeVisible();
   await input.press('Enter'); await input.press('Escape');
   await expect(first.locator('.picker-reveal')).toHaveCount(0);
-  await expect(page.locator('.coverage strong')).toHaveText('2/ 29 人');
+  await expect(page.locator('.coverage strong')).toHaveText('2/ 29 个');
   await expect(first.locator('.name-tag')).toHaveCount(2);
   await page.reload();
   await expect(page.locator('.photo-card').first().locator('.name-tag')).toHaveCount(2);
 
-  await page.getByRole('button', { name: '按成员连续标注' }).click();
-  await page.getByRole('button', { name: '选择一名成员' }).click();
+  await page.getByRole('button', { name: '按标签连续标注' }).click();
+  await page.getByRole('button', { name: '选择一个标签' }).click();
   await page.getByRole('combobox').fill('钟cq');
   await expect(page.getByRole('option', { name: '钟传棋' })).toBeVisible();
   await page.getByRole('combobox').press('ArrowDown');
@@ -135,25 +135,25 @@ test('网格标注、拼音搜索、自动保存重试、统计、垃圾箱及�
   await expect(page.locator('.photo-card').nth(1).locator('.name-tag')).toHaveCount(0);
 
   await page.locator('.photo-card').first().getByRole('button', { name: '丢弃 fixture_000.jpg' }).click();
-  await expect(page.locator('.coverage strong')).toHaveText('0/ 29 人');
+  await expect(page.locator('.coverage strong')).toHaveText('0/ 29 个');
   await page.getByRole('button', { name: '垃圾箱 1' }).click();
   await expect(page.locator('.photo-card')).toHaveCount(1);
   await expect(page.locator('.photo-card .name-tag')).toHaveCount(2);
   await page.getByRole('button', { name: '恢复到相册' }).click();
-  await expect(page.locator('.coverage strong')).toHaveText('2/ 29 人');
+  await expect(page.locator('.coverage strong')).toHaveText('2/ 29 个');
   await page.getByRole('button', { name: '全部照片 51' }).click();
   await expect(page.locator('.photo-card')).toHaveCount(51);
 
   await page.locator('.child-stat').filter({ hasText: '钟传棋' }).click();
   await expect(page.locator('.photo-card')).toHaveCount(1);
-  await expect(page.locator('.coverage strong')).toHaveText('2/ 29 人');
+  await expect(page.locator('.coverage strong')).toHaveText('2/ 29 个');
   await page.locator('.child-stat').filter({ hasText: '钟传棋' }).click();
   await expect(page.locator('.photo-card')).toHaveCount(51);
   await page.locator('.photo-card').last().scrollIntoViewIfNeeded();
   await expect(page.locator('.photo-card').last().locator('img')).toBeVisible();
-  await expect(page.locator('.coverage strong')).toHaveText('2/ 29 人');
-  await page.getByRole('button', { name: '生成姓名归档' }).click();
-  await expect(page.getByText('姓名归档已生成', { exact: true })).toBeVisible();
+  await expect(page.locator('.coverage strong')).toHaveText('2/ 29 个');
+  await page.getByRole('button', { name: '生成标签归档' }).click();
+  await expect(page.getByText('标签归档已生成', { exact: true })).toBeVisible();
   const albums = await (await request.get('/api/albums')).json();
   const job = await (await request.get(`/api/albums/${albums[0].id}/export`)).json();
   expect(job.photos).toBe(1); expect(job.copies).toBe(2); expect(job.status).toBe('done');
@@ -164,7 +164,7 @@ test('网格标注、拼音搜索、自动保存重试、统计、垃圾箱及�
   // A child with no assigned photographs still remains a selectable filter.
   await page.locator('.child-stat').nth(3).click();
   await expect(page.getByRole('heading', { name: '这里暂时没有照片' })).toBeVisible();
-  await expect(page.locator('.coverage strong')).toHaveText('2/ 29 人');
+  await expect(page.locator('.coverage strong')).toHaveText('2/ 29 个');
   expect(errors).toEqual([]);
   await page.goto('/exports');
   await page.getByRole('button', { name: '发送至邮箱' }).first().click();
@@ -179,21 +179,21 @@ test('网格标注、拼音搜索、自动保存重试、统计、垃圾箱及�
 
 test('名单修改、别名、停用、导入与小屏布局', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('link', { name: /成员名单/ }).click();
-  const row = page.locator('.roster-row').filter({ has: page.getByLabel('姓名 尹佳睿', { exact: true }) });
+  await page.getByRole('link', { name: /标签列表/ }).click();
+  const row = page.locator('.roster-row').filter({ has: page.getByLabel('标签 尹佳睿', { exact: true }) });
   await row.getByLabel('搜索别名 尹佳睿', { exact: true }).fill('abcxyz');
   await row.getByLabel('搜索别名 尹佳睿', { exact: true }).press('Tab');
   await expect(row.locator('.roster-state')).toHaveText('已保存');
   await row.getByRole('button', { name: '停用', exact: true }).click();
   await expect(row.getByRole('button', { name: '启用', exact: true })).toBeVisible();
   await page.getByRole('link', { name: '相册工作台' }).click();
-  await expect(page.locator('.statistics .stat-main').first().locator('strong')).toHaveText('28人');
-  await page.getByRole('link', { name: /成员名单/ }).click();
+  await expect(page.locator('.statistics .stat-main').first().locator('strong')).toHaveText('28个');
+  await page.getByRole('link', { name: /标签列表/ }).click();
   await row.getByRole('button', { name: '启用', exact: true }).click();
   await expect(row.getByRole('button', { name: '停用', exact: true })).toBeVisible();
   await page.getByRole('link', { name: '相册工作台' }).click();
   await page.getByRole('button', { name: '全部照片 51' }).click();
-  await page.locator('.photo-card').first().getByRole('button', { name: '添加成员' }).click();
+  await page.locator('.photo-card').first().getByRole('button', { name: '添加标签' }).click();
   await page.getByRole('combobox').fill('abcxyz');
   await expect(page.getByRole('option', { name: '尹佳睿' })).toBeVisible();
   await page.getByRole('combobox').press('Escape');
@@ -243,7 +243,7 @@ test('独立路由支持刷新、前进后退，保留当前相册', async ({ pa
   page.on('request', req => { if (req.url().includes('/photos?')) photos.push(req.url()); });
   await page.goto('/exports' + query);
   await expect(page.locator('h1')).toContainText('导出记录');
-  await page.getByRole('link', { name: /成员名单/ }).click();
+  await page.getByRole('link', { name: /标签列表/ }).click();
   await expect(page).toHaveURL('/roster' + query);
   await page.reload();
   await expect(page.locator('.roster-row').first()).toBeVisible();

@@ -337,3 +337,250 @@ fn indexes_multiformat_files_skips_hidden_and_exports() -> Result<()> {
     fs::remove_dir_all(tmp)?;
     Ok(())
 }
+
+#[test]
+fn health_check_and_repair_covers_corrupt_missing_cache_and_exports() -> Result<()> {
+    let tmp = std::env::temp_dir().join(format!(
+        "bzt-health-{}",
+        chrono::Local::now().timestamp_nanos_opt().unwrap()
+    ));
+    let source = tmp.join("素材");
+    fs::create_dir_all(&source)?;
+
+    // Corrupt decode must return Err without panicking.
+    assert!(crate::files::decode(b"not a real jpeg").is_err());
+
+    let bad_img = source.join("损坏.jpg");
+    fs::write(&bad_img, b"<html>not an image</html>")?;
+    let gone_img = source.join("消失.jpg");
+    fs::write(&gone_img, b"missing-after-insert")?;
+
+    let mut lib = Library::open(tmp.join("app"))?;
+    let cid = lib.handle("POST", "classes", &json!({"name":"测试组"}))?;
+    let cid = cid.as_str().unwrap();
+    lib.handle(
+        "POST",
+        &format!("classes/{cid}/kids"),
+        &json!({"kids":[{"name":"标签A","original":"标签A"}]}),
+    )?;
+    let kid_id = lib.handle("GET", "classes", &Value::Null)?[0]["kids"][0]["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let album_id = lib
+        .handle("POST", "albums", &json!({"name":"测试相册","ids":[kid_id]}))?["albumId"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+
+    // Seed corrupt and missing photo rows directly into photos.
+    lib.db.execute(
+        "INSERT INTO photos(id, album, digest, path, name, width, height) VALUES(?,?,?,?,?,?,?)",
+        [
+            "p-bad",
+            &album_id,
+            "d-bad",
+            bad_img.to_str().unwrap(),
+            "损坏.jpg",
+            "100",
+            "100",
+        ],
+    )?;
+    lib.db.execute(
+        "INSERT INTO photos(id, album, digest, path, name, width, height) VALUES(?,?,?,?,?,?,?)",
+        [
+            "p-gone",
+            &album_id,
+            "d-gone",
+            gone_img.to_str().unwrap(),
+            "消失.jpg",
+            "100",
+            "100",
+        ],
+    )?;
+    fs::remove_file(&gone_img)?;
+
+    // Seed broken/orphan caches.
+    let thumb_dir = lib.root.join("thumb");
+    fs::create_dir_all(&thumb_dir)?;
+    fs::write(thumb_dir.join("zero.jpg"), b"")?;
+    fs::write(thumb_dir.join("orphan.jpg"), b"12345")?;
+    fs::write(thumb_dir.join("leftover.tmp"), b"tmp")?;
+    fs::write(thumb_dir.join("failed.none"), b"")?;
+
+    // Seed stale export record.
+    let gone_export = tmp.join("不存在的归档");
+    lib.db.execute(
+        "INSERT INTO exports(id, value) VALUES(?, ?)",
+        [
+            "exp-1",
+            &json!({"id":"exp-1","path":gone_export,"name":"旧归档"}).to_string(),
+        ],
+    )?;
+
+    let report = lib.handle("POST", "health/check", &Value::Null)?;
+    assert_eq!(report["healthy"], false);
+    let items = report["items"].as_array().unwrap();
+    let count_of = |id: &str| {
+        items
+            .iter()
+            .find(|i| i["id"] == id)
+            .unwrap()["count"]
+            .as_u64()
+            .unwrap()
+    };
+    assert_eq!(count_of("corruptFiles"), 1);
+    assert_eq!(count_of("missingSources"), 1);
+    assert_eq!(count_of("thumbCache"), 4);
+    assert_eq!(count_of("staleExports"), 1);
+
+    let result = lib.handle(
+        "POST",
+        "health/repair",
+        &json!({"items":["corruptFiles","missingSources","thumbCache","staleExports","database"]}),
+    )?;
+    assert!(result["totalFixed"].as_u64().unwrap() >= 7);
+    assert!(lib.root.join("album.sqlite.bak").is_file());
+    // Original file on disk must never be deleted by repair.
+    assert!(bad_img.is_file());
+    // Corrupt file should be added to excluded so refresh won't re-import it.
+    let excluded_count: i64 = lib.db.query_row("SELECT count(*) FROM excluded", [], |r| r.get(0))?;
+    assert_eq!(excluded_count, 1);
+
+    let after = lib.handle("POST", "health/check", &Value::Null)?;
+    assert_eq!(after["healthy"], true);
+
+    drop(lib);
+    fs::remove_dir_all(tmp)?;
+    Ok(())
+}
+
+#[test]
+fn batch_rename_and_convert_tools() -> Result<()> {
+    let tmp = std::env::temp_dir().join(format!(
+        "bzt-tools-{}",
+        chrono::Local::now().timestamp_nanos_opt().unwrap()
+    ));
+    let src_dir = tmp.join("source");
+    let copy_dir = tmp.join("renamed");
+    let conv_dir = tmp.join("converted");
+    fs::create_dir_all(&src_dir)?;
+
+    let p1 = src_dir.join("a.png");
+    let p2 = src_dir.join("b.png");
+    image::RgbImage::from_pixel(1200, 800, image::Rgb([40, 120, 110])).save(&p1)?;
+    image::RgbImage::from_pixel(600, 400, image::Rgb([200, 160, 80])).save(&p2)?;
+
+    let mut lib = Library::open(tmp.join("app"))?;
+    let cid = lib.handle("POST", "classes", &json!({"name":"工具测试"}))?;
+    let cid = cid.as_str().unwrap();
+    lib.handle(
+        "POST",
+        &format!("classes/{cid}/kids"),
+        &json!({"kids":[{"name":"精选","original":"精选"}]}),
+    )?;
+    let kid_id = lib.handle("GET", "classes", &Value::Null)?[0]["kids"][0]["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let album_id = lib
+        .handle("POST", "albums", &json!({"name":"商品图","ids":[kid_id]}))?["albumId"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    lib.open_sources(&album_id, vec![src_dir.clone()])?;
+    let photos = lib.handle("GET", &format!("albums/{album_id}/photos"), &Value::Null)?;
+    let a_id = photos["photos"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|p| p["name"] == "a.png")
+        .unwrap()["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let b_id = photos["photos"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|p| p["name"] == "b.png")
+        .unwrap()["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    lib.handle(
+        "PATCH",
+        &format!("albums/{album_id}/photos/{a_id}"),
+        &json!({"childId": kid_id, "bound": true}),
+    )?;
+
+    // 1. Copy rename leaves originals intact.
+    let copy_res = lib.handle(
+        "POST",
+        "tools/rename",
+        &json!({
+            "mode": "copy",
+            "albumId": album_id,
+            "outputDir": copy_dir,
+            "entries": [
+                {"photoId": a_id, "newName": "商品_001.png"},
+                {"photoId": b_id, "newName": "商品_002.png"}
+            ]
+        }),
+    )?;
+    assert_eq!(copy_res["succeeded"], 2);
+    assert!(copy_dir.join("商品_001.png").is_file());
+    assert!(p1.is_file());
+
+    // 2. In-place swapped rename keeps tags intact and updates DB name/path.
+    let swap_res = lib.handle(
+        "POST",
+        "tools/rename",
+        &json!({
+            "mode": "inplace",
+            "albumId": album_id,
+            "entries": [
+                {"photoId": a_id, "newName": "b.png"},
+                {"photoId": b_id, "newName": "a.png"}
+            ]
+        }),
+    )?;
+    assert_eq!(swap_res["succeeded"], 2);
+    let after_photos = lib.handle("GET", &format!("albums/{album_id}/photos"), &Value::Null)?;
+    let moved_a = after_photos["photos"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|p| p["id"] == a_id)
+        .unwrap();
+    assert_eq!(moved_a["name"], "b.png");
+    assert_eq!(moved_a["children"][0], kid_id);
+
+    // 3. Batch convert PNG -> JPG with maxEdge resize.
+    let conv_res = lib.handle(
+        "POST",
+        "tools/convert",
+        &json!({
+            "format": "jpg",
+            "quality": 82,
+            "maxEdge": 600,
+            "outputDir": conv_dir,
+            "entries": [
+                {"photoId": a_id, "name": "b.png"}
+            ]
+        }),
+    )?;
+    assert_eq!(conv_res["succeeded"], 1);
+    let out_jpg = conv_dir.join("b.jpg");
+    assert!(out_jpg.is_file());
+    let (w, h) = image::image_dimensions(&out_jpg)?;
+    assert_eq!(w.max(h), 600);
+
+    // 4. Folder scan detects supported files.
+    let scanned = lib.handle("POST", "tools/scan-folder", &json!({"path": conv_dir}))?;
+    assert_eq!(scanned["files"].as_array().unwrap().len(), 1);
+
+    drop(lib);
+    fs::remove_dir_all(tmp)?;
+    Ok(())
+}

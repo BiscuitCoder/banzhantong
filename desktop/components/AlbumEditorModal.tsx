@@ -65,8 +65,8 @@ export default function AlbumEditorModal({
       if (result.affected) {
         if (
           !(await ask({
-            title: '移出已标注的成员？',
-            message: `将取消 ${result.affected} 张照片中被移出成员的标注，其他标注保留。`,
+            title: '移出已标注的标签？',
+            message: `将取消 ${result.affected} 张照片中被移出标签的标注，其他标注保留。`,
             action: '确认移出',
             danger: true,
           }))
@@ -128,12 +128,12 @@ export default function AlbumEditorModal({
             />
           </label>
           <div className="actions split">
-            <strong>参与分组 · 已选 {ids.length} 人</strong>
+            <strong>参与标签组 · 已选 {ids.length} 个标签</strong>
             <Link className="text-button" replace to="/classes">
-              人员管理
+              标签管理
             </Link>
           </div>
-          {!groups.length && <p className="muted-copy">请先新建分组并添加成员。</p>}
+          {!groups.length && <p className="muted-copy">请先新建标签组并添加标签。</p>}
           <div className="class-picker-groups">
             {groups.map((g) => {
               const count = g.kids.filter((k) => ids.includes(k.id)).length;
@@ -152,7 +152,7 @@ export default function AlbumEditorModal({
                     />
                     <span className="tonal-group-name">{g.name}</span>
                     <small className="tonal-group-count">
-                      {count} / {g.kids.length} 人
+                      {count} / {g.kids.length} 个
                     </small>
                     <span className="tonal-group-chevron" aria-hidden="true">
                       <Icon name="down" size={16} />
